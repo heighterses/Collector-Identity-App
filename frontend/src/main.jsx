@@ -6,6 +6,7 @@ import './styles.css'
 import './redesign.css'
 import './styles/patterns.css'
 import './styles/legacy-bridge.css'
+import './components/ui/ui.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
