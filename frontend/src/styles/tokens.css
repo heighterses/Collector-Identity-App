@@ -52,6 +52,15 @@
   --seg-1: #C9B46D; --seg-2: #D97B54; --seg-3: #E8DCC3; --seg-4: #8A7358; --seg-5: #6B4F3A; /* estimated */
 
   --shimmer: rgba(255, 255, 255, 0.06);       /* estimated */
+
+  /* Photography */
+  --scrim-clear: rgba(2, 2, 2, 0);            /* estimated */
+  --scrim-soft:  rgba(2, 2, 2, 0.55);         /* estimated */
+  --wordmark-faint: 0.09;                     /* estimated: footer wordmark opacity */
+  /* Stands in for photographs that cannot be cut cleanly from the exports. */
+  --photo-fallback:
+    radial-gradient(70% 55% at 62% 38%, rgba(201, 180, 109, 0.16), transparent 70%),
+    radial-gradient(120% 100% at 80% 20%, #2A261F 0%, #0F0E0C 52%, #020202 100%); /* estimated */
 }
 
 /* ── Colour: light ──────────────────────────────────────────────
@@ -98,6 +107,16 @@
   --tracking-nav:    0.08em;                  /* estimated */
   --tracking-button: 0.05em;                  /* estimated */
 
+  /* ── Public and onboarding display sizes ──────────────────── */
+  --fs-hero:     clamp(52px, 8.9vw, 128px);   /* estimated: landing hero */
+  --fs-cta:      clamp(52px, 11vw, 160px);    /* estimated: landing closing */
+  --fs-mosaic:   clamp(52px, 9vw, 130px);     /* estimated */
+  --fs-statement: clamp(40px, 5.6vw, 80px);   /* estimated */
+  --fs-audience: clamp(40px, 4.4vw, 64px);    /* estimated */
+  --fs-auth:     clamp(52px, 6.7vw, 96px);    /* estimated */
+  --leading-display: 0.96;                    /* estimated: very large capitals */
+  --leading-copy:    1.55;                    /* estimated: body copy */
+
   /* ── Spacing ──────────────────────────────────────────────── */
   --sp-1:  4px;   --sp-2:  8px;   --sp-3:  12px;  --sp-4:  16px;   /* estimated */
   --sp-5:  20px;  --sp-6:  24px;  --sp-8:  32px;  --sp-10: 40px;   /* estimated */
@@ -106,6 +125,8 @@
 
   --page-gutter: 64px;                        /* estimated: 1440 frames */
   --page-max:    1440px;                      /* estimated */
+  --public-gutter:   48px;                    /* estimated: public frames */
+  --public-header-h: 72px;                    /* estimated */
 
   /* ── Control sizes ────────────────────────────────────────── */
   --control-h:    46px;                       /* estimated: buttons */
@@ -148,6 +169,8 @@
 @media (max-width: 900px) {
   :root {
     --page-gutter: 20px;                      /* estimated: 390 frames */
+    --public-gutter:   20px;                  /* estimated */
+    --public-header-h: 60px;                  /* estimated */
     --header-h:    64px;                      /* estimated */
     --fs-display-xl: 46px;                    /* estimated */
     --fs-display-lg: 40px;                    /* estimated */

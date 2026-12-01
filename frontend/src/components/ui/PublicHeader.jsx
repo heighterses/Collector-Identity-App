@@ -5,9 +5,10 @@ import MobileMenu from './MobileMenu.jsx';
 
 /**
  * Signed-out header. links: [{ id, label, onSelect }] — only pass links that
- * have somewhere to go.
+ * have somewhere to go. mobileText: 'menu' shows the word beside the menu
+ * button (sign-up frame); the landing frame shows the button alone.
  */
-const PublicHeader = ({ links = [], onSignIn, onBegin, onHome }) => {
+const PublicHeader = ({ links = [], onSignIn, onBegin, onHome, mobileText }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const allLinks = [...links, { id: 'sign-in', label: 'Sign In', onSelect: onSignIn }];
 
@@ -26,7 +27,7 @@ const PublicHeader = ({ links = [], onSignIn, onBegin, onHome }) => {
         </nav>
 
         <div className="os-header-end os-mobile">
-          <button type="button" className="os-public-link" onClick={onSignIn}>Sign In</button>
+          {mobileText === 'menu' && <span className="os-header-section" aria-hidden="true">Menu</span>}
           <button
             type="button"
             className="os-menu-btn"

@@ -3440,82 +3440,17 @@ p {
 .setting-row:hover { background: var(--bg-main); }
 
 /* ── 12. LANDING PAGE ────────────────────────────────────────── */
-.landing { background: var(--bg-main); }
-
-.landing-btn-primary {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-radius: var(--btn-radius);
-}
-
-.landing-btn-primary:hover {
-  background: var(--accent-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(201,162,75,0.26);
-}
-
-.landing-btn-secondary {
-  background: transparent;
-  color: var(--text-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--btn-radius);
-}
-
-.landing-btn-secondary:hover {
-  background: var(--accent-subtle);
-  color: var(--text-primary);
-  border-color: var(--gray-300);
-}
 
 /* ============================================================
    LANDING — rotating artwork card
    ============================================================ */
 
 /* Image container — fills the card's image area */
-.landing-rotating-img {
-  width: 100%;
-  height: 220px;
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-md) var(--r-md) 0 0;
-  background: var(--surface);
-  transition: opacity 0.4s ease;
-}
-
-.landing-rotating-img-el {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 6s ease;   /* very slow drift for life */
-  transform: scale(1.04);
-}
 
 /* Subtle progress bar at bottom of image — resets on each artwork */
-.landing-rotating-progress {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: rgba(201,162,75,0.55);
-  border-radius: 0 2px 0 0;
-  animation: landing-progress 6s linear forwards;
-}
 
-@keyframes landing-progress {
-  from { width: 0%; }
-  to   { width: 100%; }
-}
 
 /* Dot indicator in card label */
-.landing-card-label .landing-chip-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  vertical-align: middle;
-  flex-shrink: 0;
-}
 
 /* ============================================================
    MOBILE RESPONSIVENESS — comprehensive fix
@@ -3549,97 +3484,6 @@ html, body {
 /* ── 3. Navbar — mobile ──────────────────────────────────────── */
 
 /* ── 4. Landing page — mobile ────────────────────────────────── */
-@media (max-width: 900px) {
-  .landing-hero-section {
-    min-height: auto;
-    padding: var(--sp-16) 0 var(--sp-12);
-  }
-
-  .landing-hero-inner {
-    grid-template-columns: 1fr;
-    gap: var(--sp-10);
-    padding: 0 var(--sp-5);
-  }
-
-  /* Hide the visual card stack on mobile — text is enough */
-  .landing-hero-right { display: none; }
-
-  .landing-h1 {
-    font-size: clamp(32px, 8vw, 52px);
-  }
-
-  .landing-lead {
-    font-size: var(--text-base);
-  }
-
-  .landing-actions {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--sp-3);
-  }
-
-  .landing-btn-primary,
-  .landing-btn-secondary {
-    width: 100%;
-    justify-content: center;
-    text-align: center;
-  }
-
-  /* Steps — single column */
-  .landing-steps {
-    grid-template-columns: 1fr;
-    gap: var(--sp-4);
-  }
-
-  .landing-section-inner {
-    padding: 0 var(--sp-5);
-  }
-
-  .landing-preview-inner {
-    padding: 0 var(--sp-5);
-  }
-
-  .landing-preview-card-body {
-    padding: var(--sp-6) var(--sp-5);
-  }
-
-  .landing-preview-text {
-    font-size: var(--text-base);
-  }
-
-  .landing-preview-text::first-letter {
-    font-size: inherit;
-    float: none;
-    margin: 0;
-  }
-
-  .landing-cta-inner {
-    padding: 0 var(--sp-5);
-  }
-
-  .landing-footer-inner {
-    padding: 0 var(--sp-5);
-    flex-direction: column;
-    gap: var(--sp-2);
-    text-align: center;
-  }
-}
-
-@media (max-width: 480px) {
-  .landing-how,
-  .landing-preview,
-  .landing-cta-section {
-    padding: var(--sp-12) 0;
-  }
-
-  .landing-section-title {
-    font-size: var(--text-xl);
-  }
-
-  .landing-section-sub {
-    font-size: var(--text-sm);
-  }
-}
 
 /* ── 5. Dashboard — mobile ───────────────────────────────────── */
 @media (max-width: 860px) {
@@ -3861,128 +3705,16 @@ html, body {
    ============================================================ */
 
 /* Card container — taller, image-dominant */
-.landing-card-main {
-  position: absolute;
-  inset: 0;
-  background: var(--card-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(28,24,20,0.22), 0 4px 16px rgba(28,24,20,0.12);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  transition: transform 0.4s ease, box-shadow 0.4s ease;
-}
-
-.landing-card-main:hover {
-  transform: translateY(-4px) scale(1.01);
-  box-shadow: 0 28px 72px rgba(28,24,20,0.28), 0 6px 20px rgba(28,24,20,0.14);
-}
 
 /* Image area — takes ~78% of card height */
-.landing-rotating-img {
-  width: 100%;
-  flex: 1;                  /* grows to fill available space */
-  height: auto;             /* override the fixed 220px */
-  min-height: 0;
-  position: relative;
-  overflow: hidden;
-  background: var(--surface);
-  transition: opacity 0.4s ease;
-}
-
-.landing-rotating-img-el {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transform: scale(1.04);
-  transition: transform 6s ease;
-}
 
 /* Gradient overlay — fades image into card body */
-.landing-rotating-img::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 80px;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(20, 18, 16, 0.55) 100%
-  );
-  pointer-events: none;
-}
 
 /* Progress bar — sits above the gradient */
-.landing-rotating-progress {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: rgba(196, 144, 110, 0.65);
-  border-radius: 0 2px 0 0;
-  animation: landing-progress 6s linear forwards;
-  z-index: 2;
-}
 
 /* Card body — compact, secondary */
-.landing-card-body {
-  padding: 12px 16px 14px;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--card-bg);
-  flex-shrink: 0;           /* never grows — stays compact */
-}
-
-.landing-card-label {
-  font-size: 10px;
-  font-weight: var(--weight-semibold);
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  margin: 0 0 4px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.landing-card-title {
-  font-family: var(--font-serif);
-  font-size: var(--text-base);
-  font-weight: var(--weight-regular);
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
-  margin: 0 0 2px;
-  line-height: var(--leading-snug);
-}
-
-.landing-card-date {
-  font-size: 11px;
-  color: var(--text-secondary);
-  margin: 0;
-}
 
 /* Back card — slightly adjusted */
-.landing-card-back {
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  right: -20px;
-  bottom: -20px;
-  background: var(--paper-2);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-}
-
-.landing-rotating-img::after {
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(10, 8, 6, 0.65) 100%
-  );
-}
 
 /* ============================================================
    ANIMATIONS — subtle, elegant, intentional
@@ -4059,8 +3791,7 @@ html, body {
 .db-art-card,
 .dash-card,
 .rf-sidebar-item,
-.id2-trait-cell,
-.landing-step {
+.id2-trait-cell {
   transition:
     transform 0.22s cubic-bezier(0.22,1,0.36,1),
     box-shadow 0.22s cubic-bezier(0.22,1,0.36,1),
@@ -4080,11 +3811,6 @@ html, body {
 .dash-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(28,24,20,0.09);
-}
-
-.landing-step:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(28,24,20,0.09);
 }
 
 /* ── 4. Button interactions — press feedback ─────────────────── */
