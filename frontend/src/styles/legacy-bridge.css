@@ -79,4 +79,7 @@ input::placeholder, textarea::placeholder { color: var(--text-faint); }
 .modal-backdrop, .auth-modal-backdrop { background: var(--overlay); }
 
 .landing { background: var(--bg-main); }
+
+/* `hidden` turns these into scroll containers, which stops the header sticking. */
+body, .landing { overflow-x: clip; }
 .landing-cta-section { background: var(--surface); }

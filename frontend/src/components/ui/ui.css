@@ -245,6 +245,13 @@ button.os-card-media { cursor: pointer; }
   font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-muted);
 }
 
+/* ── App content ────────────────────────────────────────────── */
+.os-page-head { margin-bottom: var(--sp-8); }
+.os-page-kicker { margin-bottom: var(--sp-2); font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--accent); }
+.os-page-title { font-size: var(--fs-display-lg); color: var(--text-primary); }
+.app-content--full .content-wrapper { max-width: none; padding: 0; }
+#how-it-works { scroll-margin-top: var(--header-h); }
+
 /* ── Responsive ─────────────────────────────────────────────── */
 .os-mobile { display: none; }
 

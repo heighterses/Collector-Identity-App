@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import AuthModal from './AuthModal.jsx';
+import { PublicHeader } from './ui/index.js';
 
 const SAMPLE = `This work carries a quiet tension between presence and absence — the way light falls across the composition suggests not just a moment captured, but a feeling held in suspension. There is an intentionality here that speaks to a practiced eye: the artist knows what to include, but more importantly, what to leave out.`;
 
@@ -104,18 +105,20 @@ const LandingPage = ({ onAuthSuccess }) => {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const open = (mode) => { setAuthMode(mode); setShowAuthModal(true); };
+  // Deferred a tick so the mobile menu has released its scroll lock.
+  const scrollToHowItWorks = () => setTimeout(() => {
+    document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
+  });
 
   return (
     <div className="landing">
-      <header className="landing-header">
-        <div className="landing-header-content">
-          <h1 className="landing-logo">Collector Identity</h1>
-          <nav className="landing-nav">
-            <button onClick={() => open('login')} className="landing-nav-link">Sign in</button>
-            <button onClick={() => open('signup')} className="landing-nav-button">Get started</button>
-          </nav>
-        </div>
-      </header>
+      {/* "About" and "For Creatives" are left out until those sections exist. */}
+      <PublicHeader
+        links={[{ id: 'how-it-works', label: 'How It Works', onSelect: scrollToHowItWorks }]}
+        onSignIn={() => open('login')}
+        onBegin={() => open('signup')}
+        onHome={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      />
 
       {/* Hero */}
       <section className="landing-hero-section">
@@ -161,7 +164,7 @@ const LandingPage = ({ onAuthSuccess }) => {
       </section>
 
       {/* How it works */}
-      <section className="landing-how">
+      <section className="landing-how" id="how-it-works">
         <div className="landing-section-inner">
           <p className="landing-section-label">How it works</p>
           <h2 className="landing-section-title">Three steps to deeper understanding</h2>

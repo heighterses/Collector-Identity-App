@@ -5,11 +5,10 @@
    Full spec (typography/spacing/token rationale) lives in
    DESIGN-PATTERNS.md at the project root.
 
-   Three of the twelve catalogued patterns reuse existing global classes
+   Two of the twelve catalogued patterns reuse existing global classes
    rather than duplicating them here — see DESIGN-PATTERNS.md:
      - Button        → .btn / .btn-primary / .btn-secondary   (styles.css)
      - Card (surface) → .card                                  (styles.css)
-     - Nav item       → .side-nav-item                         (redesign.css)
    ============================================================ */
 
 /* 1. Section eyebrow ------------------------------------------------- */
@@ -194,8 +193,6 @@
   color: var(--text-secondary);
   margin: 18px 0 0;
 }
-
-/* 8. Nav item — see .side-nav-item (Layout.jsx / redesign.css) --------- */
 
 /* 9. Empty state --------------------------------------------------------- */
 .pattern-empty {

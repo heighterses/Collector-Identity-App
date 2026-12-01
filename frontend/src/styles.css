@@ -963,14 +963,6 @@ select.form-input {
 
 /* LANDING */
 .landing { min-height:100vh; background: var(--white); display:flex; flex-direction:column; overflow-x:hidden; }
-.landing-header { position:sticky; top:0; z-index:100; background:var(--surface); backdrop-filter:blur(16px); border-bottom: 1px solid var(--line-soft); }
-.landing-header-content { max-width: var(--max-w); margin:0 auto; padding: var(--sp-4) var(--sp-8); display:flex; justify-content:space-between; align-items:center; }
-.landing-logo { font-family: var(--font-serif); font-size: var(--text-lg); font-weight: var(--weight-regular); color: var(--ink); letter-spacing:0.01em; margin:0; font-style:italic; }
-.landing-nav { display:flex; align-items:center; gap: var(--sp-5); }
-.landing-nav-link { background:none; border:none; color: var(--gray-600); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor:pointer; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-xs); transition: all var(--t-normal) var(--ease); font-family: var(--font-sans); letter-spacing:0.01em; }
-.landing-nav-link:hover { color: var(--ink); background: var(--paper-2); }
-.landing-nav-button { background: var(--ink); color: var(--white); border:none; padding: 9px var(--sp-5); border-radius: var(--r-sm); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor:pointer; transition: all var(--t-normal) var(--ease); font-family: var(--font-sans); }
-.landing-nav-button:hover { background: var(--ink-soft); transform: translateY(-1px); box-shadow: var(--shadow-md); }
 
 /* Hero */
 .landing-hero-section { min-height: 92vh; display:flex; align-items:center; padding: var(--sp-20) 0 var(--sp-16); background: var(--white); position:relative; }
