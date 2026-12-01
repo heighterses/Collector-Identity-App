@@ -21,7 +21,7 @@ h1, h2 {
 
 .btn-primary,
 .ma-add-btn, .ma-empty-btn, .rf-empty-btn, .add-artwork-submit,
-.rf-ai-panel .btn-primary, .auth-primary-button {
+.rf-ai-panel .btn-primary {
   background: var(--button-primary-bg);
   border-color: var(--button-primary-bg);
   border-radius: var(--radius-none);
@@ -30,7 +30,7 @@ h1, h2 {
 .btn-primary:hover:not(:disabled),
 .ma-add-btn:hover:not(:disabled), .ma-empty-btn:hover:not(:disabled),
 .rf-empty-btn:hover:not(:disabled), .add-artwork-submit:hover:not(:disabled),
-.rf-ai-panel .btn-primary:hover:not(:disabled), .auth-primary-button:hover:not(:disabled) {
+.rf-ai-panel .btn-primary:hover:not(:disabled) {
   background: var(--button-primary-bg-hover);
   border-color: var(--button-primary-bg-hover);
   color: var(--button-primary-text);
@@ -60,21 +60,21 @@ h1, h2 {
 }
 .btn-danger:hover:not(:disabled) { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
 
-.form-input, .auth-field-input, .settings-select, .pattern-field-input,
+.form-input, .settings-select, .pattern-field-input,
 .reflections-ai-textarea, .reading-ai-textarea {
   background: var(--surface);
   border-color: var(--border-subtle);
   border-radius: var(--radius-none);
   color: var(--text-primary);
 }
-.form-input:focus, .auth-field-input:focus, .settings-select:focus, .pattern-field-input:focus,
+.form-input:focus, .settings-select:focus, .pattern-field-input:focus,
 .reflections-ai-textarea:focus, .reading-ai-textarea:focus {
   border-color: var(--accent);
   box-shadow: none;
 }
 input::placeholder, textarea::placeholder { color: var(--text-faint); }
 
-.modal-backdrop, .auth-modal-backdrop { background: var(--overlay); }
+.modal-backdrop { background: var(--overlay); }
 
 /* `hidden` turns these into scroll containers, which stops the header sticking. */
 body { overflow-x: clip; }

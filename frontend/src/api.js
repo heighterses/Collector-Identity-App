@@ -71,6 +71,24 @@ export const auth = {
 
   getProfile: async () => apiRequest('/auth/me'),
 
+  forgotPassword: async (email) =>
+    apiRequest('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
+  validateResetToken: async (token) =>
+    apiRequest('/auth/validate-reset-token', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    }),
+
+  resetPassword: async (token, password) =>
+    apiRequest('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, password }),
+    }),
+
   logout: () => removeAuthToken(),
 
   completeOnboarding: async () =>

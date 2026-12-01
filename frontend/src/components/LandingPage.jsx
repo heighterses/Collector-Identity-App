@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import AuthModal from './AuthModal.jsx';
+import AuthScreen from './public/AuthScreen.jsx';
 import { About, BeginClosing, ForCreatives, Hero, HowItWorks, Mosaic } from './public/LandingSections.jsx';
 import { Footer, PublicHeader } from './ui/index.js';
 
@@ -58,33 +58,32 @@ const LandingPage = ({ onAuthSuccess }) => {
         onSignIn={() => openAuth('login')}
         onBegin={begin}
         onHome={() => openLanding()}
+        mobileText={view === 'landing' ? undefined : 'menu'}
       />
 
-      <main>
-        <Hero onBegin={begin} />
-        <About />
-        <Mosaic />
-        <HowItWorks />
-        <ForCreatives />
-        <BeginClosing onBegin={begin} onHow={() => openLanding('how-it-works')} />
-      </main>
-      <Footer
-        wordmark
-        links={[
-          links[1],
-          links[2],
-          { ...links[0], label: 'About Oscill' },
-          // No privacy policy page exists yet, so this is not a link.
-          { id: 'privacy', label: 'Privacy Policy' },
-        ]}
-      />
-      {view !== 'landing' && (
-        <AuthModal
-          mode={view}
-          onClose={() => openLanding()}
-          onAuthSuccess={onAuthSuccess}
-          onSwitchMode={openAuth}
-        />
+      {view === 'landing' ? (
+        <>
+          <main>
+            <Hero onBegin={begin} />
+            <About />
+            <Mosaic />
+            <HowItWorks />
+            <ForCreatives />
+            <BeginClosing onBegin={begin} onHow={() => openLanding('how-it-works')} />
+          </main>
+          <Footer
+            wordmark
+            links={[
+              links[1],
+              links[2],
+              { ...links[0], label: 'About Oscill' },
+              // No privacy policy page exists yet, so this is not a link.
+              { id: 'privacy', label: 'Privacy Policy' },
+            ]}
+          />
+        </>
+      ) : (
+        <AuthScreen mode={view} onModeChange={openAuth} onAuthSuccess={onAuthSuccess} />
       )}
     </div>
   );

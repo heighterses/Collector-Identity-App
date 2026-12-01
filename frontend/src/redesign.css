@@ -31,15 +31,24 @@ a {
 /* ── Universal card system ───────────────────────────────────── */
 /* Every card class in the app gets the same base treatment */
 .card,
-.id2-card-1, .id2-card-2, .id2-card-3, .id2-card-4,
+.id2-card-1,
+.id2-card-2,
+.id2-card-3,
+.id2-card-4,
 .pf-card,
-.db-identity-card, .db-reflection-card, .db-sidebar-card,
-.db-art-card, .db-prompt-card,
-.dash-card, .dash-banner,
-.gallery-identity-card, .gallery-prefs-card,
+.db-identity-card,
+.db-reflection-card,
+.db-sidebar-card,
+.db-art-card,
+.db-prompt-card,
+.dash-card,
+.dash-banner,
+.gallery-identity-card,
+.gallery-prefs-card,
 .add-artwork-form-panel,
-.gallery-settings-content, .gallery-settings-nav,
-.modal, .auth-modal {
+.gallery-settings-content,
+.gallery-settings-nav,
+.modal {
   background: var(--card-bg);
   border: 1px solid var(--border-subtle);
   border-radius: var(--r-md);
@@ -121,34 +130,6 @@ a {
 .settings-select:focus { border-color: var(--accent); }
 
 /* ── Auth modal inputs ───────────────────────────────────────── */
-.auth-field-input {
-  background: var(--card-bg);
-  border-color: var(--border-subtle);
-  color: var(--text-primary);
-  border-radius: var(--r-sm);
-}
-
-.auth-field-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(201,162,75,0.12);
-}
-
-.auth-primary-button {
-  background: var(--accent);
-  border-radius: var(--r-sm);
-}
-
-.auth-primary-button:hover:not(:disabled) {
-  background: var(--accent-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 3px 12px rgba(201,162,75,0.28);
-}
-
-.auth-main-title {
-  font-family: var(--font-serif);
-  color: var(--text-primary);
-  font-weight: var(--weight-regular);
-}
 
 /* ── Ghost / skeleton ────────────────────────────────────────── */
 .ghost-card {
@@ -3208,25 +3189,46 @@ p {
 
 /* ── 4. UNIVERSAL CARD ───────────────────────────────────────── */
 .card,
-/* Identity page */
-.id2-card-1, .id2-card-2, .id2-card-3, .id2-card-4,
-/* Profile page */
+
+.id2-card-1,
+
+.id2-card-2,
+
+.id2-card-3,
+
+.id2-card-4,
+
 .pf-card,
-/* Dashboard */
-.db-identity-card, .db-reflection-card,
-.db-sidebar-card, .db-art-card, .db-prompt-card,
-/* Old dash */
-.dash-card, .dash-banner,
-/* Gallery / profile legacy */
-.gallery-identity-card, .gallery-prefs-card,
-/* Add artwork */
+
+.db-identity-card,
+
+.db-reflection-card,
+
+.db-sidebar-card,
+
+.db-art-card,
+
+.db-prompt-card,
+
+.dash-card,
+
+.dash-banner,
+
+.gallery-identity-card,
+
+.gallery-prefs-card,
+
 .add-artwork-form-panel,
-/* Settings */
-.gallery-settings-content, .gallery-settings-nav,
-/* Reflections */
-.rf-reader, .rf-sidebar,
-/* Modals */
-.modal, .auth-modal {
+
+.gallery-settings-content,
+
+.gallery-settings-nav,
+
+.rf-reader,
+
+.rf-sidebar,
+
+.modal {
   background: var(--card-bg);
   border: 1px solid var(--border-subtle);
   border-radius: var(--card-radius);
@@ -3304,7 +3306,6 @@ p {
 
 /* ── 7. INPUTS & FIELDS ──────────────────────────────────────── */
 .form-input,
-.auth-field-input,
 .reflections-ai-textarea,
 .reading-ai-textarea,
 .rf-ai-panel .reflections-ai-textarea {
@@ -3319,11 +3320,9 @@ p {
   outline: none;
 }
 
-.form-input:hover,
-.auth-field-input:hover { border-color: var(--gray-300); }
+.form-input:hover { border-color: var(--gray-300); }
 
 .form-input:focus,
-.auth-field-input:focus,
 .reflections-ai-textarea:focus,
 .reading-ai-textarea:focus,
 .rf-ai-panel .reflections-ai-textarea:focus {
@@ -3332,8 +3331,7 @@ p {
   box-shadow: var(--input-focus-ring);
 }
 
-.form-input::placeholder,
-.auth-field-input::placeholder { color: var(--gray-400); }
+.form-input::placeholder { color: var(--gray-400); }
 
 .form-label {
   font-size: var(--text-xs);
@@ -3408,23 +3406,6 @@ p {
 ::selection { background: var(--accent-light); color: var(--accent-hover); }
 
 /* ── 10. AUTH MODAL ──────────────────────────────────────────── */
-.auth-main-title {
-  font-family: var(--font-serif);
-  font-weight: var(--weight-regular);
-  color: var(--text-primary);
-}
-
-.auth-primary-button {
-  background: var(--accent);
-  border-radius: var(--btn-radius);
-  font-weight: var(--weight-medium);
-}
-
-.auth-primary-button:hover:not(:disabled) {
-  background: var(--accent-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(201,162,75,0.26);
-}
 
 /* ── 11. SETTINGS ────────────────────────────────────────────── */
 .gallery-settings-nav-btn--active {
@@ -3661,20 +3642,14 @@ html, body {
 
 /* ── 12. Modals — mobile ─────────────────────────────────────── */
 @media (max-width: 480px) {
-  .modal,
-  .auth-modal {
+  .modal {
     max-width: calc(100vw - 32px);
     margin: 0 16px;
   }
 
-  .modal-backdrop,
-  .auth-modal-backdrop {
+  .modal-backdrop {
     padding: var(--sp-4);
     align-items: flex-end;   /* sheet from bottom on mobile */
-  }
-
-  .auth-modal-content {
-    padding: var(--sp-8) var(--sp-5) var(--sp-6);
   }
 }
 

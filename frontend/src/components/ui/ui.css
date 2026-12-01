@@ -56,6 +56,9 @@ button.os-card-media:focus-visible {
   color: var(--text-primary); font-family: var(--font-body); font-size: var(--fs-body);
 }
 .os-input:focus { outline: 0; border-color: var(--accent); }
+.os-input-wrap { position: relative; }
+.os-input-wrap .os-input { padding-right: var(--sp-20); }
+.os-input-trailing { position: absolute; top: 50%; right: var(--sp-3); transform: translateY(-50%); }
 .os-input--area { resize: vertical; line-height: var(--leading-normal); }
 .os-field-hint { font-size: var(--fs-small); color: var(--text-muted); }
 .os-field--error .os-input { border-color: var(--danger); }

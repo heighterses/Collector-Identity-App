@@ -26,11 +26,15 @@ const useControl = (idProp, hint, error) => {
   };
 };
 
-export const Field = ({ id, title, optional, hint, error, type = 'text', ...props }) => {
+/** `trailing` renders a control inside the box, e.g. a show-password button. */
+export const Field = ({ id, title, optional, hint, error, trailing, type = 'text', ...props }) => {
   const control = useControl(id, hint, error);
+  const input = <input className="os-input" type={type} {...control.aria} {...props} />;
   return (
     <FieldShell {...{ title, optional, hint, error }} id={control.id}>
-      <input className="os-input" type={type} {...control.aria} {...props} />
+      {trailing ? (
+        <div className="os-input-wrap">{input}<span className="os-input-trailing">{trailing}</span></div>
+      ) : input}
     </FieldShell>
   );
 };
