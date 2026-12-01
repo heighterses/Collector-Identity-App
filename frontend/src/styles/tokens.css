@@ -289,16 +289,3 @@
   --content-max-width: var(--max-w);
   --header-height: var(--header-h);
 }
-
-/* RoleSelectionPage hardcodes dark-brown text and cannot be restyled
-   until Phase 2. This keeps it readable on its old light surface. */
-.legacy-light-surface {
-  color-scheme: light;
-  --paper:    #FAF8F5;
-  --paper-2:  #F5F2EF;
-  --white:    #FFFFFF;
-  --line:     #E8E0D8;
-  --gray-400: #98938A;
-  --accent:   #A8842F;
-  --error:    #B83232;
-}

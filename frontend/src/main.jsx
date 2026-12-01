@@ -9,6 +9,7 @@ import './styles/legacy-bridge.css'
 import './components/ui/ui.css'
 import './styles/landing.css'
 import './styles/auth.css'
+import './styles/onboarding.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -99,7 +99,8 @@ button.os-card-media:focus-visible {
   border-radius: var(--radius-none); color: var(--text-primary); text-align: left; cursor: pointer;
 }
 .os-select-row:hover { background: var(--surface-hover); }
-.os-select-row--selected, .os-select-row--selected:hover { background: var(--surface); border-color: var(--accent-muted); }
+.os-select-row--selected, .os-select-row--selected:hover { background: var(--surface); border-color: var(--accent); }
+.os-select-row[role="checkbox"].os-select-row--selected { border-color: transparent; border-bottom-color: var(--accent-muted); }
 .os-select-row:disabled { opacity: 0.45; cursor: not-allowed; }
 .os-select-row-dot { width: 9px; height: 9px; border: var(--border-width) solid var(--text-faint); border-radius: var(--r-full); }
 .os-select-row--selected .os-select-row-dot { background: var(--accent); border-color: var(--accent); }
@@ -238,6 +239,7 @@ button.os-card-media { cursor: pointer; }
   padding: var(--sp-2) 0; background: none; border: 0; color: var(--text-primary); cursor: pointer;
   font-family: var(--font-body); font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase;
 }
+.os-step-arrow { font-size: var(--fs-lead); line-height: 1; }
 .os-step-count { justify-self: end; font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-secondary); }
 .os-step-bar .os-menu-btn { display: none; }
 .os-step-track { height: var(--step-line-h); background: var(--surface-raised); }
@@ -287,8 +289,8 @@ button.os-card-media { cursor: pointer; }
   .os-step-count { grid-column: 2; grid-row: 1; justify-self: center; }
   .os-step-bar .os-menu-btn { display: flex; grid-column: 3; grid-row: 1; justify-self: end; }
 
-  .os-select-row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-4); border-color: var(--border-subtle); }
-  .os-select-row--selected, .os-select-row--selected:hover { border-color: var(--accent-muted); }
+  .os-select-row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-4); padding: var(--sp-4); background: var(--surface); border-color: transparent; }
+  .os-select-row--selected, .os-select-row--selected:hover { border-color: var(--accent); }
   .os-select-row-title { grid-column: 1; grid-row: 1; font-size: var(--fs-title); }
   .os-select-row:not(:has(.os-select-row-text)) .os-select-row-title { grid-column: 1; }
   .os-select-row-dot { grid-column: 2; grid-row: 1; }

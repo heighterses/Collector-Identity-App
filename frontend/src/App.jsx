@@ -1,9 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { auth, artwork, reflection } from './api.js';
 import { applyTheme, getSavedTheme } from './utils/theme.js';
 
 import LandingPage from './components/LandingPage.jsx';
-import AddArtworkPage from './pages/AddArtworkPage.jsx';
+import AddArtworkFlow from './components/onboarding/AddArtworkFlow.jsx';
+import OnboardingFlow from './components/onboarding/OnboardingFlow.jsx';
+import { clearProgress, needsOnboarding } from './components/onboarding/progress.js';
 import ReflectionPage from './pages/ReflectionPage.jsx';
 import Layout from './components/Layout.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -11,10 +13,8 @@ import MyArtwork from './pages/MyArtwork.jsx';
 import Reflections from './pages/Reflections.jsx';
 import Profile from './pages/Profile.jsx';
 import Settings from './pages/Settings.jsx';
-import Onboarding from './components/Onboarding.jsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import IdentityPage from './pages/IdentityPage.jsx';
-import RoleSelectionPage from './pages/RoleSelectionPage.jsx';
 import ChatPage from './pages/ChatPage.jsx';
 
 // ── URL <-> page-id mapping ───────────────────────────────────────────────
@@ -54,6 +54,8 @@ const App = () => {
   // ── Single source of truth ──────────────────────────────────
   const [userArtworks, setUserArtworks] = useState([]);   // all artworks
   const [currentUser, setCurrentUser] = useState(null);
+  // Decided when the account loads, and held until the flow is finished.
+  const [onboarding, setOnboarding] = useState(false);
 
   // Navigation — initial page/artwork restored from the current URL so a
   // full page refresh (or a direct link) lands on the right page instead
@@ -129,6 +131,7 @@ const App = () => {
       const profileData = await auth.getProfile();
       setIsAuthenticated(true);
       setCurrentUser(profileData.user);
+      setOnboarding(needsOnboarding(profileData.user));
 
       try {
         const artworksResponse = await artwork.getMine();
@@ -148,6 +151,7 @@ const App = () => {
     setIsAuthenticated(false);
     setCurrentUser(null);
     setUserArtworks([]);
+    setOnboarding(false);
   };
 
   // Single funnel for every page change: updates the state React renders
@@ -163,21 +167,29 @@ const App = () => {
     await checkAuthAndLoad();
   };
 
-  const handleArtworkCreated = async () => {
-    await checkAuthAndLoad();
-    navigateTo('my-artwork');
-  };
-
-  // Used when artwork is added from inside chat: refetches the artwork list
-  // without checkAuthAndLoad's global loading flag, which would otherwise
-  // flash a full-page spinner over the chat and lose the user's place.
-  const handleArtworkAddedInPlace = async () => {
+  // Used when artwork is added from chat or the add-artwork steps: refetches
+  // the artwork list without checkAuthAndLoad's global loading flag, which
+  // would otherwise flash a full-page spinner and lose the user's place.
+  const handleArtworkAddedInPlace = useCallback(async () => {
     try {
       const res = await artwork.getMine();
       setUserArtworks(res.artworks || []);
     } catch {
       // silent — the existing processing-poll effect will retry
     }
+  }, []);
+
+  // The reflection is ready, or the user moved on: show the collection.
+  const handleArtworkFlowDone = async () => {
+    await handleArtworkAddedInPlace();
+    navigateTo('my-artwork');
+  };
+
+  const finishOnboarding = async (pageId) => {
+    clearProgress(currentUser.id);
+    await handleArtworkAddedInPlace();
+    setOnboarding(false);
+    navigateTo(pageId);
   };
 
   const handleArtworkDeleted = async () => {
@@ -204,15 +216,6 @@ const App = () => {
           <Dashboard
             currentUser={currentUser}
             artworks={userArtworks}
-            onNavigate={handleNavigation}
-          />
-        );
-
-      case 'add-artwork':
-        return (
-          <AddArtworkPage
-            onArtworkCreated={handleArtworkCreated}
-            currentUser={currentUser}
             onNavigate={handleNavigation}
           />
         );
@@ -300,16 +303,36 @@ const App = () => {
     return <LandingPage onAuthSuccess={handleAuthSuccess} />;
   }
 
-  // Role selection gate - must complete before accessing app
-  if (!currentUser?.user_role) {
+  if (onboarding) {
     return (
-      <div className="legacy-light-surface">
-        <RoleSelectionPage
-          onRoleSelected={(role) => {
-            setCurrentUser(prev => ({ ...prev, user_role: role }));
-          }}
-        />
-      </div>
+      <OnboardingFlow
+        user={currentUser}
+        artworks={userArtworks}
+        onUserChange={(changes) => setCurrentUser(prev => ({ ...prev, ...changes }))}
+        onArtworkCreated={handleArtworkAddedInPlace}
+        onRefresh={handleArtworkAddedInPlace}
+        onFinish={finishOnboarding}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  // Adding an artwork is a full-screen step flow with its own header.
+  if (currentPage === 'add-artwork') {
+    const leave = () => navigateTo(hasArtwork ? 'my-artwork' : 'dashboard');
+    return (
+      <AddArtworkFlow
+        first={!hasArtwork}
+        artworks={userArtworks}
+        menuItems={[
+          { id: 'leave', label: hasArtwork ? 'My artwork' : 'Home', onSelect: leave },
+          { id: 'logout', label: 'Log out', onSelect: handleLogout },
+        ]}
+        onBackFromStart={leave}
+        onCreated={handleArtworkAddedInPlace}
+        onRefresh={handleArtworkAddedInPlace}
+        onDone={handleArtworkFlowDone}
+      />
     );
   }
 
@@ -324,7 +347,6 @@ const App = () => {
       >
         {renderPageContent()}
       </Layout>
-      <Onboarding currentUser={currentUser} />
     </div>
   );
 };

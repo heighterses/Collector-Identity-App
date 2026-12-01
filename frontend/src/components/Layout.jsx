@@ -4,7 +4,6 @@ import { AppHeader } from './ui/index.js';
 // section is the short name shown in the mobile header.
 const PAGE_META = {
   dashboard:    { kicker: 'Overview',       title: 'Your Identity',     section: 'Home' },
-  'add-artwork':{ kicker: 'Collection',     title: 'Add Artwork',       section: 'Add artwork' },
   'my-artwork': { kicker: 'Collection',     title: 'My Artwork',        section: 'Artwork' },
   reflections:  { kicker: 'Interpretation', title: 'Reflections',       section: 'Reflections' },
   reflection:   { kicker: 'Interpretation', title: 'Reflections',       section: 'Reflections' },
@@ -44,7 +43,6 @@ const Layout = ({ children, currentUser, onLogout, currentPage, onNavigate, user
         accountItems={accountItems}
         accountActive={accountItems.some((item) => item.active)}
         sectionName={meta.section}
-        addActive={isCurrent('add-artwork')}
         onNavigate={onNavigate}
         onHome={() => onNavigate('dashboard')}
         onAdd={() => onNavigate('add-artwork')}

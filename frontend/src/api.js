@@ -91,6 +91,12 @@ export const auth = {
 
   logout: () => removeAuthToken(),
 
+  setRole: async (role) =>
+    apiRequest('/auth/set-role', {
+      method: 'POST',
+      body: JSON.stringify({ role }),
+    }),
+
   completeOnboarding: async () =>
     apiRequest('/auth/complete-onboarding', {
       method: 'POST',

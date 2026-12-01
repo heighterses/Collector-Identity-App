@@ -5,8 +5,8 @@ const StepHeader = ({ step, total, onBack, onMenu }) => (
   <header className="os-step">
     <div className="os-step-bar">
       {onBack ? (
-        <button type="button" className="os-step-back" onClick={onBack}>
-          <span aria-hidden="true">←</span><span className="os-step-back-text">Back</span>
+        <button type="button" className="os-step-back" onClick={onBack} aria-label="Back">
+          <span className="os-step-arrow" aria-hidden="true">←</span><span className="os-step-back-text">Back</span>
         </button>
       ) : <span />}
       <Logo className="os-step-logo" />
