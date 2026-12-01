@@ -7,10 +7,12 @@ import MobileMenu from './MobileMenu.jsx';
  * Signed-out header. links: [{ id, label, onSelect }] — only pass links that
  * have somewhere to go. mobileText: 'menu' shows the word beside the menu
  * button (sign-up frame); the landing frame shows the button alone.
+ * current: id of the link for the page being shown ('sign-in').
  */
-const PublicHeader = ({ links = [], onSignIn, onBegin, onHome, mobileText }) => {
+const PublicHeader = ({ links = [], onSignIn, onBegin, onHome, mobileText, current }) => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const allLinks = [...links, { id: 'sign-in', label: 'Sign In', onSelect: onSignIn }];
+  const allLinks = [...links, { id: 'sign-in', label: 'Sign In', onSelect: onSignIn }]
+    .map((link) => ({ ...link, active: link.id === current }));
 
   return (
     <header className="os-header os-header--public">
@@ -19,7 +21,13 @@ const PublicHeader = ({ links = [], onSignIn, onBegin, onHome, mobileText }) => 
 
         <nav className="os-header-end os-desktop" aria-label="Main">
           {allLinks.map((link) => (
-            <button key={link.id} type="button" className="os-public-link" onClick={link.onSelect}>
+            <button
+              key={link.id}
+              type="button"
+              className="os-public-link"
+              aria-current={link.active ? 'page' : undefined}
+              onClick={link.onSelect}
+            >
               {link.label}
             </button>
           ))}

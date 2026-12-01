@@ -59,6 +59,7 @@ const LandingPage = ({ onAuthSuccess }) => {
         onBegin={begin}
         onHome={() => openLanding()}
         mobileText={view === 'landing' ? undefined : 'menu'}
+        current={view === 'login' ? 'sign-in' : undefined}
       />
 
       {view === 'landing' ? (

@@ -129,7 +129,12 @@ const AddArtworkFlow = ({
               <span aria-hidden="true">← </span>{file ? 'Replace artwork' : 'Choose an image'}
             </Button>
             <Button type="submit" disabled={saving || (!file && !note.trim())}>
-              {saving ? 'Adding…' : 'Reflect on this artwork'}
+              {saving ? 'Adding…' : (
+                <>
+                  <span className="only-wide">Reflect on this artwork</span>
+                  <span className="only-phone">Continue</span>
+                </>
+              )}
             </Button>
           </div>
         </form>
@@ -153,7 +158,7 @@ const AddArtworkFlow = ({
     >
       <div className="ob-intro">
         <p className="ob-kicker">{first ? 'Your first artwork' : 'New artwork'}</p>
-        <h1 className="ob-title">Choose an artwork.</h1>
+        <h1 className="ob-title">Choose an <br className="only-phone" />artwork.</h1>
         <p className="ob-lead">
           Something you created, collected, encountered, saved, or simply cannot stop thinking about.
         </p>

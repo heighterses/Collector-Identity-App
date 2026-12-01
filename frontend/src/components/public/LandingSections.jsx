@@ -93,8 +93,8 @@ export const HowItWorks = () => (
       ))}
     </ol>
     <p className="lp-how-foot">
-      Every response shapes what OSCILL remembers. Identity is an evolving conversation, never a
-      permanent label after one artwork.
+      Every response shapes what OSCILL remembers. Identity is an evolving conversation
+      <span className="only-wide">, never a permanent label after one artwork</span>.
     </p>
   </section>
 );

@@ -1,10 +1,25 @@
 import OnboardingShell from './OnboardingShell.jsx';
 import { Button, SelectRow } from '../ui/index.js';
 
+/** Wording differs between the desktop and phone frames. */
+const Copy = ({ wide, phone }) => (
+  <>
+    <span className="only-wide">{wide}</span>
+    <span className="only-phone">{phone}</span>
+  </>
+);
+
+// [title, desktop text, phone text]
 const PRINCIPLES = [
-  ['OSCILL offers reflections', 'Possible readings of a work’s visual qualities, atmosphere, emotion and themes.'],
-  ['You remain the authority', 'Confirm what resonates, reject what does not, or reshape the language in your own words.'],
-  ['Identity develops over time', 'Across artworks and responses, patterns gather gradually. Nothing is fixed after one work.'],
+  ['OSCILL offers reflections',
+    'Possible readings of a work’s visual qualities, atmosphere, emotion and themes.',
+    'Possible readings of visual qualities, atmosphere, emotion and themes.'],
+  ['You remain the authority',
+    'Confirm what resonates, reject what does not, or reshape the language in your own words.',
+    'Confirm what resonates, reject what does not, or reshape the language.'],
+  ['Identity develops over time',
+    'Across artworks and responses, patterns gather gradually. Nothing is fixed after one work.',
+    'Across artworks and responses, patterns gather gradually. Nothing is fixed.'],
 ];
 
 export const PERSONAS = [
@@ -46,17 +61,17 @@ export const WelcomeStep = ({ menuItems, onNext, onLogout }) => (
     <div className="ob-intro">
       <h1 className="ob-title">Welcome to <br />OSCILL.</h1>
       <p className="ob-lead">
-        You will begin with one artwork. OSCILL learns through the works you respond to—and through
-        what you say feels true.
+        You will begin with one artwork. OSCILL learns through the works you respond to—and through{' '}
+        <Copy wide="what you say feels true." phone="what you confirm, reject, or reshape." />
       </p>
     </div>
     <ol className="ob-principles">
-      {PRINCIPLES.map(([title, text], i) => (
+      {PRINCIPLES.map(([title, wide, phone], i) => (
         <li key={title}>
           <span className="ob-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
           <div>
             <h2>{title}</h2>
-            <p>{text}</p>
+            <p><Copy wide={wide} phone={phone} /></p>
           </div>
         </li>
       ))}
@@ -111,8 +126,10 @@ export const IntentStep = ({ menuItems, values, onToggle, onBack, onNext }) => (
   >
     <div className="ob-intro">
       <h1 className="ob-title">What are you hoping to understand?</h1>
-      <p className="ob-lead">Select all that feel relevant. Your answers simply help shape where we look first.</p>
-      <p className="ob-note">Multiple selections are welcome.</p>
+      <p className="ob-lead">
+        Select all that feel relevant. Your answers <Copy wide="simply help" phone="help" /> shape where we look first.
+      </p>
+      <p className="ob-note">Multiple selections are welcome<span className="only-wide">.</span></p>
     </div>
     <div className="ob-options" role="group" aria-label="What are you hoping to understand?">
       {INTENTS.map((intent) => (
@@ -151,7 +168,9 @@ export const FirstArtworkStep = ({ menuItems, onBack, onNext, onSkip }) => (
         encountered, saved—or simply cannot stop thinking about.
       </p>
     </div>
-    <img className="ob-photo" src="/images/placeholders/onboarding-gallery-wall.jpg" alt="Framed photographs on a gallery wall" />
+    <div className="ob-photo">
+      <img src="/images/placeholders/onboarding-gallery-wall.jpg" alt="Framed photographs on a gallery wall" />
+    </div>
     <div className="ob-next">
       <p className="ob-kicker">What happens next</p>
       <p className="ob-statement">OSCILL will look closely, offer a reflection, and invite you to respond.</p>

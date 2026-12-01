@@ -61,6 +61,10 @@
   --photo-fallback:
     radial-gradient(70% 55% at 62% 38%, rgba(201, 180, 109, 0.16), transparent 70%),
     radial-gradient(120% 100% at 80% 20%, #2A261F 0%, #0F0E0C 52%, #020202 100%); /* estimated */
+  /* Same, lit from below: for panels that sit under the header. */
+  --photo-fallback-low:
+    radial-gradient(65% 50% at 50% 72%, rgba(201, 180, 109, 0.13), transparent 70%),
+    radial-gradient(120% 100% at 50% 90%, #1C1A15 0%, #0B0A09 55%, #020202 100%); /* estimated */
 }
 
 /* ── Colour: light ──────────────────────────────────────────────
@@ -108,7 +112,7 @@
   --tracking-button: 0.05em;                  /* estimated */
 
   /* ── Public and onboarding display sizes ──────────────────── */
-  --fs-hero:     clamp(52px, 8.9vw, 128px);   /* estimated: landing hero */
+  --fs-hero:     clamp(40px, min(8.9vw, 14svh), 128px); /* estimated: landing hero */
   --fs-cta:      clamp(52px, 11vw, 160px);    /* estimated: landing closing */
   --fs-mosaic:   clamp(52px, 9vw, 130px);     /* estimated */
   --fs-statement: clamp(40px, 5.6vw, 80px);   /* estimated */
@@ -171,6 +175,13 @@
     --page-gutter: 20px;                      /* estimated: 390 frames */
     --public-gutter:   20px;                  /* estimated */
     --public-header-h: 60px;                  /* estimated */
+    --step-line-h: 2px;                       /* estimated */
+    --fs-body:    13px;                       /* estimated: phone frames */
+    --fs-kicker:  10px;                       /* estimated */
+    --fs-button:  12px;                       /* estimated */
+    --tracking-kicker: 0.1em;                 /* estimated */
+    --tracking-button: 0.01em;                /* estimated */
+    --fs-hero: clamp(36px, min(13.3vw, 8.4svh), 52px); /* estimated */
     --header-h:    64px;                      /* estimated */
     --fs-display-xl: 46px;                    /* estimated */
     --fs-display-lg: 40px;                    /* estimated */

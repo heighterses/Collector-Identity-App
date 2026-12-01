@@ -37,7 +37,7 @@ span.os-logo { cursor: default; }
 
 /* ── Focus (all shared controls) ────────────────────────────── */
 .os-btn:focus-visible, .os-chip:focus-visible, .os-toggle:focus-visible,
-.os-select-row:focus-visible, .os-nav-link:focus-visible, .os-public-link:focus-visible,
+.os-select-row:focus-visible, .os-nav-link:focus-visible,
 .os-account-item:focus-visible, .os-menu-item:focus-visible, .os-menu-btn:focus-visible,
 .os-menu-close:focus-visible, .os-logo:focus-visible, .os-step-back:focus-visible,
 button.os-card-media:focus-visible {
@@ -148,7 +148,8 @@ button.os-card-media { cursor: pointer; }
 .os-header.os-header--public { height: var(--public-header-h); border-bottom: 0; }
 .os-header--public .os-header-inner { padding: 0 var(--public-gutter); }
 .os-header--public .os-desktop { gap: var(--sp-6); }
-.os-header--public .os-menu-btn span:last-child { width: 100%; }
+/* The landing frame draws equal bars; the sign-up and app frames do not. */
+.os-header--public:not(:has(.os-header-section)) .os-menu-btn span:last-child { width: 100%; }
 .os-header {
   position: sticky; top: 0; z-index: var(--z-header);
   height: var(--header-h); background: var(--bg-main); border-bottom: var(--border-hairline);
@@ -171,6 +172,11 @@ button.os-card-media { cursor: pointer; }
   font-family: var(--font-body); font-size: var(--fs-body); color: var(--text-secondary); white-space: nowrap;
 }
 .os-public-link:hover { color: var(--text-primary); }
+/* Text links only: gold for the current page, a gold underline for keyboard focus, never a fill. */
+.os-public-link { user-select: none; -webkit-tap-highlight-color: transparent; }
+.os-public-link[aria-current="page"] { color: var(--accent); }
+.os-public-link:focus { outline: none; }
+.os-public-link:focus-visible { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 6px; }
 .os-header-section { font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-muted); }
 
 /* Account dropdown (not in the design: holds pages that have no frame) */
@@ -207,21 +213,21 @@ button.os-card-media { cursor: pointer; }
 .os-menu-btn span:last-child { width: 65%; }
 .os-menu {
   position: fixed; inset: 0; z-index: var(--z-menu); overflow-y: auto;
-  display: flex; flex-direction: column; gap: var(--sp-8);
-  padding: 0 var(--page-gutter) var(--sp-8); background: var(--bg-main);
+  display: flex; flex-direction: column; gap: clamp(0.75rem, 4svh, 2.5rem);
+  padding: 0 var(--page-gutter) var(--sp-6); background: var(--bg-main);
 }
 .os-menu-top { display: flex; align-items: center; justify-content: space-between; min-height: var(--header-h); }
 .os-menu-close { background: none; border: 0; color: var(--text-primary); font-size: 32px; font-weight: 300; line-height: 1; cursor: pointer; padding: 0 var(--sp-1); }
 .os-menu-list { display: flex; flex-direction: column; }
 .os-menu-item {
-  display: flex; align-items: center; gap: var(--sp-5); width: 100%; padding: var(--sp-4) 0;
+  display: flex; align-items: center; gap: var(--sp-5); flex-shrink: 0; width: 100%; padding: clamp(0.625rem, 2.4svh, 1.25rem) 0;
   background: none; border: 0; border-bottom: var(--border-hairline); color: var(--text-primary);
   text-align: left; cursor: pointer;
 }
 .os-menu-num, .os-menu-arrow { font-family: var(--font-body); font-size: var(--fs-kicker); color: var(--accent); }
 .os-menu-num { width: var(--sp-5); }
 .os-menu-arrow { margin-left: auto; }
-.os-menu-text { font-family: var(--font-display); font-weight: var(--heading-weight); font-size: var(--fs-display-md); line-height: var(--heading-leading); letter-spacing: var(--heading-tracking); }
+.os-menu-text { font-family: var(--font-display); font-weight: var(--heading-weight); font-size: clamp(1.75rem, 4.4svh, 2.25rem); line-height: var(--heading-leading); letter-spacing: var(--heading-tracking); }
 .os-menu-item--active .os-menu-text { color: var(--accent); }
 .os-menu-extra { display: flex; flex-direction: column; gap: var(--sp-3); }
 .os-menu-extra .os-account-user { padding: 0 0 var(--sp-2); }
@@ -277,6 +283,12 @@ button.os-card-media { cursor: pointer; }
 
 /* ── Responsive ─────────────────────────────────────────────── */
 .os-mobile { display: none; }
+/* Copy that differs between the desktop and phone frames. */
+.only-phone { display: none; }
+@media (max-width: 900px) {
+  .only-wide { display: none !important; }
+  .only-phone { display: inline; }
+}
 
 @media (max-width: 900px) {
   .os-desktop { display: none; }
@@ -284,10 +296,17 @@ button.os-card-media { cursor: pointer; }
   .os-header-end.os-mobile { gap: var(--sp-5); }
 
   /* Step header: arrow, count, menu */
-  .os-step-bar { grid-template-columns: 1fr auto 1fr; }
+  .os-step-bar { grid-template-columns: 1.6fr auto 1fr; } /* count sits right of centre in the frames */
   .os-step-logo, .os-step-back-text { display: none; }
   .os-step-count { grid-column: 2; grid-row: 1; justify-self: center; }
-  .os-step-bar .os-menu-btn { display: flex; grid-column: 3; grid-row: 1; justify-self: end; }
+  .os-step-bar .os-menu-btn { display: flex; grid-column: 3; grid-row: 1; justify-self: end; align-items: flex-end; }
+  .os-step-count { letter-spacing: var(--tracking-nav); }
+  .os-menu-btn span { width: 18px; }
+  .os-menu-btn span:last-child { width: 12px; }
+  .os-header--public:not(:has(.os-header-section)) .os-menu-btn span, .os-header--public:not(:has(.os-header-section)) .os-menu-btn span:last-child { width: 24px; }
+  .os-header--public .os-menu-btn { align-items: flex-end; }
+  .os-menu-foot { font-size: 9px; }
+  .os-select-row-dot { border-color: var(--accent); }
 
   .os-select-row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-4); padding: var(--sp-4); background: var(--surface); border-color: transparent; }
   .os-select-row--selected, .os-select-row--selected:hover { border-color: var(--accent); }
