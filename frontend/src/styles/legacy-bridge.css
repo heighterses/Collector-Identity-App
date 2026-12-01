@@ -1,0 +1,72 @@
+/* ============================================================
+   LEGACY BRIDGE
+   Gives the old class names the OSCILL control styles until each
+   page is rebuilt with the components in components/ui.
+   Loaded after the old stylesheets. Shrinks to nothing in Phase 2.
+   ============================================================ */
+
+.btn { border-radius: var(--radius-none); letter-spacing: var(--tracking-button); }
+
+.btn-primary,
+.ma-add-btn, .ma-empty-btn, .rf-empty-btn, .add-artwork-submit,
+.rf-ai-panel .btn-primary, .auth-primary-button,
+.landing-btn-primary, .landing-cta-btn {
+  background: var(--button-primary-bg);
+  border-color: var(--button-primary-bg);
+  border-radius: var(--radius-none);
+  color: var(--button-primary-text);
+}
+.btn-primary:hover:not(:disabled),
+.ma-add-btn:hover:not(:disabled), .ma-empty-btn:hover:not(:disabled),
+.rf-empty-btn:hover:not(:disabled), .add-artwork-submit:hover:not(:disabled),
+.rf-ai-panel .btn-primary:hover:not(:disabled), .auth-primary-button:hover:not(:disabled),
+.landing-btn-primary:hover:not(:disabled), .landing-cta-btn:hover:not(:disabled) {
+  background: var(--button-primary-bg-hover);
+  border-color: var(--button-primary-bg-hover);
+  color: var(--button-primary-text);
+  box-shadow: none;
+}
+
+.btn-secondary,
+.landing-btn-secondary {
+  background: transparent;
+  border: var(--border-outline);
+  border-radius: var(--radius-none);
+  color: var(--text-primary);
+}
+.btn-secondary:hover:not(:disabled),
+.landing-btn-secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-inverse);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+
+.btn-ghost { color: var(--text-secondary); }
+.btn-ghost:hover:not(:disabled) { background: var(--surface-hover); color: var(--text-primary); }
+
+.btn-danger {
+  background: transparent;
+  border: var(--border-width) solid var(--danger);
+  color: var(--danger);
+}
+.btn-danger:hover:not(:disabled) { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+
+.form-input, .auth-field-input, .settings-select, .pattern-field-input,
+.reflections-ai-textarea, .reading-ai-textarea {
+  background: var(--surface);
+  border-color: var(--border-subtle);
+  border-radius: var(--radius-none);
+  color: var(--text-primary);
+}
+.form-input:focus, .auth-field-input:focus, .settings-select:focus, .pattern-field-input:focus,
+.reflections-ai-textarea:focus, .reading-ai-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+input::placeholder, textarea::placeholder { color: var(--text-faint); }
+
+.modal-backdrop, .auth-modal-backdrop { background: var(--overlay); }
+
+.landing { background: var(--bg-main); }
+.landing-cta-section { background: var(--surface); }

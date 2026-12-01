@@ -2,21 +2,21 @@ import { useEffect, useState } from 'react';
 
 /**
  * Chart.js reads colors once at render time and doesn't react to CSS
- * custom property changes. This hook watches the `data-mode` attribute
- * (toggled by Layout.jsx / Settings.jsx) via MutationObserver and returns
+ * custom property changes. This hook watches the `data-theme` attribute
+ * (set through utils/theme.js) via MutationObserver and returns
  * a value that changes identity on every flip — use it as a dependency
  * (or React `key`) to force chart datasets to rebuild with fresh tokens.
  */
 export function useThemeMode() {
   const [mode, setMode] = useState(
-    () => document.documentElement.getAttribute('data-mode') || 'light'
+    () => document.documentElement.getAttribute('data-theme') || 'dark'
   );
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
-      setMode(document.documentElement.getAttribute('data-mode') || 'light');
+      setMode(document.documentElement.getAttribute('data-theme') || 'dark');
     });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => observer.disconnect();
   }, []);
 

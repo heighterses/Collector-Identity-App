@@ -16,7 +16,6 @@ const Layout = ({ children, currentUser, onLogout, currentPage, onNavigate, user
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebarCollapsed') === '1');
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [mode, setMode] = useState(() => localStorage.getItem('theme') || 'light');
   const wrapperRef = useRef(null);
 
   useEffect(() => {
@@ -31,13 +30,6 @@ const Layout = ({ children, currentUser, onLogout, currentPage, onNavigate, user
 
   // Close the mobile drawer whenever the page changes
   useEffect(() => { setDrawerOpen(false); }, [currentPage]);
-
-  const toggleMode = () => {
-    const next = mode === 'light' ? 'dark' : 'light';
-    setMode(next);
-    localStorage.setItem('theme', next);
-    document.documentElement.setAttribute('data-mode', next);
-  };
 
   const toggleCollapsed = () => {
     const next = !collapsed;
@@ -197,12 +189,6 @@ const Layout = ({ children, currentUser, onLogout, currentPage, onNavigate, user
           <div className="app-topbar-heading">
             <div className="app-topbar-crumb">{crumb}</div>
             <h1 className="app-topbar-title">{title}</h1>
-          </div>
-          <div className="app-topbar-actions">
-            <button className="mode-pill-toggle" onClick={toggleMode} aria-label="Toggle color mode">
-              <span className="mode-pill-swatch" data-mode-preview={mode} />
-              <span>{mode === 'light' ? 'Light' : 'Dark'}</span>
-            </button>
           </div>
         </header>
 

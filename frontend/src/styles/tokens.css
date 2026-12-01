@@ -1,0 +1,273 @@
+/* ============================================================
+   OSCILL DESIGN TOKENS — the only place colour, type, spacing,
+   radius and border values are defined.
+
+   KNOWN      = taken from the design file.
+   estimated  = measured or sampled from the PNG exports. Replace
+                with the exact value when it is available.
+   ============================================================ */
+
+/* ── Colour: dark (default) ─────────────────────────────────── */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Text */
+  --text-primary:    #FFFFFF;                 /* KNOWN  text/primary */
+  --text-secondary:  #CCCCCC;                 /* estimated */
+  --text-muted:      #9A9A9A;                 /* estimated */
+  --text-faint:      #808080;                 /* estimated */
+
+  /* Surfaces */
+  --bg-main:         #020202;                 /* estimated */
+  --surface:         #0A0A0A;                 /* estimated: cards, inputs */
+  --surface-hover:   #111111;                 /* estimated: inactive tabs */
+  --surface-raised:  #1E1E1E;                 /* estimated: search, own chat bubble */
+  --overlay:         rgba(0, 0, 0, 0.72);     /* estimated */
+
+  /* Lines */
+  --border-subtle:   #1B1B1B;                 /* estimated: hairlines */
+  --border-strong:   #3B3B3B;                 /* estimated: outline buttons */
+  --border-inverse:  #CCCCCC;                 /* estimated: back button outline */
+
+  /* Gold accent */
+  --accent:          #C9B46D;                 /* estimated */
+  --accent-hover:    #D8C687;                 /* estimated */
+  --accent-muted:    #695F3B;                 /* estimated: selected underline */
+  --accent-subtle:   rgba(201, 180, 109, 0.14); /* estimated */
+  --on-accent:       #020202;                 /* estimated */
+
+  /* Primary (solid white) button */
+  --button-primary-bg:       #FFFFFF;         /* estimated */
+  --button-primary-bg-hover: #E6E6E6;         /* estimated */
+  --button-primary-text:     #020202;         /* estimated */
+
+  /* Status */
+  --danger:          #EB8C7A;                 /* estimated */
+  --danger-bg:       rgba(235, 140, 122, 0.12); /* estimated */
+  --success:         #7FB894;                 /* estimated: not in design */
+  --success-bg:      rgba(127, 184, 148, 0.12); /* estimated */
+
+  /* Chart segments (charts are not in the design) */
+  --seg-1: #C9B46D; --seg-2: #D97B54; --seg-3: #E8DCC3; --seg-4: #8A7358; --seg-5: #6B4F3A; /* estimated */
+
+  --shimmer: rgba(255, 255, 255, 0.06);       /* estimated */
+}
+
+/* ── Colour: light ──────────────────────────────────────────────
+   Hook only. No light palette exists in the design yet, so this is
+   deliberately empty and the theme toggle is hidden
+   (see utils/theme.js). */
+[data-theme="light"] {
+}
+
+:root {
+  /* ── Type families ────────────────────────────────────────── */
+  --font-sans:  Arial, Helvetica, sans-serif;
+  --font-serif: 'Playfair Display', Georgia, serif;
+
+  /* ── Headings ─────────────────────────────────────────────── */
+  --heading-weight:   100;                    /* KNOWN  Thin */
+  --heading-leading:  1.1;                    /* KNOWN  110% */
+  --heading-tracking: -0.03em;                /* KNOWN  -3% */
+
+  /* ── Display type scale (desktop) ─────────────────────────── */
+  --fs-display-xl: 84px;                      /* estimated: onboarding titles */
+  --fs-display-lg: 48px;                      /* estimated: page titles */
+  --fs-display-md: 40px;                      /* estimated: section titles */
+  --fs-display-sm: 30px;                      /* estimated: artwork titles */
+  --fs-title:      24px;                      /* estimated: row titles */
+
+  /* ── Body type scale ──────────────────────────────────────── */
+  --fs-lead:       20px;                      /* estimated */
+  --fs-body-lg:    17px;                      /* estimated */
+  --fs-body:       14px;                      /* estimated */
+  --fs-small:      13px;                      /* estimated */
+  --fs-button:     13px;                      /* estimated */
+  --fs-kicker:     11px;                      /* estimated: uppercase labels, nav */
+
+  --tracking-kicker: 0.14em;                  /* estimated */
+  --tracking-nav:    0.08em;                  /* estimated */
+  --tracking-button: 0.05em;                  /* estimated */
+
+  /* ── Spacing ──────────────────────────────────────────────── */
+  --sp-1:  4px;   --sp-2:  8px;   --sp-3:  12px;  --sp-4:  16px;   /* estimated */
+  --sp-5:  20px;  --sp-6:  24px;  --sp-8:  32px;  --sp-10: 40px;   /* estimated */
+  --sp-12: 48px;  --sp-16: 64px;  --sp-20: 80px;  --sp-24: 96px;   /* estimated */
+  --sp-32: 128px;                                                  /* estimated */
+
+  --page-gutter: 64px;                        /* estimated: 1440 frames */
+  --page-max:    1440px;                      /* estimated */
+
+  /* ── Control sizes ────────────────────────────────────────── */
+  --control-h:    46px;                       /* estimated: buttons */
+  --control-h-sm: 34px;                       /* estimated: header button, chips */
+  --field-h:      48px;                       /* estimated */
+  --header-h:     80px;                       /* estimated (PNG shows ~84; ChatPage assumes 80) */
+  --step-line-h:  1px;                        /* estimated */
+
+  /* ── Radius: the design is square-cornered ────────────────── */
+  --radius-none: 0;                           /* estimated */
+  --r-xs:  0;  --r-sm: 0;  --r-md: 0;  --r-lg: 0;  --r-xl: 0;      /* estimated */
+  --r-full: 9999px;                           /* toggle and dots only */
+
+  /* ── Borders ──────────────────────────────────────────────── */
+  --border-width:    1px;                     /* estimated */
+  --border-hairline: var(--border-width) solid var(--border-subtle);
+  --border-outline:  var(--border-width) solid var(--border-strong);
+
+  /* ── Shadows: the design is flat ──────────────────────────── */
+  --shadow-xs:  0 0 0 0 transparent;          /* estimated */
+  --shadow-sm:  0 0 0 0 transparent;
+  --shadow-md:  0 0 0 0 transparent;
+  --shadow-lg:  0 16px 40px rgba(0, 0, 0, 0.6);
+  --shadow-xl:  0 24px 64px rgba(0, 0, 0, 0.7);
+  --shadow-art: 0 0 0 0 transparent;
+
+  /* ── Motion ───────────────────────────────────────────────── */
+  --ease:      cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out:  cubic-bezier(0, 0, 0.2, 1);
+  --t-fast:    0.12s;
+  --t-normal:  0.22s;
+  --t-slow:    0.4s;
+  --t-art:     0.6s;
+
+  /* ── Layers ───────────────────────────────────────────────── */
+  --z-header: 200;
+  --z-menu:   300;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --page-gutter: 20px;                      /* estimated: 390 frames */
+    --header-h:    64px;                      /* estimated */
+    --fs-display-xl: 46px;                    /* estimated */
+    --fs-display-lg: 40px;                    /* estimated */
+    --fs-display-md: 32px;                    /* estimated */
+  }
+}
+
+/* ============================================================
+   LEGACY ALIASES
+   Names used by pages that have not been rebuilt yet. They point
+   at the tokens above so the old theme is fully replaced.
+   Remove each group as Phase 2 retires its last user.
+   ============================================================ */
+:root,
+[data-theme] {
+  --paper:     var(--bg-main);
+  --paper-2:   var(--surface);
+  --paper-3:   var(--surface-raised);
+  --white:     var(--surface);        /* legacy "card surface", not literal white */
+  --card-bg:   var(--surface);
+  --line:      var(--border-subtle);
+  --line-soft: var(--border-subtle);
+
+  --ink:       var(--text-primary);
+  --ink-soft:  var(--text-primary);
+  --ink-muted: var(--text-secondary);
+
+  --gray-100: var(--surface);
+  --gray-200: var(--border-subtle);
+  --gray-300: var(--border-strong);
+  --gray-400: var(--text-faint);
+  --gray-500: var(--text-muted);
+  --gray-600: var(--text-secondary);
+  --gray-700: var(--text-secondary);
+  --gray-800: var(--surface-raised);
+  --gray-900: var(--bg-main);
+
+  --accent-light: var(--accent-subtle);
+  --accent-mid:   var(--accent);
+
+  --error:      var(--danger);
+  --error-bg:   var(--danger-bg);
+  --warning:    var(--accent);
+  --warning-bg: var(--accent-subtle);
+
+  --nav-bg:        var(--bg-main);
+  --nav-active-bg: var(--accent-subtle);
+
+  --color-white:        var(--white);
+  --color-gray-50:      var(--paper);
+  --color-gray-100:     var(--gray-100);
+  --color-gray-200:     var(--gray-200);
+  --color-gray-300:     var(--gray-300);
+  --color-gray-400:     var(--gray-400);
+  --color-gray-500:     var(--gray-500);
+  --color-gray-600:     var(--gray-600);
+  --color-gray-700:     var(--gray-700);
+  --color-gray-800:     var(--gray-800);
+  --color-gray-900:     var(--gray-900);
+  --color-accent:       var(--accent);
+  --color-accent-light: var(--accent-light);
+  --color-accent-hover: var(--accent-hover);
+  --color-success:      var(--success);
+  --color-error:        var(--error);
+  --color-warning:      var(--warning);
+
+  --border:      var(--line);
+  --border-soft: var(--line-soft);
+  --surface-2:   var(--paper-2);
+}
+
+:root {
+  /* Legacy type scale */
+  --text-2xs: 10px;  --text-xs: 11px;  --text-sm: 13px;  --text-base: 15px;
+  --text-md:  17px;  --text-lg: 20px;  --text-xl: 24px;  --text-2xl: 30px;
+  --text-3xl: 40px;  --text-4xl: 52px; --text-5xl: 68px;
+
+  --leading-tight: 1.15;  --leading-snug: 1.35;  --leading-normal: 1.6;
+  --leading-relaxed: 1.85;  --leading-loose: 2.1;
+
+  --weight-light: 300;  --weight-regular: 400;  --weight-medium: 500;  --weight-semibold: 600;
+
+  --max-w: 1200px;  --max-w-art: 800px;  --max-w-read: 640px;  --max-w-form: 560px;
+
+  --gap-sm: 8px;  --gap-md: 16px;  --gap-lg: 24px;  --gap-xl: 32px;  --gap-2xl: 40px;
+
+  --card-radius:  var(--radius-none);
+  --card-shadow:  var(--shadow-sm);
+  --card-padding: 24px;
+  --btn-radius:   var(--radius-none);
+  --input-radius: var(--radius-none);
+  --input-border: var(--border-subtle);
+  --input-focus-ring: 0 0 0 1px var(--accent);
+
+  --space-1:  var(--sp-1);  --space-2:  var(--sp-2);  --space-3:  var(--sp-3);
+  --space-4:  var(--sp-4);  --space-5:  var(--sp-5);  --space-6:  var(--sp-6);
+  --space-8:  var(--sp-8);  --space-10: var(--sp-10); --space-12: var(--sp-12);
+  --space-16: var(--sp-16); --space-20: var(--sp-20); --space-24: var(--sp-24);
+  --radius-sm: var(--r-sm); --radius-md: var(--r-md); --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl); --radius-full: var(--r-full);
+  --transition-fast: var(--t-fast); --transition-normal: var(--t-normal);
+  --transition-slow: var(--t-slow);
+
+  --font-family: var(--font-sans);
+  --font-size-xs: var(--text-xs);   --font-size-sm: var(--text-sm);
+  --font-size-base: var(--text-base); --font-size-lg: var(--text-lg);
+  --font-size-xl: var(--text-xl);   --font-size-2xl: var(--text-2xl);
+  --font-size-3xl: var(--text-3xl); --font-size-4xl: var(--text-4xl);
+  --font-weight-normal: var(--weight-regular);
+  --font-weight-medium: var(--weight-medium);
+  --font-weight-semibold: var(--weight-semibold);
+  --font-weight-bold: var(--weight-semibold);
+  --line-height-tight: var(--leading-tight);
+  --line-height-normal: var(--leading-normal);
+  --line-height-relaxed: var(--leading-relaxed);
+  --content-max-width: var(--max-w);
+  --header-height: var(--header-h);
+}
+
+/* RoleSelectionPage hardcodes dark-brown text and cannot be restyled
+   until Phase 2. This keeps it readable on its old light surface. */
+.legacy-light-surface {
+  color-scheme: light;
+  --paper:    #FAF8F5;
+  --paper-2:  #F5F2EF;
+  --white:    #FFFFFF;
+  --line:     #E8E0D8;
+  --gray-400: #98938A;
+  --accent:   #A8842F;
+  --error:    #B83232;
+}

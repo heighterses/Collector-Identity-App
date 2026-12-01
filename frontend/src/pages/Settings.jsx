@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { auth } from '../api.js';
+import { LIGHT_THEME_AVAILABLE, applyTheme, getSavedTheme } from '../utils/theme.js';
 
 const Toggle = ({ checked, onChange }) => (
   <div className="pattern-segmented" role="group">
@@ -22,7 +23,7 @@ const Toggle = ({ checked, onChange }) => (
 
 const Settings = ({ currentUser, onLogout, onUserUpdate }) => {
   const [activeSection, setActiveSection] = useState('account');
-  const [theme, setTheme] = useState('light');
+  const [theme, setTheme] = useState(getSavedTheme);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -37,15 +38,11 @@ const Settings = ({ currentUser, onLogout, onUserUpdate }) => {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('theme') || 'light';
+    const saved = getSavedTheme();
     setTheme(saved); applyTheme(saved);
     if (currentUser?.privacy_settings) setPrivacySettings(currentUser.privacy_settings);
     if (currentUser?.notification_settings) setNotificationSettings(currentUser.notification_settings);
   }, [currentUser]);
-
-  const applyTheme = (t) => {
-    document.documentElement.setAttribute('data-mode', t === 'dark' ? 'dark' : 'light');
-  };
 
   const notify = (msg, isError = false) => {
     if (isError) setError(msg); else setSuccess(msg);
@@ -102,7 +99,8 @@ const Settings = ({ currentUser, onLogout, onUserUpdate }) => {
     { id: 'account',       label: 'Account' },
     { id: 'privacy',       label: 'Privacy' },
     { id: 'notifications', label: 'Notifications' },
-    { id: 'preferences',   label: 'Preferences' },
+    // Holds only the theme control, so it is hidden until a light palette exists.
+    ...(LIGHT_THEME_AVAILABLE ? [{ id: 'preferences', label: 'Preferences' }] : []),
   ];
 
   const renderAccount = () => (

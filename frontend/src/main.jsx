@@ -1,9 +1,11 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+import './styles/tokens.css'
 import './styles.css'
 import './redesign.css'
 import './styles/patterns.css'
+import './styles/legacy-bridge.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

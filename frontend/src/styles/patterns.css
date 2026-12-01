@@ -298,4 +298,4 @@ select.pattern-field-input:focus { border-color: var(--accent); box-shadow: none
   transition: all 0.2s ease;
   font-family: var(--font-sans);
 }
-.pattern-segmented-btn--active { background: var(--accent); color: #1A1915; }
+.pattern-segmented-btn--active { background: var(--accent); color: var(--on-accent); }

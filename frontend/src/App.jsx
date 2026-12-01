@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { auth, artwork, reflection } from './api.js';
+import { applyTheme, getSavedTheme } from './utils/theme.js';
 
 import LandingPage from './components/LandingPage.jsx';
 import AddArtworkPage from './pages/AddArtworkPage.jsx';
@@ -90,8 +91,7 @@ const App = () => {
 
   useEffect(() => {
     // Restore saved theme before anything renders
-    const saved = localStorage.getItem('theme') || 'light';
-    document.documentElement.setAttribute('data-mode', saved === 'dark' ? 'dark' : 'light');
+    applyTheme(getSavedTheme());
 
     const urlParams = new URLSearchParams(window.location.search);
     const resetToken = urlParams.get('token');
@@ -303,11 +303,13 @@ const App = () => {
   // Role selection gate - must complete before accessing app
   if (!currentUser?.user_role) {
     return (
-      <RoleSelectionPage
-        onRoleSelected={(role) => {
-          setCurrentUser(prev => ({ ...prev, user_role: role }));
-        }}
-      />
+      <div className="legacy-light-surface">
+        <RoleSelectionPage
+          onRoleSelected={(role) => {
+            setCurrentUser(prev => ({ ...prev, user_role: role }));
+          }}
+        />
+      </div>
     );
   }
 
