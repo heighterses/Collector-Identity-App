@@ -187,3 +187,6 @@ Thumbs.db
 # OPTIONAL (docs with secrets)
 # =========================
 GOOGLE_AUTH_SETUP.md
+
+# Design reference images (not for git)
+design/
