@@ -7,6 +7,8 @@
 
 /* The display face ships in one weight: never fake a bold one. */
 html { font-synthesis: style; }
+/* The stand-in display face defaults to old-style figures ("1" reads as "I"). */
+body { font-variant-numeric: lining-nums; }
 
 h1, h2 {
   font-family: var(--font-display);
