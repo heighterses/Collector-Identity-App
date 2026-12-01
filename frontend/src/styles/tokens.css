@@ -63,8 +63,16 @@
 
 :root {
   /* ── Type families ────────────────────────────────────────── */
-  --font-sans:  Arial, Helvetica, sans-serif;
-  --font-serif: 'Playfair Display', Georgia, serif;
+  /* The design uses IvyPresto Display (KNOWN). "ivypresto-display" is a guess
+     at the Adobe family name; Cormorant Garamond 300 renders until the kit
+     is added in index.html. */
+  --font-display: "ivypresto-display", "Cormorant Garamond", Georgia, serif;
+  /* TODO: confirm the body typeface with the designer. */
+  --font-body:    "Inter", -apple-system, "Segoe UI", Arial, sans-serif;  /* estimated */
+
+  /* Legacy names */
+  --font-serif: var(--font-display);
+  --font-sans:  var(--font-body);
 
   /* ── Headings ─────────────────────────────────────────────── */
   --heading-weight:   100;                    /* KNOWN  Thin */

@@ -5,6 +5,16 @@
    Loaded after the old stylesheets. Shrinks to nothing in Phase 2.
    ============================================================ */
 
+/* The display face ships in one weight: never fake a bold one. */
+html { font-synthesis: style; }
+
+h1, h2 {
+  font-family: var(--font-display);
+  font-weight: var(--heading-weight);
+  line-height: var(--heading-leading);
+  letter-spacing: var(--heading-tracking);
+}
+
 .btn { border-radius: var(--radius-none); letter-spacing: var(--tracking-button); }
 
 .btn-primary,
