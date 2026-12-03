@@ -12,6 +12,7 @@ import './styles/auth.css'
 import './styles/onboarding.css'
 import './styles/pages.css'
 import './styles/home.css'
+import './styles/chat.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

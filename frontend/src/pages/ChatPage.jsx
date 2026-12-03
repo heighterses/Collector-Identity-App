@@ -1,339 +1,170 @@
 import { useState, useEffect, useRef } from 'react';
 import { chat, reflection as reflectionApi } from '../api.js';
+import { ArtworkImage, Button } from '../components/ui/index.js';
+import { formatDate } from '../utils/dateUtils.js';
 import AddArtworkPage from './AddArtworkPage.jsx';
 
-const TypingDots = () => (
-  <div style={{ display: 'flex', gap: 4, alignItems: 'center', padding: '10px 14px' }}>
-    {[0, 1, 2].map(i => (
-      <span key={i} style={{
-        width: 7, height: 7, borderRadius: '50%',
-        background: 'var(--gray-400)',
-        display: 'inline-block',
-        animation: `chatDotBounce 1.2s ease-in-out ${i * 0.2}s infinite`,
-      }} />
-    ))}
-  </div>
-);
-
-const UserBubble = ({ text }) => (
-  <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
-    <div style={{
-      maxWidth: '68%',
-      background: 'var(--ink)',
-      color: 'var(--white)',
-      borderRadius: '18px 18px 4px 18px',
-      padding: '10px 16px',
-      fontSize: 'var(--text-sm)',
-      lineHeight: 'var(--leading-normal)',
-    }}>
-      {text}
-    </div>
-  </div>
-);
-
-const AssistantBubble = ({ text, isTyping }) => (
-  <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 12 }}>
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, maxWidth: '72%' }}>
-      <div style={{
-        width: 28, height: 28, borderRadius: '50%',
-        background: 'var(--accent-subtle)',
-        border: '1px solid var(--accent)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        flexShrink: 0, marginTop: 2,
-        fontSize: 11, color: 'var(--accent)',
-        fontFamily: 'var(--font-serif)',
-      }}>C</div>
-      <div style={{
-        background: 'var(--paper-2)',
-        border: '1px solid var(--line)',
-        borderRadius: '4px 18px 18px 18px',
-        padding: isTyping ? '4px 8px' : '10px 16px',
-        fontSize: 'var(--text-sm)',
-        lineHeight: 'var(--leading-normal)',
-        color: 'var(--ink)',
-      }}>
-        {isTyping ? <TypingDots /> : text}
-      </div>
-    </div>
-  </div>
-);
-
-const SystemNote = ({ text }) => (
-  <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0 16px' }}>
-    <div style={{
-      fontSize: 'var(--text-xs)',
-      color: 'var(--ink-muted)',
-      background: 'var(--paper-2)',
-      border: '1px solid var(--line)',
-      borderRadius: 20,
-      padding: '4px 14px',
-    }}>
-      {text}
-    </div>
-  </div>
-);
-
-// Inline upload step — the conversation stays mounted above and below this
-// card; nothing navigates away, so history and scroll position are untouched.
-const UploadStep = ({ onArtworkCreated, onCancel }) => (
-  <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 12 }}>
-    <div style={{
-      width: '100%',
-      background: 'var(--white)',
-      border: '1px solid var(--line)',
-      borderRadius: 16,
-      padding: '20px 22px',
-      position: 'relative',
-    }}>
-      <button
-        onClick={onCancel}
-        aria-label="Cancel"
-        style={{
-          position: 'absolute', top: 14, right: 14,
-          background: 'none', border: 'none', fontSize: 18, lineHeight: 1,
-          color: 'var(--ink-muted)', cursor: 'pointer', padding: 4,
-        }}
-      >
-        ×
-      </button>
-      <AddArtworkPage onArtworkCreated={onArtworkCreated} />
-    </div>
-  </div>
-);
-
-// The actual generated reflection, shown deterministically once the pipeline
-// finishes — reuses the same card the Dashboard shows for "Latest Reflection",
-// and edit discipline stays intact: this is a read-only preview, "Review &
-// edit" is the only path to actually confirm or revise it.
-const ReflectionCard = ({ artwork, reflectionData, onReview }) => (
-  <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 12 }}>
-    <div className="card db-reflection-card" style={{ width: '100%', maxWidth: '88%' }}>
-      <div className="db-reflection-card-header">
-        <p className="pattern-eyebrow" style={{ marginBottom: 0 }}>Reflection · {artwork.title}</p>
-        <button className="db-col-link" onClick={onReview}>Review & edit →</button>
-      </div>
-      <p className="db-reflection-body">{reflectionData.content}</p>
-    </div>
-  </div>
-);
-
-const AddArtworkAction = ({ onClick }) => (
-  <button onClick={onClick} className="pattern-chip pattern-chip--outline">
-    <span className="pattern-chip-prefix" aria-hidden="true">+</span> Add another artwork
-  </button>
-);
-
-const SuggestedPrompt = ({ text, onClick }) => (
-  <button onClick={() => onClick(text)} className="pattern-chip">
-    {text}
-  </button>
-);
-
-// Retractable list of saved conversations (identity-level + one per artwork),
-// ChatGPT/Claude style. Collapses to a thin rail with just the toggle.
-const ChatSidebar = ({ open, onToggle, conversations, activeArtworkId, onSelect }) => (
-  <div style={{
-    width: open ? 260 : 46,
-    flexShrink: 0,
-    borderRight: '1px solid var(--line)',
-    background: 'var(--paper-2)',
-    display: 'flex', flexDirection: 'column',
-    transition: 'width 0.2s ease',
-    overflow: 'hidden',
-    height: '100%',
-  }}>
-    <div style={{
-      display: 'flex', alignItems: 'center',
-      justifyContent: open ? 'space-between' : 'center',
-      padding: '14px 10px', borderBottom: '1px solid var(--line)', flexShrink: 0,
-    }}>
-      {open && (
-        <span style={{
-          fontSize: 'var(--text-xs)', color: 'var(--ink-muted)',
-          textTransform: 'uppercase', letterSpacing: '0.05em',
-        }}>Chats</span>
-      )}
-      <button
-        onClick={onToggle}
-        aria-label={open ? 'Collapse chat list' : 'Expand chat list'}
-        title={open ? 'Collapse' : 'Expand'}
-        style={{
-          background: 'none', border: 'none', cursor: 'pointer',
-          color: 'var(--ink-muted)', fontSize: 16, lineHeight: 1, padding: 4,
-        }}
-      >
-        {open ? '‹' : '☰'}
-      </button>
-    </div>
-
-    {open && (
-      <div style={{ flex: 1, overflowY: 'auto', padding: 8 }}>
-        {conversations.length === 0 ? (
-          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', padding: 8 }}>
-            No saved chats yet.
-          </p>
-        ) : conversations.map(c => {
-          const isActive = (c.artwork_id ?? null) === (activeArtworkId ?? null);
-          return (
-            <button
-              key={c.artwork_id || '__identity__'}
-              onClick={() => onSelect(c.artwork_id ?? null)}
-              style={{
-                display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer',
-                background: isActive ? 'var(--accent-subtle)' : 'transparent',
-                border: isActive ? '1px solid var(--accent)' : '1px solid transparent',
-                borderRadius: 10, padding: '8px 10px', marginBottom: 4,
-              }}
-            >
-              <span style={{
-                display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink)',
-                fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-              }}>{c.title}</span>
-              {c.preview && (
-                <span style={{
-                  display: 'block', fontSize: 'var(--text-xs)', color: 'var(--ink-muted)',
-                  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2,
-                }}>{c.preview}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    )}
-  </div>
-);
-
-// Chat history is paginated in pages of this size (mirrors the backend
-// default in app/routes/chat.py).
 const HISTORY_PAGE_SIZE = 50;
 
+const GENERAL_PROMPTS = [
+  'What patterns are emerging?',
+  'Help me reflect on my practice',
+  'What should I explore next?',
+];
+
+const ARTWORK_PROMPTS = [
+  'What stands out in this work?',
+  'How does this connect to my other works?',
+  'Why might I keep returning to this?',
+];
+
+const SearchIcon = () => (
+  <svg className="chat-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-4.35-4.35" />
+  </svg>
+);
+
+const TypingDots = () => (
+  <span className="chat-dots" aria-label="OSCILL is responding">
+    <span /><span /><span />
+  </span>
+);
+
+const MessageCard = ({ role, text, isTyping }) => (
+  <div className={`chat-msg ${role === 'user' ? 'chat-msg--user' : 'chat-msg--oscill'}`}>
+    <span className="chat-msg-who">{role === 'user' ? 'You' : 'OSCILL'}</span>
+    <div className="chat-msg-body">{isTyping ? <TypingDots /> : text}</div>
+  </div>
+);
+
+const UploadStep = ({ onArtworkCreated, onCancel }) => (
+  <div className="chat-upload-card">
+    <button type="button" className="chat-upload-close" onClick={onCancel} aria-label="Close upload">×</button>
+    <AddArtworkPage onArtworkCreated={onArtworkCreated} />
+  </div>
+);
+
+const ReflectionCard = ({ artwork, reflectionData, onReview }) => (
+  <div className="chat-reflection-card">
+    <div className="chat-reflection-head">
+      <p className="pg-kicker">Reflection · {artwork.title || 'Untitled'}</p>
+      <Button variant="text" onClick={onReview}>Review artwork →</Button>
+    </div>
+    <p className="chat-reflection-body">{reflectionData.content}</p>
+  </div>
+);
+
 export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, initialArtworkId = null }) {
+  const initialId = initialArtworkId || artworks[0]?.id || null;
+  const [tab, setTab] = useState(initialId ? 'artwork' : 'general');
+  const [activeArtworkId, setActiveArtworkId] = useState(initialId);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [search, setSearch] = useState('');
+
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [suggestedPrompts, setSuggestedPrompts] = useState([
-    "What does my art say about me?",
-    "Which of my traits surprised you most?",
-    "How has my identity changed over time?",
-    "What should I create next?",
-  ]);
+  const [suggestedPrompts, setSuggestedPrompts] = useState([]);
   const [hasIdentity, setHasIdentity] = useState(true);
-  const [activeArtworkId, setActiveArtworkId] = useState(null);
   const [pendingArtworkId, setPendingArtworkId] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [hasMoreHistory, setHasMoreHistory] = useState(false);
   const [loadingMoreHistory, setLoadingMoreHistory] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [conversations, setConversations] = useState([]);
+
   const bottomRef = useRef(null);
+  const inputRef = useRef(null);
   const historyLoadedRef = useRef(false);
-  // Set once the user explicitly picks a thread from the sidebar, so the
-  // "default to the first artwork" effect below never overrides their choice
-  // (important for the identity-level thread, whose id is null).
   const userSelectedRef = useRef(false);
 
-  const hasOpenUploadStep = messages.some(m => m.role === 'upload-step');
+  const hasOpenUploadStep = messages.some((m) => m.role === 'upload-step');
+  const activeArtwork = artworks.find((a) => a.id === activeArtworkId) || null;
+  const generalConv = conversations.find((c) => c.is_identity || c.artwork_id === null) || null;
+  const convByArtwork = Object.fromEntries(
+    conversations.filter((c) => c.artwork_id).map((c) => [c.artwork_id, c]),
+  );
 
-  const activeArtwork = artworks.find(a => a.id === activeArtworkId) || null;
+  // Merge archive artworks with chat previews, newest conversation activity first.
+  const artworkThreads = [...artworks]
+    .sort((a, b) => {
+      const ca = convByArtwork[a.id]?.last_message_at || '';
+      const cb = convByArtwork[b.id]?.last_message_at || '';
+      if (ca && cb) return cb.localeCompare(ca);
+      if (ca || cb) return ca ? -1 : 1;
+      return new Date(b.created_at) - new Date(a.created_at);
+    })
+    .filter((art) => {
+      const q = search.trim().toLowerCase();
+      if (!q) return true;
+      const preview = convByArtwork[art.id]?.preview || '';
+      return [art.title, art.description, preview].join(' ').toLowerCase().includes(q);
+    });
 
-  // Default the active context to the most recent artwork once one exists —
-  // used e.g. right after an inline upload switches the conversation to the
-  // artwork that was just added.
   useEffect(() => {
     if (userSelectedRef.current) return;
-    if (!activeArtworkId && artworks.length > 0) {
+    if (!activeArtworkId && artworks.length > 0 && tab === 'artwork') {
       setActiveArtworkId(artworks[0].id);
     }
-  }, [artworks, activeArtworkId]);
+  }, [artworks, activeArtworkId, tab]);
 
-  // The greeting shown when a context (an artwork, or the identity-level
-  // thread) has no prior conversation yet.
-  const showGreeting = async () => {
-    try {
-      const data = await chat.getContext();
-      setHasIdentity(data.has_identity);
-      setMessages([{
-        role: 'assistant',
-        text: data.has_identity
-          ? "Hello! I've been looking at your identity profile. What would you like to explore about yourself today?"
-          : "Welcome! Upload your first artwork and generate a reflection to start exploring your creative identity.",
-      }]);
-    } catch {
-      setMessages([{
-        role: 'assistant',
-        text: "Welcome! I'm here to help you explore your creative identity through your artwork.",
-      }]);
-    }
-  };
-
-  // Refresh the sidebar thread list (non-fatal on failure).
   const loadConversations = async () => {
     try {
       const res = await chat.getConversations();
       setConversations(res?.conversations || []);
     } catch {
-      /* leave the current list as-is */
+      /* keep current list */
     }
   };
 
-  // Load a single thread's persisted history (or a greeting if it's empty).
   const loadThread = async (artworkId) => {
     setHistoryLoading(true);
     setHasMoreHistory(false);
     try {
       const res = await chat.getHistory(artworkId, { limit: HISTORY_PAGE_SIZE });
-      const persisted = (res?.messages || []).map(m => ({
-        role: m.role, text: m.content, created_at: m.created_at,
+      const persisted = (res?.messages || []).map((m) => ({
+        role: m.role,
+        text: m.content,
+        created_at: m.created_at,
       }));
-      if (persisted.length > 0) {
-        setMessages(persisted);
-        setHasMoreHistory(!!res.has_more);
-      } else {
-        await showGreeting();
-      }
+      setMessages(persisted);
+      setHasMoreHistory(!!res?.has_more);
     } catch {
-      await showGreeting();
+      setMessages([]);
     } finally {
       setHistoryLoading(false);
     }
   };
 
-  // Switch the active conversation from the sidebar. artworkId === null is the
-  // identity-level thread.
-  const switchThread = async (artworkId) => {
+  const switchThread = async (artworkId, nextTab = null) => {
     const target = artworkId ?? null;
-    if (target === (activeArtworkId ?? null)) return;
+    if (nextTab) setTab(nextTab);
+    else setTab(target ? 'artwork' : 'general');
+    setDrawerOpen(false);
     userSelectedRef.current = true;
+    if (target === (activeArtworkId ?? null)) return;
     setActiveArtworkId(target);
     setSuggestedPrompts([]);
     await loadThread(target);
   };
 
-  // Fix (P1): chat history now persists server-side, scoped per user and per
-  // context (a specific artwork, or the identity-level thread). Loaded once
-  // on mount so a return visit, a full refresh, or a fresh login after
-  // logout all restore the same conversation in order — instead of always
-  // starting from a blank greeting.
+  const handleNewGeneral = async () => {
+    await switchThread(null, 'general');
+    inputRef.current?.focus();
+  };
+
   useEffect(() => {
     if (historyLoadedRef.current) return;
     historyLoadedRef.current = true;
-
-    const contextArtworkId = initialArtworkId || artworks[0]?.id || null;
-    setActiveArtworkId(contextArtworkId);
-
+    chat.getContext().then((d) => setHasIdentity(!!d?.has_identity)).catch(() => {});
     loadConversations();
-    loadThread(contextArtworkId);
-    // Runs once on mount only — switching the active artwork afterward
-    // (e.g. after an inline upload) intentionally keeps the same visible
-    // thread going, matching the pre-existing behavior.
+    loadThread(initialId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // "Load earlier messages" — fetches the page immediately before the
-  // oldest message currently shown, for threads too long to load at once.
   const loadEarlierMessages = async () => {
     if (loadingMoreHistory || !hasMoreHistory) return;
-    const oldest = messages.find(m => m.created_at);
+    const oldest = messages.find((m) => m.created_at);
     if (!oldest) return;
     setLoadingMoreHistory(true);
     try {
@@ -341,53 +172,58 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
         limit: HISTORY_PAGE_SIZE,
         before: oldest.created_at,
       });
-      const older = (res?.messages || []).map(m => ({
-        role: m.role, text: m.content, created_at: m.created_at,
+      const older = (res?.messages || []).map((m) => ({
+        role: m.role,
+        text: m.content,
+        created_at: m.created_at,
       }));
-      setMessages(prev => [...older, ...prev]);
+      setMessages((prev) => [...older, ...prev]);
       setHasMoreHistory(!!res?.has_more);
     } catch {
-      // Leave state as-is — the button stays visible so the user can retry.
+      /* allow retry */
     } finally {
       setLoadingMoreHistory(false);
     }
   };
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messages.length > 0 || loading) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages, loading]);
 
-  // `display: 'system'` renders the outgoing turn as a muted note instead of a
-  // user bubble — used for the auto-acknowledgment after a new artwork finishes
-  // processing, so it doesn't read as if the user typed it themselves.
   const sendMessage = async (text, { display } = {}) => {
     const trimmed = (text ?? input).trim();
     if (!trimmed || loading) return;
 
     const userMsg = { role: 'user', text: trimmed, ...(display ? { display } : {}) };
     const history = messages
-      .filter(m => m.role === 'user' || m.role === 'assistant')
-      .map(m => ({ role: m.role, content: m.text }));
+      .filter((m) => m.role === 'user' || m.role === 'assistant')
+      .map((m) => ({ role: m.role, content: m.text }));
 
-    setMessages(prev => [...prev, userMsg]);
+    setMessages((prev) => [...prev, userMsg]);
     if (!display) setInput('');
     setSuggestedPrompts([]);
     setLoading(true);
 
     try {
       const res = await chat.sendMessage(trimmed, history, activeArtworkId);
-      setMessages(prev => [...prev, { role: 'assistant', text: res.response }]);
+      setMessages((prev) => [...prev, { role: 'assistant', text: res.response }]);
       if (res.suggested_prompts?.length) setSuggestedPrompts(res.suggested_prompts);
     } catch {
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        text: "I'm having trouble connecting right now. Please try again in a moment.",
-      }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', text: "I'm having trouble connecting right now. Please try again in a moment." },
+      ]);
     } finally {
       setLoading(false);
-      // Keep the sidebar's previews/ordering current after each turn.
       loadConversations();
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    sendMessage();
   };
 
   const handleKeyDown = (e) => {
@@ -397,108 +233,261 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
     }
   };
 
-  // Once the artwork we're waiting on finishes processing, pull its reflection
-  // into the thread (the actual generated pipeline output, not a paraphrase),
-  // make it the active context, and let the assistant react to it.
   useEffect(() => {
     if (!pendingArtworkId) return;
-    const art = artworks.find(a => a.id === pendingArtworkId);
+    const art = artworks.find((a) => a.id === pendingArtworkId);
     if (!art || art.status === 'processing') return;
 
     setPendingArtworkId(null);
     setActiveArtworkId(art.id);
+    setTab('artwork');
 
     (async () => {
       try {
         const res = await reflectionApi.getByArtworkId(art.id);
         if (res?.reflection) {
-          setMessages(prev => [...prev, { role: 'reflection', artwork: art, reflection: res.reflection }]);
+          setMessages((prev) => [...prev, { role: 'reflection', artwork: art, reflection: res.reflection }]);
         } else {
-          setMessages(prev => [...prev, {
-            role: 'note',
-            text: `Couldn't generate a reflection for "${art.title}" right now — you can try again from My Artwork.`,
-          }]);
+          setMessages((prev) => [
+            ...prev,
+            { role: 'note', text: `Couldn't generate a reflection for "${art.title}" right now.` },
+          ]);
         }
       } catch {
-        setMessages(prev => [...prev, {
-          role: 'note',
-          text: `Couldn't generate a reflection for "${art.title}" right now — you can try again from My Artwork.`,
-        }]);
+        setMessages((prev) => [
+          ...prev,
+          { role: 'note', text: `Couldn't generate a reflection for "${art.title}" right now.` },
+        ]);
       }
       sendMessage(
         `I just added a new artwork called "${art.title}". What do you notice about it?`,
-        { display: 'system' }
+        { display: 'system' },
       );
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artworks, pendingArtworkId]);
 
   const handleArtworkUploaded = (newArtwork) => {
-    setMessages(prev => [
-      ...prev.filter(m => m.role !== 'upload-step'),
+    setMessages((prev) => [
+      ...prev.filter((m) => m.role !== 'upload-step'),
       { role: 'note', text: `Added "${newArtwork.title}" — generating a reflection…` },
     ]);
     setPendingArtworkId(newArtwork.id);
     onArtworkCreated?.(newArtwork);
   };
 
-  const handleCancelUpload = () => {
-    setMessages(prev => prev.filter(m => m.role !== 'upload-step'));
-  };
+  const emptyPrompts = activeArtwork ? ARTWORK_PROMPTS : GENERAL_PROMPTS;
 
   return (
-    <>
-      <style>{`
-        @keyframes chatDotBounce {
-          0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
-          40% { transform: translateY(-5px); opacity: 1; }
-        }
-      `}</style>
-
-      <div style={{ display: 'flex', height: 'calc(100vh - 80px)' }}>
-
-        <ChatSidebar
-          open={sidebarOpen}
-          onToggle={() => setSidebarOpen(o => !o)}
-          conversations={conversations}
-          activeArtworkId={activeArtworkId}
-          onSelect={switchThread}
-        />
-
-        <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-          <div style={{ maxWidth: 720, margin: '0 auto', display: 'flex', flexDirection: 'column', height: '100%', padding: '0 16px' }}>
-
-        {/* Header — route title already in the topbar; this just adds context */}
-        {activeArtwork && (
-          <div style={{ padding: '20px 0 16px', borderBottom: '1px solid var(--line)', flexShrink: 0 }}>
-            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', margin: 0 }}>
-              Reflecting on <span style={{ color: 'var(--ink)' }}>{activeArtwork.title}</span>
-            </p>
+    <div className="chat">
+      <aside className={`chat-side${drawerOpen ? ' chat-side--open' : ''}`} aria-label="Conversations">
+        <div className="chat-side-top">
+          <h1 className="chat-side-title">Conversations</h1>
+          <div className="chat-side-actions">
+            <Button variant="outline" size="sm" onClick={handleNewGeneral}>+ New</Button>
+            <button
+              type="button"
+              className="chat-close"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close conversations"
+            >
+              ×
+            </button>
           </div>
+        </div>
+
+        <div className="chat-tabs" role="tablist" aria-label="Conversation type">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'artwork'}
+            className={`chat-tab${tab === 'artwork' ? ' chat-tab--active' : ''}`}
+            onClick={() => setTab('artwork')}
+          >
+            Artwork
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'general'}
+            className={`chat-tab${tab === 'general' ? ' chat-tab--active' : ''}`}
+            onClick={() => switchThread(null, 'general')}
+          >
+            General
+          </button>
+        </div>
+
+        <div className="chat-search-wrap">
+          <SearchIcon />
+          <input
+            type="search"
+            className="os-input chat-search"
+            placeholder={tab === 'artwork' ? 'Search artworks' : 'Search conversations'}
+            aria-label="Search conversations"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        {tab === 'artwork' ? (
+          <>
+            <div className="chat-list-head">
+              <span>Artwork conversations</span>
+              <span className="chat-list-count">{artworkThreads.length}</span>
+            </div>
+            <div className="chat-list">
+              {artworkThreads.length === 0 ? (
+                <div className="chat-side-empty">
+                  <h3>{artworks.length ? 'No matching artworks' : 'No artworks yet'}</h3>
+                  <p>{artworks.length ? 'Try a different search word.' : 'Add a work to start an artwork conversation.'}</p>
+                  {!artworks.length && (
+                    <Button size="sm" onClick={() => onNavigate?.('add-artwork')}>Add artwork</Button>
+                  )}
+                </div>
+              ) : (
+                artworkThreads.map((art) => {
+                  const conv = convByArtwork[art.id];
+                  const isActive = activeArtworkId === art.id;
+                  return (
+                    <button
+                      key={art.id}
+                      type="button"
+                      className={`chat-row${isActive ? ' chat-row--active' : ''}`}
+                      onClick={() => switchThread(art.id, 'artwork')}
+                    >
+                      <span className="chat-row-thumb"><ArtworkImage artwork={art} /></span>
+                      <span className="chat-row-info">
+                        <span className="chat-row-title">{art.title || 'Untitled'}</span>
+                        <span className="chat-row-sub">
+                          {conv?.preview || art.description || 'Start a conversation about this work.'}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="chat-list-head">
+              <span>General conversations</span>
+              <span className="chat-list-count">{generalConv ? 1 : 0}</span>
+            </div>
+            <div className="chat-list">
+              {generalConv ? (
+                <button
+                  type="button"
+                  className={`chat-row chat-row--general${activeArtworkId === null ? ' chat-row--active' : ''}`}
+                  onClick={() => switchThread(null, 'general')}
+                >
+                  <span className="chat-row-info">
+                    <span className="chat-row-title">{generalConv.title || 'General conversation'}</span>
+                    <span className="chat-row-sub">{generalConv.preview}</span>
+                  </span>
+                </button>
+              ) : (
+                <div className="chat-side-empty">
+                  <h3>No general conversations yet</h3>
+                  <p>Start a conversation that isn’t tied to a particular artwork.</p>
+                  <Button size="sm" onClick={handleNewGeneral}>Start a conversation</Button>
+                </div>
+              )}
+            </div>
+          </>
         )}
 
-        {/* Messages */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '20px 0', display: 'flex', flexDirection: 'column' }}>
+        <p className="chat-side-foot">
+          Artwork conversations stay connected to a work. General conversations live here.
+        </p>
+      </aside>
+
+      <section className="chat-main" aria-label="Active conversation">
+        <div className="chat-mobile-bar">
+          <button
+            type="button"
+            className="chat-mobile-switch"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open conversations list"
+          >
+            <span className="chat-mobile-name">{activeArtwork ? (activeArtwork.title || 'Untitled') : 'General'}</span>
+            <span className="chat-mobile-kind">{activeArtwork ? 'Artwork ▾' : 'Conversation ▾'}</span>
+          </button>
+          <button
+            type="button"
+            className="chat-mobile-new"
+            onClick={handleNewGeneral}
+            aria-label="Start general conversation"
+            title="General conversation"
+          >
+            +
+          </button>
+        </div>
+
+        {activeArtwork && (
+          <header className="chat-context">
+            <div className="chat-context-left">
+              <div className="chat-context-thumb"><ArtworkImage artwork={activeArtwork} /></div>
+              <div className="chat-context-meta">
+                <p className="pg-kicker">
+                  Artwork chat{activeArtwork.artwork_type === 'text' ? ' · Written work' : ''}
+                </p>
+                <h2 className="chat-context-title">{activeArtwork.title || 'Untitled'}</h2>
+                <p className="chat-context-sub">Added {formatDate(activeArtwork.created_at)}</p>
+              </div>
+            </div>
+            <Button variant="text" onClick={() => onNavigate?.('artwork', activeArtwork.id)}>
+              <span className="only-wide">View artwork ↗</span>
+              <span className="only-phone" aria-label="View artwork">↗</span>
+            </Button>
+          </header>
+        )}
+
+        <div className="chat-feed">
           {historyLoading ? (
-            <div style={{ display: 'flex', justifyContent: 'center', padding: '24px 0' }}>
-              <TypingDots />
+            <div className="chat-empty"><TypingDots /></div>
+          ) : messages.length === 0 && !loading ? (
+            <div className="chat-empty">
+              <p className="pg-kicker">{activeArtwork ? 'Artwork conversation' : 'General conversation'}</p>
+              <h2 className="chat-empty-title">Start a conversation</h2>
+              <p className="chat-empty-text">
+                {activeArtwork
+                  ? `Ask OSCILL about visual qualities, atmosphere, or why “${activeArtwork.title || 'this work'}” stays with you.`
+                  : 'Ask OSCILL about your identity, creative practice, collection, or anything else. This conversation won’t be attached to an artwork.'}
+              </p>
+              <div className="chat-prompts">
+                {emptyPrompts.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    className="chat-prompt-tile"
+                    onClick={() => sendMessage(prompt)}
+                  >
+                    <span>{prompt}</span>
+                    <span className="only-phone chat-prompt-arrow" aria-hidden="true">↗</span>
+                  </button>
+                ))}
+              </div>
             </div>
           ) : (
             <>
               {hasMoreHistory && (
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
-                  <button
-                    onClick={loadEarlierMessages}
-                    disabled={loadingMoreHistory}
-                    className="pattern-chip pattern-chip--outline"
-                  >
+                <div className="chat-load-more">
+                  <Button variant="outline" size="sm" onClick={loadEarlierMessages} disabled={loadingMoreHistory}>
                     {loadingMoreHistory ? 'Loading…' : 'Load earlier messages'}
-                  </button>
+                  </Button>
                 </div>
               )}
+
               {messages.map((msg, i) => {
                 if (msg.role === 'upload-step') {
-                  return <UploadStep key={i} onArtworkCreated={handleArtworkUploaded} onCancel={handleCancelUpload} />;
+                  return (
+                    <UploadStep
+                      key={i}
+                      onArtworkCreated={handleArtworkUploaded}
+                      onCancel={() => setMessages((prev) => prev.filter((m) => m.role !== 'upload-step'))}
+                    />
+                  );
                 }
                 if (msg.role === 'reflection') {
                   return (
@@ -506,59 +495,67 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
                       key={i}
                       artwork={msg.artwork}
                       reflectionData={msg.reflection}
-                      onReview={() => onNavigate?.('reflections', msg.artwork.id)}
+                      onReview={() => onNavigate?.('artwork', msg.artwork.id)}
                     />
                   );
                 }
-                if (msg.role === 'note' || msg.display === 'system') return <SystemNote key={i} text={msg.text} />;
-                return msg.role === 'user'
-                  ? <UserBubble key={i} text={msg.text} />
-                  : <AssistantBubble key={i} text={msg.text} />;
+                if (msg.role === 'note' || msg.display === 'system') {
+                  return <div key={i} className="chat-note">{msg.text}</div>;
+                }
+                return <MessageCard key={i} role={msg.role} text={msg.text} />;
               })}
-              {loading && <AssistantBubble isTyping />}
+
+              {loading && <MessageCard role="assistant" isTyping />}
               <div ref={bottomRef} />
             </>
           )}
         </div>
 
-        {/* Suggested prompts + quiet invitation to add another artwork */}
-        {!loading && (
-          <div style={{ padding: '8px 0', display: 'flex', gap: 8, flexWrap: 'wrap', flexShrink: 0 }}>
+        {!loading && suggestedPrompts.length > 0 && (
+          <div className="chat-suggestions">
             {suggestedPrompts.map((p, i) => (
-              <SuggestedPrompt key={i} text={p} onClick={sendMessage} />
+              <button key={i} type="button" className="os-chip" onClick={() => sendMessage(p)}>
+                {p}
+              </button>
             ))}
-            {!pendingArtworkId && !hasOpenUploadStep && (
-              <AddArtworkAction onClick={() => setMessages(prev => [...prev, { role: 'upload-step' }])} />
-            )}
           </div>
         )}
 
-        {/* Input */}
-        <div style={{
-          padding: '12px 0 20px', borderTop: '1px solid var(--line)',
-          display: 'flex', gap: 10, alignItems: 'flex-end', flexShrink: 0,
-        }}>
-          <textarea
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={hasIdentity ? "Ask about your identity…" : "Upload artwork first to start chatting…"}
-            disabled={loading}
-            rows={1}
-            className="pattern-field-input"
-            style={{ flex: 1, resize: 'none', maxHeight: 120, overflowY: 'auto' }}
-          />
-          <button
-            onClick={() => sendMessage()}
-            disabled={loading || !input.trim()}
-            className="btn btn-primary"
-          >
-            Send
-          </button>
-        </div>
+        <form className="chat-foot" onSubmit={handleSubmit}>
+          <div className="chat-composer">
+            {!pendingArtworkId && !hasOpenUploadStep && (
+              <button
+                type="button"
+                className="chat-attach"
+                onClick={() => setMessages((prev) => [...prev, { role: 'upload-step' }])}
+                aria-label="Add an artwork"
+                title="Add an artwork"
+              >
+                +
+              </button>
+            )}
+            <textarea
+              ref={inputRef}
+              className="chat-input"
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={
+                activeArtwork
+                  ? 'Ask about this artwork…'
+                  : (hasIdentity ? 'Message OSCILL…' : 'Message OSCILL or add an artwork…')
+              }
+              disabled={loading}
+              aria-label="Message OSCILL"
+            />
+            <Button type="submit" size="sm" disabled={loading || !input.trim()}>
+              <span className="only-wide">Send</span>
+              <span className="only-phone" aria-label="Send">↑</span>
+            </Button>
           </div>
-        </div>
-      </div>
-    </>
+        </form>
+      </section>
+    </div>
   );
 }

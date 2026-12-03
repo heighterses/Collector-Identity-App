@@ -17,6 +17,8 @@ const PAGE_META = {
 
 // Rebuilt pages draw their own headings and end with the footer.
 const REBUILT_PAGES = new Set(['dashboard', 'my-artwork', 'artwork', 'artwork-reflection']);
+// Pages styled with the OSCILL shell (Chat has no footer).
+const OS_PAGES = new Set(['chat', ...REBUILT_PAGES]);
 // Pages that fill the whole area under the header.
 const FULL_BLEED_PAGES = new Set(['chat', ...REBUILT_PAGES]);
 
@@ -24,6 +26,7 @@ const Layout = ({ children, currentUser, onLogout, currentPage, onNavigate, user
   const meta = PAGE_META[currentPage] || PAGE_META.dashboard;
   const isFullBleed = FULL_BLEED_PAGES.has(currentPage);
   const isRebuilt = REBUILT_PAGES.has(currentPage);
+  const isOsPage = OS_PAGES.has(currentPage);
   const isCurrent = (...pages) => pages.includes(currentPage);
 
   const navItems = [
@@ -41,7 +44,7 @@ const Layout = ({ children, currentUser, onLogout, currentPage, onNavigate, user
   ];
 
   return (
-    <div className={`app-layout${isRebuilt ? ' os-page' : ''}`}>
+    <div className={`app-layout${isOsPage ? ' os-page' : ''}`}>
       <AppHeader
         user={currentUser}
         navItems={navItems}
