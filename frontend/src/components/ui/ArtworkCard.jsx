@@ -1,38 +1,26 @@
-import { useEffect, useState } from 'react';
-import { normaliseImageUrl } from '../../utils/imageUrl.js';
-
-const CardMedia = ({ src, alt, artworkType }) => {
-  const url = artworkType === 'text' ? null : normaliseImageUrl(src);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { setFailed(false); }, [url]);
-
-  if (!url || failed) {
-    const reason = artworkType === 'text' ? 'Text artwork' : failed ? 'Image unavailable' : 'No image';
-    return <span className="os-card-placeholder">{reason}</span>;
-  }
-  return <img className="os-card-img" src={url} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
-};
+import ArtworkImage from './ArtworkImage.jsx';
 
 /**
- * Library card. `relationship` and `status` are optional until the backend
- * provides them. `actions` renders extra controls (e.g. delete).
+ * Library card. `artist`, `year` and `relationship` are optional until the
+ * backend provides them; `byline` replaces artist and year. `actions` renders
+ * extra controls under the card, `overlay` on top of the picture.
  */
 const ArtworkCard = ({
-  title, imageSrc, artworkType = 'image', artist, year, relationship, status, onOpen, actions,
+  artwork, byline, artist, year, relationship, status, onOpen, openLabel, pressed, actions, overlay,
 }) => {
-  const byline = [artist, year].filter(Boolean).join(' · ');
-  const media = <CardMedia src={imageSrc} alt={title || 'Artwork'} artworkType={artworkType} />;
+  const line = byline || [artist, year].filter(Boolean).join(' · ');
   return (
-    <article className="os-card">
-      {onOpen ? (
-        <button type="button" className="os-card-media" onClick={onOpen}>{media}</button>
-      ) : (
-        <div className="os-card-media">{media}</div>
-      )}
+    <article className={`os-card${pressed ? ' os-card--selected' : ''}`}>
+      <div className="os-card-frame">
+        <button type="button" className="os-card-media" onClick={onOpen} aria-label={openLabel} aria-pressed={pressed}>
+          <ArtworkImage artwork={artwork} />
+        </button>
+        {overlay}
+      </div>
       <div className="os-card-body">
         <div>
-          <h3 className="os-card-title">{title || 'Untitled'}</h3>
-          {byline && <p className="os-card-byline">{byline}</p>}
+          <h3 className="os-card-title">{artwork.title || 'Untitled'}</h3>
+          {line && <p className="os-card-byline">{line}</p>}
         </div>
         {(relationship || status) && (
           <p className="os-card-meta">

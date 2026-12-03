@@ -20,7 +20,8 @@ h1, h2 {
 .btn { border-radius: var(--radius-none); letter-spacing: var(--tracking-button); }
 
 .btn-primary,
-.ma-add-btn, .ma-empty-btn, .rf-empty-btn, .add-artwork-submit,
+.rf-empty-btn,
+.add-artwork-submit,
 .rf-ai-panel .btn-primary {
   background: var(--button-primary-bg);
   border-color: var(--button-primary-bg);
@@ -28,8 +29,8 @@ h1, h2 {
   color: var(--button-primary-text);
 }
 .btn-primary:hover:not(:disabled),
-.ma-add-btn:hover:not(:disabled), .ma-empty-btn:hover:not(:disabled),
-.rf-empty-btn:hover:not(:disabled), .add-artwork-submit:hover:not(:disabled),
+.rf-empty-btn:hover:not(:disabled),
+.add-artwork-submit:hover:not(:disabled),
 .rf-ai-panel .btn-primary:hover:not(:disabled) {
   background: var(--button-primary-bg-hover);
   border-color: var(--button-primary-bg-hover);

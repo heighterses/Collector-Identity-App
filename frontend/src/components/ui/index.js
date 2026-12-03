@@ -1,6 +1,7 @@
 // Styles are loaded once, in main.jsx.
 export { default as AppHeader } from './AppHeader.jsx';
 export { default as ArtworkCard } from './ArtworkCard.jsx';
+export { default as ArtworkImage } from './ArtworkImage.jsx';
 export { default as Button } from './Button.jsx';
 export { Chip, ChipGroup } from './Chip.jsx';
 export { Field, TextareaField, SelectField } from './Field.jsx';

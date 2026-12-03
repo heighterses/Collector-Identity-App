@@ -8,8 +8,10 @@ import OnboardingFlow from './components/onboarding/OnboardingFlow.jsx';
 import { clearProgress, needsOnboarding } from './components/onboarding/progress.js';
 import ReflectionPage from './pages/ReflectionPage.jsx';
 import Layout from './components/Layout.jsx';
-import Dashboard from './pages/Dashboard.jsx';
-import MyArtwork from './pages/MyArtwork.jsx';
+import HomePage from './pages/HomePage.jsx';
+import LibraryPage from './pages/LibraryPage.jsx';
+import ArtworkDetailPage from './pages/ArtworkDetailPage.jsx';
+import ArtworkReflectionPage from './pages/ArtworkReflectionPage.jsx';
 import Reflections from './pages/Reflections.jsx';
 import Profile from './pages/Profile.jsx';
 import Settings from './pages/Settings.jsx';
@@ -26,6 +28,8 @@ const PAGE_PATHS = {
   dashboard:    '/dashboard',
   'add-artwork':'/add-artwork',
   'my-artwork': '/my-artwork',
+  artwork:      '/artwork',            // /artwork/<id>
+  'artwork-reflection': '/artwork',    // /artwork/<id>/reflection
   reflections:  '/reflections',
   reflection:   '/reflections',
   profile:      '/profile',
@@ -36,11 +40,19 @@ const PAGE_PATHS = {
 
 const pathForPage = (pageId, artworkId) => {
   const base = PAGE_PATHS[pageId] || '/dashboard';
+  if (pageId === 'artwork' || pageId === 'artwork-reflection') {
+    if (!artworkId) return PAGE_PATHS['my-artwork'];
+    return `${base}/${artworkId}${pageId === 'artwork-reflection' ? '/reflection' : ''}`;
+  }
   return pageId === 'reflection' && artworkId ? `${base}/${artworkId}` : base;
 };
 
 const pageFromPath = (pathname) => {
-  const [first, second] = pathname.split('/').filter(Boolean);
+  const [first, second, third] = pathname.split('/').filter(Boolean);
+  if (first === 'artwork') {
+    if (!second) return { page: 'my-artwork', artworkId: null };
+    return { page: third === 'reflection' ? 'artwork-reflection' : 'artwork', artworkId: second };
+  }
   const knownPages = new Set(Object.keys(PAGE_PATHS));
   if (!first || !knownPages.has(first)) return { page: 'dashboard', artworkId: null };
   const page = first === 'reflections' && second ? 'reflection' : first;
@@ -64,6 +76,8 @@ const App = () => {
   const [currentPage, setCurrentPage] = useState(initialRoute.page);
   const [selectedArtworkId, setSelectedArtworkId] = useState(initialRoute.artworkId); // for per-artwork pages
   const [showResetPassword, setShowResetPassword] = useState(false);
+  // Set only by "Discuss this artwork"; the Chat nav link opens its default.
+  const [chatArtworkId, setChatArtworkId] = useState(null);
 
   // Derived helpers
   const latestArtwork = userArtworks[0] || null;
@@ -159,7 +173,9 @@ const App = () => {
   const navigateTo = (pageId, artworkId = null) => {
     setCurrentPage(pageId);
     if (artworkId) setSelectedArtworkId(artworkId);
+    setChatArtworkId(pageId === 'chat' ? artworkId : null);
     window.history.pushState({}, '', pathForPage(pageId, artworkId));
+    window.scrollTo(0, 0);
   };
 
   // ── Event handlers ───────────────────────────────────────────
@@ -213,7 +229,7 @@ const App = () => {
     switch (currentPage) {
       case 'dashboard':
         return (
-          <Dashboard
+          <HomePage
             currentUser={currentUser}
             artworks={userArtworks}
             onNavigate={handleNavigation}
@@ -222,10 +238,32 @@ const App = () => {
 
       case 'my-artwork':
         return (
-          <MyArtwork
+          <LibraryPage
             artworks={userArtworks}
+            currentUser={currentUser}
             onNavigate={handleNavigation}
-            onArtworkDeleted={handleArtworkDeleted}
+          />
+        );
+
+      case 'artwork':
+        return (
+          <ArtworkDetailPage
+            key={selectedArtworkId}
+            artworks={userArtworks}
+            artworkId={selectedArtworkId}
+            currentUser={currentUser}
+            onNavigate={handleNavigation}
+            onDeleted={handleArtworkDeleted}
+          />
+        );
+
+      case 'artwork-reflection':
+        return (
+          <ArtworkReflectionPage
+            key={selectedArtworkId}
+            artworks={userArtworks}
+            artworkId={selectedArtworkId}
+            onNavigate={handleNavigation}
           />
         );
 
@@ -270,6 +308,7 @@ const App = () => {
         return (
           <ChatPage
             artworks={userArtworks}
+            initialArtworkId={chatArtworkId}
             onArtworkCreated={handleArtworkAddedInPlace}
             onNavigate={handleNavigation}
           />
@@ -277,7 +316,7 @@ const App = () => {
 
       default:
         return (
-          <Dashboard
+          <HomePage
             currentUser={currentUser}
             artworks={userArtworks}
             onNavigate={handleNavigation}

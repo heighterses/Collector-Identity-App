@@ -248,6 +248,10 @@ export const identity = {
   getProfileData: async () =>
     apiRequest('/identity/profile-data'),
 
+  // Traits for one artwork: { template_id, traits: [...] }
+  getTemplate: async (artworkId) =>
+    apiRequest(`/identity/template/${artworkId}`),
+
   exportSummary: async () =>
     apiRequest('/identity/export'),
 };

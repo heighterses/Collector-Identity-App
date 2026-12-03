@@ -1,10 +1,12 @@
-import { AppHeader } from './ui/index.js';
+import { AppHeader, Footer } from './ui/index.js';
 
 // kicker and title head each page body until the page is rebuilt with its own;
 // section is the short name shown in the mobile header.
 const PAGE_META = {
   dashboard:    { kicker: 'Overview',       title: 'Your Identity',     section: 'Home' },
   'my-artwork': { kicker: 'Collection',     title: 'My Artwork',        section: 'Artwork' },
+  artwork:      { kicker: 'Collection',     title: 'Artwork',           section: 'Artwork' },
+  'artwork-reflection': { kicker: 'Collection', title: 'Reflection',    section: 'Artwork' },
   reflections:  { kicker: 'Interpretation', title: 'Reflections',       section: 'Reflections' },
   reflection:   { kicker: 'Interpretation', title: 'Reflections',       section: 'Reflections' },
   identity:     { kicker: 'Analysis',       title: 'Identity Analysis', section: 'Identity' },
@@ -13,17 +15,20 @@ const PAGE_META = {
   settings:     { kicker: 'Account',        title: 'Settings',          section: 'Settings' },
 };
 
+// Rebuilt pages draw their own headings and end with the footer.
+const REBUILT_PAGES = new Set(['dashboard', 'my-artwork', 'artwork', 'artwork-reflection']);
 // Pages that fill the whole area under the header.
-const FULL_BLEED_PAGES = new Set(['chat']);
+const FULL_BLEED_PAGES = new Set(['chat', ...REBUILT_PAGES]);
 
 const Layout = ({ children, currentUser, onLogout, currentPage, onNavigate, userArtwork }) => {
   const meta = PAGE_META[currentPage] || PAGE_META.dashboard;
   const isFullBleed = FULL_BLEED_PAGES.has(currentPage);
+  const isRebuilt = REBUILT_PAGES.has(currentPage);
   const isCurrent = (...pages) => pages.includes(currentPage);
 
   const navItems = [
     { id: 'dashboard', label: 'Home', active: isCurrent('dashboard') },
-    { id: 'my-artwork', label: 'Artwork', active: isCurrent('my-artwork') },
+    { id: 'my-artwork', label: 'Artwork', active: isCurrent('my-artwork', 'artwork', 'artwork-reflection') },
     ...(userArtwork ? [{ id: 'identity', label: 'Identity', active: isCurrent('identity') }] : []),
     { id: 'chat', label: 'Chat', active: isCurrent('chat') },
   ];
@@ -36,7 +41,7 @@ const Layout = ({ children, currentUser, onLogout, currentPage, onNavigate, user
   ];
 
   return (
-    <div className="app-layout">
+    <div className={`app-layout${isRebuilt ? ' os-page' : ''}`}>
       <AppHeader
         user={currentUser}
         navItems={navItems}
@@ -60,6 +65,7 @@ const Layout = ({ children, currentUser, onLogout, currentPage, onNavigate, user
           {children}
         </div>
       </main>
+      {isRebuilt && <Footer />}
     </div>
   );
 };

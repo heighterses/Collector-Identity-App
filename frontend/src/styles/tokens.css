@@ -53,6 +53,11 @@
 
   --shimmer: rgba(255, 255, 255, 0.06);       /* estimated */
 
+  /* Home hero: stands in for the gallery wall and floor photograph. */
+  --frame:       #4B4E52;                     /* estimated: picture frame */
+  --gallery-room:
+    linear-gradient(to bottom, #020202 0%, #121110 24%, #23201D 66%, #0B0A09 78%, #3A342C 79%, #17140F 100%); /* estimated */
+
   /* Photography */
   --scrim-clear: rgba(2, 2, 2, 0);            /* estimated */
   --scrim-soft:  rgba(2, 2, 2, 0.55);         /* estimated */
