@@ -137,7 +137,10 @@ const ArtworkDetailPage = ({ artworks, artworkId, currentUser, onNavigate, onDel
                 <ul className="trait-list">
                   {traits.map((t) => (
                     <li key={t.id} className={isIncluded(t) ? 'trait-row' : 'trait-row trait-row--off'}>
-                      <span className="trait-name">{t.label}</span>
+                      <span className="trait-name">
+                        <span className="trait-dot" aria-hidden="true">•</span>
+                        {t.label}
+                      </span>
                       <span className="trait-state">{isIncluded(t) ? 'Observed' : 'Not included'}</span>
                     </li>
                   ))}

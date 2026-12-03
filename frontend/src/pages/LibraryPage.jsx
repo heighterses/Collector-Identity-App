@@ -23,6 +23,13 @@ const SORTS = [
 
 const byNewest = (a, b) => new Date(b.created_at) - new Date(a.created_at);
 
+const SearchIcon = () => (
+  <svg className="lib-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-4.35-4.35" />
+  </svg>
+);
+
 /** Private groupings of works. Moves to the Profile area when it is rebuilt. */
 function useCollections() {
   const [list, setList] = useState([]);
@@ -147,14 +154,17 @@ const LibraryPage = ({ artworks, currentUser, onNavigate }) => {
       <div className="lib-tools">
         <ChipGroup ariaLabel="Reflection status" options={FILTERS} value={filter} onChange={setFilter} />
         <div className="lib-find">
-          <input
-            type="search"
-            className="os-input lib-search"
-            placeholder="Search archive"
-            aria-label="Search archive"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <div className="lib-search-wrap">
+            <SearchIcon />
+            <input
+              type="search"
+              className="os-input lib-search"
+              placeholder="Search archive"
+              aria-label="Search archive"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
           <label className="lib-sort">
             <span aria-hidden="true" className="lib-sort-icon">↑</span>
             <span aria-hidden="true" className="lib-sort-text">{SORTS.find((s) => s.value === sort).label}</span>

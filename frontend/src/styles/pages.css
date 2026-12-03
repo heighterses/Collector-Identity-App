@@ -28,7 +28,10 @@
 }
 .lib-tools .os-chip-group { gap: var(--sp-3); }
 .lib-find { display: flex; align-items: center; gap: var(--sp-6); flex: 0 1 36rem; }
-.lib-search { flex: 1; font-size: var(--fs-small); }
+.lib-search-wrap { position: relative; flex: 1; min-width: 0; }
+.lib-search-icon { position: absolute; left: var(--sp-3); top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.lib-search { padding-left: calc(var(--sp-8) + var(--sp-1)); font-size: var(--fs-small); }
+.lib-search::placeholder { font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; }
 .lib-sort { position: relative; display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; cursor: pointer; font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-secondary); }
 .lib-sort-icon { color: var(--accent); font-size: var(--fs-body); }
 .lib-sort select { position: absolute; inset: calc(var(--sp-3) * -1) 0; width: 100%; opacity: 0; cursor: pointer; }
@@ -107,7 +110,8 @@
 .trait-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 4rem; padding: var(--sp-3) var(--sp-4); border-bottom: var(--border-hairline); }
 .trait-row:last-child { border-bottom: 0; }
 .trait-name { font-family: var(--font-display); font-size: var(--fs-title); line-height: var(--heading-leading); color: var(--text-primary); overflow-wrap: anywhere; }
-.trait-row--off .trait-name { color: var(--text-faint); }
+.trait-dot { margin-right: var(--sp-2); font-family: var(--font-body); font-size: var(--fs-body); color: var(--accent); }
+.trait-row--off .trait-name, .trait-row--off .trait-dot { color: var(--text-faint); }
 .trait-state { flex-shrink: 0; font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-muted); }
 .art-side .os-btn--text { margin-top: var(--sp-4); }
 .art-side .art-discuss { margin-top: var(--sp-6); justify-content: space-between; }
@@ -122,7 +126,10 @@
 .os-page .seen-words h2 { margin-top: var(--sp-8); font-size: var(--fs-display-sm); }
 .seen-traits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sp-5); width: 100%; margin-top: var(--sp-4); }
 .seen-traits button { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); width: 100%; min-height: 3rem; padding: var(--sp-2) var(--sp-3); background: none; border: 0; border-bottom: var(--border-hairline); color: var(--text-primary); font-family: var(--font-body); font-size: var(--fs-body-lg); text-align: left; cursor: pointer; }
+.seen-trait-label { display: inline-flex; align-items: baseline; gap: var(--sp-3); min-width: 0; overflow-wrap: anywhere; }
+.seen-trait-dash { flex-shrink: 0; color: var(--text-faint); }
 .seen-traits button:hover, .seen-traits button:focus-visible { background: var(--surface-hover); border-bottom-color: var(--accent); outline: 0; }
+.seen-traits button:hover .seen-trait-dash, .seen-traits button:focus-visible .seen-trait-dash { color: var(--accent); }
 .os-page p.seen-foot { width: 100%; margin-top: var(--sp-8); padding-top: var(--sp-5); border-top: var(--border-hairline); }
 
 /* ── Phone (390 frames) ─────────────────────────────────────── */

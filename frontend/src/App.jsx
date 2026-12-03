@@ -6,7 +6,6 @@ import LandingPage from './components/LandingPage.jsx';
 import AddArtworkFlow from './components/onboarding/AddArtworkFlow.jsx';
 import OnboardingFlow from './components/onboarding/OnboardingFlow.jsx';
 import { clearProgress, needsOnboarding } from './components/onboarding/progress.js';
-import ReflectionPage from './pages/ReflectionPage.jsx';
 import Layout from './components/Layout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LibraryPage from './pages/LibraryPage.jsx';
@@ -195,10 +194,16 @@ const App = () => {
     }
   }, []);
 
-  // The reflection is ready, or the user moved on: show the collection.
-  const handleArtworkFlowDone = async () => {
+  // The reflection is ready, or the user moved on: open its short reading,
+  // falling back to the archive if no artwork id was supplied.
+  const handleArtworkFlowDone = async (artworkId) => {
     await handleArtworkAddedInPlace();
-    navigateTo('my-artwork');
+    const targetId = (typeof artworkId === 'string' || typeof artworkId === 'number') ? String(artworkId) : '';
+    if (targetId) {
+      navigateTo('artwork-reflection', targetId);
+    } else {
+      navigateTo('my-artwork');
+    }
   };
 
   const finishOnboarding = async (pageId) => {

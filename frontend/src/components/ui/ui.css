@@ -5,9 +5,15 @@
    ============================================================ */
 
 /* ── Logo ───────────────────────────────────────────────────── */
-.os-logo { display: inline-flex; flex-shrink: 0; background: none; border: 0; padding: 0; cursor: pointer; }
+.os-logo {
+  display: inline-flex; flex-shrink: 0; background: none; border: 0;
+  border-bottom: var(--border-width) solid transparent; padding: 0 0 2px;
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+}
 span.os-logo { cursor: default; }
-.os-logo-img { width: 87px; height: auto; }
+.os-logo:focus { outline: none; }
+.os-logo:focus-visible { outline: none; border-bottom-color: var(--accent); }
+.os-logo-img { width: 87px; height: auto; user-select: none; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
 
 /* ── Button ─────────────────────────────────────────────────── */
 .os-btn {
@@ -39,7 +45,7 @@ span.os-logo { cursor: default; }
 .os-btn:focus-visible, .os-chip:focus-visible, .os-toggle:focus-visible,
 .os-select-row:focus-visible, .os-nav-link:focus-visible,
 .os-account-item:focus-visible, .os-menu-item:focus-visible, .os-menu-btn:focus-visible,
-.os-menu-close:focus-visible, .os-logo:focus-visible, .os-step-back:focus-visible,
+.os-menu-close:focus-visible, .os-step-back:focus-visible,
 button.os-card-media:focus-visible {
   outline: 1px solid var(--accent); outline-offset: 2px;
 }
@@ -164,7 +170,9 @@ button.os-card-media { cursor: pointer; }
   padding: var(--sp-2) 0; background: none; border: 0; cursor: pointer;
   font-family: var(--font-body); font-size: var(--fs-kicker); letter-spacing: var(--tracking-nav);
   text-transform: uppercase; color: var(--text-secondary); white-space: nowrap;
+  user-select: none; -webkit-tap-highlight-color: transparent;
 }
+.os-nav-link:focus { outline: none; }
 .os-nav-link:hover { color: var(--text-primary); }
 .os-nav-link--active, .os-nav-link--active:hover { color: var(--accent); }
 .os-public-link {

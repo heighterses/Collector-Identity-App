@@ -52,7 +52,10 @@ const ArtworkReflectionPage = ({ artworks, artworkId, onNavigate }) => {
               {traits.map((t) => (
                 <li key={t.id}>
                   <button type="button" onClick={() => onNavigate('identity', art.id)}>
-                    <span>{t.label}</span>
+                    <span className="seen-trait-label">
+                      <span className="seen-trait-dash" aria-hidden="true">—</span>
+                      <span>{t.label}</span>
+                    </span>
                     <span className="trait-state">Adjust →</span>
                   </button>
                 </li>
