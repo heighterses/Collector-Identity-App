@@ -56,7 +56,14 @@ const AppHeader = ({
     </div>
   );
 
-  const menuItems = [...navItems, ...accountItems].map((item) => ({
+  const hasAccountMenu = accountItems.length > 0;
+
+  const menuItems = [
+    ...navItems,
+    ...(hasAccountMenu
+      ? accountItems
+      : [{ id: 'profile', label: 'Profile / Account', active: accountActive }]),
+  ].map((item) => ({
     ...item,
     onSelect: () => onNavigate(item.id),
   }));
@@ -82,41 +89,53 @@ const AppHeader = ({
         </nav>
 
         <div className="os-header-end os-desktop">
-          <div className="os-account" ref={accountRef}>
+          {hasAccountMenu ? (
+            <div className="os-account" ref={accountRef}>
+              <button
+                ref={accountButtonRef}
+                type="button"
+                data-nav="profile"
+                className={`os-nav-link${accountActive ? ' os-nav-link--active' : ''}`}
+                aria-expanded={accountOpen}
+                onClick={() => setAccountOpen((o) => !o)}
+              >
+                Profile / Account
+              </button>
+              {accountOpen && (
+                <div className="os-account-panel">
+                  {userBlock}
+                  {accountItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`os-account-item${item.active ? ' os-account-item--active' : ''}`}
+                      aria-current={item.active ? 'page' : undefined}
+                      onClick={() => { setAccountOpen(false); onNavigate(item.id); }}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="os-account-item os-account-item--logout"
+                    onClick={() => { setAccountOpen(false); onLogout(); }}
+                  >
+                    Log out
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
             <button
-              ref={accountButtonRef}
               type="button"
               data-nav="profile"
               className={`os-nav-link${accountActive ? ' os-nav-link--active' : ''}`}
-              aria-expanded={accountOpen}
-              onClick={() => setAccountOpen((o) => !o)}
+              aria-current={accountActive ? 'page' : undefined}
+              onClick={() => onNavigate('profile')}
             >
               Profile / Account
             </button>
-            {accountOpen && (
-              <div className="os-account-panel">
-                {userBlock}
-                {accountItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`os-account-item${item.active ? ' os-account-item--active' : ''}`}
-                    aria-current={item.active ? 'page' : undefined}
-                    onClick={() => { setAccountOpen(false); onNavigate(item.id); }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="os-account-item os-account-item--logout"
-                  onClick={() => { setAccountOpen(false); onLogout(); }}
-                >
-                  Log out
-                </button>
-              </div>
-            )}
-          </div>
+          )}
           <Button size="sm" data-nav="add-artwork" aria-current={addActive ? 'page' : undefined} onClick={onAdd}>
             <span aria-hidden="true">+ </span>Add artwork
           </Button>

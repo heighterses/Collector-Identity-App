@@ -1,62 +1,60 @@
 import { useState, useEffect } from 'react';
 import { identity, comparison } from '../api.js';
+import { Button } from '../components/ui/index.js';
 
-// Single-accent proportion ring — no success/error thresholds, since the
-// app has no traffic-light semantics; similarity is just similarity.
 const SimilarityRing = ({ score }) => {
   const pct = Math.round(score * 100);
-  const r = 36, cx = 44, cy = 44;
+  const r = 36;
+  const cx = 44;
+  const cy = 44;
   const circ = 2 * Math.PI * r;
   const dash = (pct / 100) * circ;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <svg width={88} height={88}>
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--border-subtle)" strokeWidth={6} />
-        <circle cx={cx} cy={cy} r={r} fill="none"
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--sp-2)' }}>
+      <svg width={88} height={88} aria-hidden="true">
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--border-subtle)" strokeWidth={5} />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r}
+          fill="none"
           stroke="var(--accent)"
-          strokeWidth={6} strokeDasharray={`${dash} ${circ}`}
-          strokeLinecap="round" transform={`rotate(-90 ${cx} ${cy})`}
+          strokeWidth={5}
+          strokeDasharray={`${dash} ${circ}`}
+          transform={`rotate(-90 ${cx} ${cy})`}
         />
-        <text x={cx} y={cy + 5} textAnchor="middle"
-          style={{ fontSize: 15, fontWeight: 600, fill: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
+        <text
+          x={cx}
+          y={cy + 6}
+          textAnchor="middle"
+          style={{ fontSize: 18, fill: 'var(--text-primary)', fontFamily: 'var(--font-display)' }}
+        >
           {pct}%
         </text>
       </svg>
-      <p className="pattern-eyebrow" style={{ marginTop: 6, marginBottom: 0 }}>Similarity</p>
+      <span className="pg-kicker">Similarity</span>
     </div>
   );
 };
 
-// Added/removed distinguished by filled vs. outline + a +/− prefix, not
-// color — the single-accent palette has no green/red to spend on this.
-const TraitColumn = ({ title, traits, variant }) => {
-  const prefix = variant === 'added' ? '+' : variant === 'removed' ? '−' : null;
-  const chipClass = variant === 'added'
-    ? 'pattern-chip pattern-chip--active'
-    : variant === 'removed'
-      ? 'pattern-chip pattern-chip--outline'
-      : 'pattern-chip';
-  return (
-    <div style={{ flex: 1, minWidth: 160 }}>
-      <p className="pattern-eyebrow">{title} ({traits.length})</p>
-      {traits.length === 0
-        ? <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-faint)' }}>—</p>
-        : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
-            {traits.map((t, i) => (
-              <span key={i} className={chipClass}>
-                {prefix && <span className="pattern-chip-prefix">{prefix}</span>}
-                {t}
-              </span>
-            ))}
-          </div>
-        )
-      }
-    </div>
-  );
-};
+const TraitColumn = ({ title, traits, prefix = '', accent = false }) => (
+  <div>
+    <p className="pg-kicker">{title} ({traits.length})</p>
+    {traits.length === 0 ? (
+      <p className="art-small">—</p>
+    ) : (
+      <div className="prof-tag-list">
+        {traits.map((t, i) => (
+          <span key={i} className={`prof-tag${accent ? ' prof-tag--accent' : ''}`}>
+            {prefix}{t}
+          </span>
+        ))}
+      </div>
+    )}
+  </div>
+);
 
-export default function ComparisonPage() {
+export default function ComparisonPage({ onNavigate }) {
   const [templates, setTemplates] = useState([]);
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [versions, setVersions] = useState([]);
@@ -69,7 +67,7 @@ export default function ComparisonPage() {
 
   useEffect(() => {
     identity.getProfileData()
-      .then(data => setTemplates(data.identities || []))
+      .then((data) => setTemplates(data.identities || []))
       .catch(() => {});
   }, []);
 
@@ -81,7 +79,7 @@ export default function ComparisonPage() {
     setVersionB('');
     setResult(null);
     comparison.listVersions(selectedTemplate)
-      .then(data => setVersions(data.versions || []))
+      .then((data) => setVersions(data.versions || []))
       .catch(() => setVersions([]))
       .finally(() => setFetchingVersions(false));
   }, [selectedTemplate]);
@@ -96,153 +94,156 @@ export default function ComparisonPage() {
       if (data.error) throw new Error(data.error);
       setResult(data);
     } catch (e) {
-      setError(e.message || 'Comparison failed');
+      setError(e.message || 'Comparison failed.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="cp-page">
+    <div>
+      <header className="prof-head">
+        <p className="pg-kicker">Your archive · Compare</p>
+        <h1 className="pg-title">Compare versions</h1>
+        <p className="pg-lead">Place two saved snapshots side by side to see what shifted.</p>
+      </header>
 
-      {/* Controls */}
-      <div className="card cp-panel">
-
+      <div className="prof-panel">
         {templates.length === 0 ? (
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-faint)', textAlign: 'center', padding: '12px 0' }}>
-            No identity profiles yet. Upload artwork and generate a reflection first.
-          </p>
+          <p className="art-quiet">No identity profiles yet. Upload artwork and generate a reflection first.</p>
         ) : (
           <>
-            <div className="pattern-field">
-              <label className="pattern-field-label">Select artwork</label>
-              <select className="settings-select cp-select" value={selectedTemplate} onChange={e => setSelectedTemplate(e.target.value)}>
+            <div className="os-field">
+              <label className="os-field-title" htmlFor="cmp-template">Select artwork</label>
+              <select
+                id="cmp-template"
+                className="os-input"
+                value={selectedTemplate}
+                onChange={(e) => setSelectedTemplate(e.target.value)}
+              >
                 <option value="">— Choose an artwork —</option>
-                {templates.map(t => (
+                {templates.map((t) => (
                   <option key={t.id} value={t.id}>
-                    Artwork identity v{t.version} — {new Date(t.created_at).toLocaleDateString()}
+                    {t.title ? `${t.title} · ` : ''}Identity v{t.version} — {new Date(t.created_at).toLocaleDateString()}
                   </option>
                 ))}
               </select>
             </div>
 
-            {fetchingVersions && (
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-faint)' }}>Loading versions…</p>
-            )}
+            {fetchingVersions && <p className="art-small">Loading saved versions…</p>}
 
             {versions.length > 0 && (
-              <div style={{ display: 'flex', gap: 16, marginBottom: 4 }}>
-                <div className="pattern-field" style={{ flex: 1 }}>
-                  <label className="pattern-field-label">Version A</label>
-                  <select className="settings-select cp-select" value={versionA} onChange={e => setVersionA(e.target.value)}>
+              <div className="prof-compare-grid">
+                <div className="os-field">
+                  <label className="os-field-title" htmlFor="cmp-va">Version A</label>
+                  <select id="cmp-va" className="os-input" value={versionA} onChange={(e) => setVersionA(e.target.value)}>
                     <option value="">— Pick version —</option>
-                    {versions.map(v => (
-                      <option key={v.id} value={v.id}>Version {v.version_number} — {new Date(v.created_at).toLocaleDateString()}</option>
+                    {versions.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        Version {v.version_number} — {new Date(v.created_at).toLocaleDateString()}
+                      </option>
                     ))}
                   </select>
                 </div>
-                <div className="pattern-field" style={{ flex: 1 }}>
-                  <label className="pattern-field-label">Version B</label>
-                  <select className="settings-select cp-select" value={versionB} onChange={e => setVersionB(e.target.value)}>
+
+                <div className="os-field">
+                  <label className="os-field-title" htmlFor="cmp-vb">Version B</label>
+                  <select id="cmp-vb" className="os-input" value={versionB} onChange={(e) => setVersionB(e.target.value)}>
                     <option value="">— Pick version —</option>
-                    {versions.filter(v => v.id !== versionA).map(v => (
-                      <option key={v.id} value={v.id}>Version {v.version_number} — {new Date(v.created_at).toLocaleDateString()}</option>
+                    {versions.filter((v) => v.id !== versionA).map((v) => (
+                      <option key={v.id} value={v.id}>
+                        Version {v.version_number} — {new Date(v.created_at).toLocaleDateString()}
+                      </option>
                     ))}
                   </select>
                 </div>
               </div>
             )}
 
-            {versions.length === 1 && !fetchingVersions && (
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-faint)', marginBottom: 12 }}>
-                Only 1 saved version exists. Save at least 2 versions from the Identity page to compare.
-              </p>
+            {selectedTemplate && !fetchingVersions && versions.length < 2 && (
+              <div style={{ marginTop: 'var(--sp-4)' }}>
+                <p className="art-small">
+                  {versions.length === 1
+                    ? 'Only 1 saved version exists. Save at least 2 versions to compare.'
+                    : 'No saved versions for this artwork yet.'}
+                </p>
+                {onNavigate && (
+                  <Button variant="text" onClick={() => onNavigate('profile-timeline')}>
+                    Save a version on Timeline →
+                  </Button>
+                )}
+              </div>
             )}
 
-            {versions.length === 0 && selectedTemplate && !fetchingVersions && (
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-faint)', marginBottom: 12 }}>
-                No saved versions for this artwork yet. Use "Save version" on the Identity page first.
-              </p>
-            )}
-
-            <button
-              onClick={handleCompare}
-              disabled={!versionA || !versionB || loading}
-              className="btn btn-primary"
-              style={{ marginTop: 4 }}
-            >
-              {loading ? 'Comparing…' : 'Compare versions'}
-            </button>
+            <div style={{ marginTop: 'var(--sp-5)' }}>
+              <Button onClick={handleCompare} disabled={!versionA || !versionB || loading}>
+                {loading ? 'Comparing…' : 'Compare versions'}
+              </Button>
+            </div>
           </>
         )}
       </div>
 
-      {error && <div className="alert alert-error" style={{ marginBottom: 20 }}>{error}</div>}
+      {error && <p className="pg-error" role="alert">{error}</p>}
 
-      {/* Results */}
       {result && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-
-          {/* Summary + similarity */}
-          <div className="card cp-panel cp-summary">
-            <div>
-              <p className="pattern-eyebrow">Summary</p>
-              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)', lineHeight: 'var(--leading-normal)' }}>{result.summary}</p>
-              <div style={{ display: 'flex', gap: 20, marginTop: 12 }}>
-                <div>
-                  <span style={{ fontSize: 'var(--text-lg)', fontFamily: 'var(--font-serif)', color: 'var(--text-primary)' }}>{result.shared_traits?.length}</span>
-                  <br /><span className="pattern-eyebrow" style={{ marginBottom: 0 }}>Shared</span>
+        <>
+          <div className="prof-panel prof-compare-summary">
+            <div style={{ flex: 1, minWidth: '14rem' }}>
+              <p className="pg-kicker">Summary</p>
+              <p style={{ marginTop: 'var(--sp-2)', color: 'var(--text-primary)' }}>{result.summary}</p>
+              <div className="prof-stats">
+                <div className="prof-stat">
+                  <p className="prof-stat-val">{result.shared_traits?.length ?? 0}</p>
+                  <p className="prof-stat-label">Shared</p>
                 </div>
-                <div>
-                  <span style={{ fontSize: 'var(--text-lg)', fontFamily: 'var(--font-serif)', color: 'var(--text-primary)' }}>+{result.added_traits?.length}</span>
-                  <br /><span className="pattern-eyebrow" style={{ marginBottom: 0 }}>Added</span>
+                <div className="prof-stat">
+                  <p className="prof-stat-val">+{result.added_traits?.length ?? 0}</p>
+                  <p className="prof-stat-label">Added</p>
                 </div>
-                <div>
-                  <span style={{ fontSize: 'var(--text-lg)', fontFamily: 'var(--font-serif)', color: 'var(--text-primary)' }}>&minus;{result.removed_traits?.length}</span>
-                  <br /><span className="pattern-eyebrow" style={{ marginBottom: 0 }}>Removed</span>
+                <div className="prof-stat">
+                  <p className="prof-stat-val">−{result.removed_traits?.length ?? 0}</p>
+                  <p className="prof-stat-label">Removed</p>
                 </div>
               </div>
             </div>
             <SimilarityRing score={result.similarity_score ?? 0} />
           </div>
 
-          {/* Core identity side by side */}
           {(result.version_a?.core_identity || result.version_b?.core_identity) && (
-            <div style={{ display: 'flex', gap: 12 }}>
+            <div className="prof-compare-grid">
               {[result.version_a, result.version_b].map((v, i) => v?.core_identity && (
-                <div key={i} className="card" style={{ flex: 1, background: 'var(--paper-2)', padding: '14px 16px' }}>
-                  <p className="pattern-eyebrow">Version {v.version_number} — Core</p>
-                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)', lineHeight: 'var(--leading-normal)', fontStyle: 'italic' }}>"{v.core_identity}"</p>
+                <div key={i} className="prof-panel" style={{ marginTop: 0 }}>
+                  <p className="pg-kicker">Version {v.version_number} — Core</p>
+                  <p style={{ marginTop: 'var(--sp-2)', color: 'var(--text-primary)' }}>“{v.core_identity}”</p>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Trait diff */}
-          <div className="card cp-panel">
-            <p className="pattern-eyebrow" style={{ marginBottom: 16 }}>Trait breakdown</p>
-            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-              <TraitColumn title="Shared" traits={result.shared_traits || []} variant="shared" />
-              <TraitColumn title="Added in B" traits={result.added_traits || []} variant="added" />
-              <TraitColumn title="Removed in B" traits={result.removed_traits || []} variant="removed" />
+          <div className="prof-panel">
+            <p className="pg-kicker">Trait breakdown</p>
+            <div className="prof-diff-cols">
+              <TraitColumn title="Shared" traits={result.shared_traits || []} />
+              <TraitColumn title="Added in B" traits={result.added_traits || []} prefix="+ " accent />
+              <TraitColumn title="Removed in B" traits={result.removed_traits || []} prefix="− " />
             </div>
           </div>
 
-          {/* Value changes */}
           {result.value_changes?.length > 0 && (
-            <div className="card cp-panel">
-              <p className="pattern-eyebrow" style={{ marginBottom: 12 }}>Intensity changes</p>
-              {result.value_changes.map((c, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', borderBottom: i < result.value_changes.length - 1 ? '1px solid var(--border-subtle)' : 'none' }}>
-                  <span style={{ flex: 1, fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>{c.trait}</span>
-                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-faint)', background: 'var(--paper-2)', borderRadius: 4, padding: '2px 8px' }}>{c.from}</span>
-                  <span style={{ color: 'var(--text-faint)' }}>→</span>
-                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-hover)', background: 'var(--accent-light)', borderRadius: 4, padding: '2px 8px' }}>{c.to}</span>
-                </div>
-              ))}
+            <div className="prof-panel">
+              <p className="pg-kicker" style={{ marginBottom: 'var(--sp-3)' }}>Intensity changes</p>
+              <ul className="trait-list">
+                {result.value_changes.map((c, i) => (
+                  <li key={i} className="trait-row">
+                    <span className="trait-name">{c.trait}</span>
+                    <span className="trait-state">{c.from} → {c.to}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
-        </div>
+        </>
       )}
     </div>
   );

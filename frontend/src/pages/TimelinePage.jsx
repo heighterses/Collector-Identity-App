@@ -9,40 +9,42 @@ import {
   Legend,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
-import { timeline, identityNotes } from '../api.js';
+import { identity, timeline, identityNotes } from '../api.js';
+import { Button, ChipGroup } from '../components/ui/index.js';
 import { useThemeMode, readSegmentPalette } from '../utils/useThemeMode.js';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
 
 const NOTE_MAX = 280;
 
-// M3-18: trait intensity per version — reuses identity_change_detector's
-// output as-is (intensity_series), no recomputation on the frontend.
-// Hovering/clicking a version point reveals that version's key traits,
-// pulled from the already-fetched timeline events (traits_snapshot) rather
-// than a second API call.
+function downloadJson(data, filename) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 const IntensityChart = ({ intensitySeries, analysisEvents }) => {
   const [selectedIndex, setSelectedIndex] = useState(null);
-  // Chart.js snapshots colors at render time — mode acts as a re-render
-  // trigger so the palette stays in sync with light/dark (see
-  // useThemeMode.js / DESIGN-PATTERNS.md "Chart mode-sync").
   const mode = useThemeMode();
   const palette = readSegmentPalette();
-
   const { versions = [], series = [] } = intensitySeries || {};
 
   if (!series.length) {
     return (
-      <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--gray-400)' }}>
-        <p style={{ fontSize: 'var(--text-sm)' }}>
-          Add more artworks with confirmed trait intensities to see how they've shifted over time.
-        </p>
-      </div>
+      <p className="art-quiet">
+        Add more artworks with confirmed trait intensities to see how they have shifted over time.
+      </p>
     );
   }
 
   const data = {
-    labels: versions.map(v => `v${v}`),
+    labels: versions.map((v) => `v${v}`),
     datasets: series.map((s, i) => ({
       label: s.trait,
       data: s.values,
@@ -68,8 +70,7 @@ const IntensityChart = ({ intensitySeries, analysisEvents }) => {
         callbacks: {
           afterBody: (items) => {
             const idx = items[0]?.dataIndex;
-            const ev = analysisEvents[idx];
-            return ev ? ['', 'Click point to see full traits'] : [];
+            return analysisEvents[idx] ? ['', 'Click point to see traits'] : [];
           },
         },
       },
@@ -84,36 +85,36 @@ const IntensityChart = ({ intensitySeries, analysisEvents }) => {
 
   return (
     <div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 10 }}>
+      <div className="prof-tag-list" style={{ marginTop: 0, marginBottom: 'var(--sp-3)' }}>
         {series.map((s, i) => (
-          <span key={s.trait} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 'var(--text-xs)', color: 'var(--gray-500)' }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: palette[i % palette.length], display: 'inline-block' }} />
+          <span key={s.trait} className="prof-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: 8, height: 8, background: palette[i % palette.length], display: 'inline-block' }} />
             {s.trait}
           </span>
         ))}
       </div>
 
-      <div style={{ position: 'relative', height: 260 }}>
+      <div style={{ position: 'relative', height: '16rem' }}>
         <Line
           key={mode}
           data={data}
           options={options}
           role="img"
-          aria-label={`Line chart of trait intensity across ${versions.length} identity versions: ${series.map(s => s.trait).join(', ')}`}
+          aria-label={`Line chart of trait intensity across ${versions.length} identity versions`}
         />
       </div>
 
       {selectedEvent && (
-        <div style={{ marginTop: 14, padding: '10px 14px', background: 'var(--paper-2)', border: '1px solid var(--line)', borderRadius: 8 }}>
-          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
+        <div className="prof-callout">
+          <p className="pg-kicker">
             v{versions[selectedIndex]} · {selectedEvent.date ? new Date(selectedEvent.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}
           </p>
           {selectedEvent.traits_snapshot?.length > 0 ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {selectedEvent.traits_snapshot.map((t, i) => <TraitPill key={i} label={t} />)}
+            <div className="prof-tag-list">
+              {selectedEvent.traits_snapshot.map((t, i) => <span key={i} className="prof-tag prof-tag--accent">{t}</span>)}
             </div>
           ) : (
-            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--gray-400)' }}>No confirmed traits recorded for this version.</p>
+            <p className="art-small">No confirmed traits recorded for this version.</p>
           )}
         </div>
       )}
@@ -121,9 +122,6 @@ const IntensityChart = ({ intensitySeries, analysisEvents }) => {
   );
 };
 
-// A short personal annotation on a saved identity version — deliberately
-// styled as a sticky-note aside, never as a trait pill, so it can never be
-// mistaken for a confirmed identity signal. Create + delete only, no edit.
 const VersionNotes = ({ versionId }) => {
   const [notes, setNotes] = useState([]);
   const [loaded, setLoaded] = useState(false);
@@ -132,334 +130,311 @@ const VersionNotes = ({ versionId }) => {
 
   useEffect(() => {
     identityNotes.getForVersion(versionId)
-      .then(data => setNotes(data.notes || []))
+      .then((data) => setNotes(data.notes || []))
       .catch(() => {})
       .finally(() => setLoaded(true));
   }, [versionId]);
 
-  const handleAdd = async () => {
+  const handleAdd = async (e) => {
+    e.preventDefault();
     const text = draft.trim();
     if (!text || text.length > NOTE_MAX || saving) return;
     setSaving(true);
     try {
       const res = await identityNotes.add(versionId, text);
       if (res?.note) {
-        setNotes(prev => [...prev, res.note]);
+        setNotes((prev) => [...prev, res.note]);
         setDraft('');
       }
     } catch {
-      // silent — the draft stays in the input so the user can retry
+      /* keep draft for retry */
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (noteId) => {
-    setNotes(prev => prev.filter(n => n.id !== noteId));
+    setNotes((prev) => prev.filter((n) => n.id !== noteId));
     try {
       await identityNotes.remove(noteId);
     } catch {
-      // note is already gone from the UI; a stale row on the server isn't
-      // worth re-inserting the note and confusing the user
+      /* ignore stale server row */
     }
   };
 
   if (!loaded) return null;
 
   return (
-    <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px dashed var(--line)' }}>
-      {notes.map(note => (
-        <div key={note.id} style={{
-          display: 'flex', alignItems: 'flex-start', gap: 6,
-          marginBottom: 6, fontSize: 'var(--text-xs)', color: 'var(--gray-500)',
-        }}>
-          <span style={{ fontStyle: 'italic', flex: 1 }}>&ldquo;{note.note_text}&rdquo;</span>
-          <button
-            onClick={() => handleDelete(note.id)}
-            aria-label="Delete note"
-            style={{
-              background: 'none', border: 'none', color: 'var(--gray-400)',
-              cursor: 'pointer', fontSize: 'var(--text-xs)', padding: '0 2px', lineHeight: 1,
-            }}
-          >
-            ×
-          </button>
+    <div className="prof-notes">
+      {notes.map((note) => (
+        <div key={note.id} className="prof-note-row">
+          <span>“{note.note_text}”</span>
+          <Button variant="text" onClick={() => handleDelete(note.id)} aria-label="Delete note">Remove</Button>
         </div>
       ))}
 
-      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+      <form className="prof-note-form" onSubmit={handleAdd}>
         <input
           type="text"
+          className="os-input"
           value={draft}
-          onChange={e => setDraft(e.target.value.slice(0, NOTE_MAX))}
-          onKeyDown={e => { if (e.key === 'Enter') handleAdd(); }}
-          placeholder="Add a note about this moment…"
+          onChange={(e) => setDraft(e.target.value.slice(0, NOTE_MAX))}
+          placeholder="Add a personal note about this moment…"
+          aria-label="Add a personal note"
           maxLength={NOTE_MAX}
           disabled={saving}
-          style={{
-            flex: 1, fontSize: 'var(--text-xs)', padding: '5px 8px',
-            border: '1px solid var(--line)', borderRadius: 6,
-            background: 'var(--paper-2)', color: 'var(--ink)', outline: 'none',
-          }}
         />
-        <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--gray-400)', whiteSpace: 'nowrap' }}>
-          {draft.length}/{NOTE_MAX}
-        </span>
-        <button
-          onClick={handleAdd}
-          disabled={!draft.trim() || saving}
-          style={{
-            fontSize: 'var(--text-2xs)', padding: '5px 10px', borderRadius: 6,
-            border: 'none', cursor: draft.trim() ? 'pointer' : 'not-allowed',
-            background: draft.trim() ? 'var(--ink)' : 'var(--line)',
-            color: draft.trim() ? 'var(--white)' : 'var(--gray-400)',
-          }}
-        >
-          Add
-        </button>
-      </div>
+        <Button type="submit" size="sm" variant="outline" disabled={!draft.trim() || saving}>
+          Add note
+        </Button>
+      </form>
     </div>
   );
 };
 
-const ChangeBar = ({ score }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}>
-    <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--gray-400)', whiteSpace: 'nowrap' }}>Change</span>
-    <div style={{ flex: 1, height: 3, background: 'var(--line)', borderRadius: 2 }}>
-      <div style={{
-        width: `${Math.round(score * 100)}%`, height: '100%',
-        background: 'var(--accent)',
-        borderRadius: 2, transition: 'width 0.6s ease',
-      }} />
-    </div>
-    <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--gray-500)', whiteSpace: 'nowrap' }}>
-      {Math.round(score * 100)}%
-    </span>
-  </div>
-);
-
-const TraitPill = ({ label }) => (
-  <span style={{
-    display: 'inline-block', background: 'var(--accent-subtle)',
-    border: '1px solid var(--accent-light)',
-    borderRadius: 20, padding: '2px 10px',
-    fontSize: 'var(--text-2xs)', color: 'var(--accent)',
-    marginRight: 4, marginBottom: 4,
-  }}>{label}</span>
-);
-
-const EventCard = ({ event, isLast }) => {
+const EventCard = ({ event }) => {
   const isSaved = event.event_type === 'saved_version';
   return (
-    <div style={{ display: 'flex', gap: 16, position: 'relative' }}>
-      {/* Spine */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
-        <div style={{
-          width: 12, height: 12, borderRadius: '50%', flexShrink: 0,
-          background: isSaved ? 'var(--accent)' : 'var(--ink)',
-          border: `2px solid ${isSaved ? 'var(--accent)' : 'var(--ink)'}`,
-          marginTop: 4, zIndex: 1,
-        }} />
-        {!isLast && (
-          <div style={{ width: 1, flex: 1, background: 'var(--line)', marginTop: 4 }} />
-        )}
-      </div>
-
-      {/* Card */}
-      <div style={{
-        flex: 1, background: 'var(--white)', border: '1px solid var(--line)',
-        borderRadius: 10, padding: '14px 16px', marginBottom: 20,
-      }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-          <div>
-            <p style={{ fontSize: 'var(--text-2xs)', color: isSaved ? 'var(--accent)' : 'var(--gray-400)', marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-              {isSaved ? 'Saved snapshot' : 'Artwork analysis'}
-            </p>
-            <p style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-medium)', color: 'var(--ink)', margin: 0 }}>
-              {event.title}
-            </p>
-          </div>
-          {event.date && (
-            <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--gray-400)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-              {new Date(event.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-            </span>
-          )}
+    <article className={`prof-event${isSaved ? ' prof-event--saved' : ''}`}>
+      <div className="prof-event-head">
+        <div>
+          <p className="pg-kicker">{isSaved ? 'Saved snapshot' : 'Artwork analysis'}</p>
+          <h3 className="prof-event-title">{event.title}</h3>
         </div>
-
-        {event.summary && (
-          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', marginTop: 8, lineHeight: 'var(--leading-normal)' }}>
-            {event.summary}
-          </p>
+        {event.date && (
+          <span className="prof-event-date">
+            {new Date(event.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+          </span>
         )}
-
-        {event.traits_snapshot?.length > 0 && (
-          <div style={{ marginTop: 10 }}>
-            {event.traits_snapshot.map((t, i) => <TraitPill key={i} label={t} />)}
-          </div>
-        )}
-
-        {event.change_score > 0 && <ChangeBar score={event.change_score} />}
-
-        {/* M3-15: notes only apply to real saved IdentityVersion rows —
-            "artwork_analysis" events aren't backed by one, so there's
-            nothing valid to attach a note to. */}
-        {isSaved && event.id && <VersionNotes versionId={event.id} />}
       </div>
-    </div>
+
+      {event.summary && <p style={{ marginTop: 'var(--sp-2)' }}>{event.summary}</p>}
+
+      {event.traits_snapshot?.length > 0 && (
+        <div className="prof-tag-list">
+          {event.traits_snapshot.map((t, i) => <span key={i} className="prof-tag prof-tag--accent">{t}</span>)}
+        </div>
+      )}
+
+      {event.change_score > 0 && (
+        <p className="art-small">Change score: {Math.round(event.change_score * 100)}%</p>
+      )}
+
+      {isSaved && event.id && <VersionNotes versionId={event.id} />}
+    </article>
   );
 };
 
-const StatCard = ({ label, value, sub }) => (
-  <div style={{
-    background: 'var(--white)', border: '1px solid var(--line)',
-    borderRadius: 10, padding: '16px 20px', flex: 1, minWidth: 120,
-  }}>
-    <p style={{ fontSize: 'var(--text-2xl)', fontFamily: 'var(--font-serif)', color: 'var(--ink)', margin: '0 0 4px' }}>{value}</p>
-    <p style={{ fontSize: 'var(--text-xs)', color: 'var(--gray-500)', margin: 0 }}>{label}</p>
-    {sub && <p style={{ fontSize: 'var(--text-2xs)', color: 'var(--accent)', marginTop: 4 }}>{sub}</p>}
-  </div>
-);
-
-export default function TimelinePage() {
+export default function TimelinePage({ onNavigate }) {
   const [events, setEvents] = useState([]);
   const [summary, setSummary] = useState(null);
   const [changes, setChanges] = useState(null);
+  const [templates, setTemplates] = useState([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('timeline');
+  const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    Promise.all([timeline.get(), timeline.getChanges()])
-      .then(([tl, ch]) => {
-        setEvents(tl.events || []);
-        setSummary(tl.summary || {});
-        setChanges(ch);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+  const loadAll = async () => {
+    try {
+      const [tl, ch, pd] = await Promise.all([
+        timeline.get(),
+        timeline.getChanges(),
+        identity.getProfileData().catch(() => ({ identities: [] })),
+      ]);
+      setEvents(tl?.events || []);
+      setSummary(tl?.summary || {});
+      setChanges(ch);
+      const ids = pd?.identities || [];
+      setTemplates(ids);
+      if (ids.length && !selectedTemplateId) setSelectedTemplateId(ids[0].id);
+    } catch {
+      setError('Could not load timeline.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  if (loading) return (
-    <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}>
-      <div className="spinner" />
-    </div>
-  );
+  useEffect(() => { loadAll(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // artwork_analysis events are built from the same identity_templates list,
-  // in the same order, as intensity_series.versions — used to look up each
-  // version's key traits for the chart's click/hover reveal.
-  const analysisEvents = events.filter(e => e.event_type === 'artwork_analysis');
+  const handleSaveVersion = async () => {
+    const tid = selectedTemplateId || templates[0]?.id;
+    if (!tid || saving) return;
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      await identity.saveVersion(tid);
+      setNotice('Identity version saved.');
+      await loadAll();
+    } catch (err) {
+      setError(err.message || 'Could not save version.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleExportSummary = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await identity.exportSummary();
+      const dateStamp = (result.exported_at || new Date().toISOString()).slice(0, 10);
+      downloadJson(result, `identity-summary-${dateStamp}.json`);
+      setNotice('Identity summary exported.');
+    } catch (err) {
+      setError(err.message || 'Could not export summary.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const analysisEvents = events.filter((e) => e.event_type === 'artwork_analysis');
 
   return (
-    <div style={{ maxWidth: 680, margin: '0 auto', paddingBottom: 60 }}>
+    <div>
+      <header className="prof-head">
+        <p className="pg-kicker">Your archive · Timeline</p>
+        <h1 className="pg-title">Timeline</h1>
+        <p className="pg-lead">Saved identity snapshots, personal notes, and how confirmed traits evolve.</p>
+      </header>
 
-      {/* Tabs */}
-      <div style={{ padding: '4px 0 24px' }}>
-        <div className="pattern-segmented" role="group">
-          <button className={`pattern-segmented-btn ${activeTab === 'timeline' ? 'pattern-segmented-btn--active' : ''}`} onClick={() => setActiveTab('timeline')}>Timeline</button>
-          <button className={`pattern-segmented-btn ${activeTab === 'changes' ? 'pattern-segmented-btn--active' : ''}`} onClick={() => setActiveTab('changes')}>Trait changes</button>
+      <div className="prof-toolbar">
+        <div className="prof-toolbar-group">
+          {templates.length > 1 && (
+            <select
+              className="os-input prof-select"
+              aria-label="Artwork template to snapshot"
+              value={selectedTemplateId}
+              onChange={(e) => setSelectedTemplateId(e.target.value)}
+            >
+              {templates.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title || `Identity v${t.version}`}
+                </option>
+              ))}
+            </select>
+          )}
+          <Button size="sm" onClick={handleSaveVersion} disabled={saving || !templates.length}>
+            {saving ? 'Saving…' : 'Save version'}
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleExportSummary} disabled={exporting}>
+            {exporting ? 'Exporting…' : 'Export summary'}
+          </Button>
         </div>
+
+        {onNavigate && (
+          <Button variant="text" onClick={() => onNavigate('profile-compare')}>
+            Compare saved versions →
+          </Button>
+        )}
       </div>
 
-      {events.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--gray-400)' }}>
-          <p style={{ fontSize: 'var(--text-md)', marginBottom: 8 }}>No timeline yet</p>
-          <p style={{ fontSize: 'var(--text-sm)' }}>Upload artwork and generate reflections to build your identity timeline.</p>
+      {notice && <p className="prof-notice" role="status">{notice}</p>}
+      {error && <p className="pg-error" role="alert">{error}</p>}
+
+      <div style={{ marginTop: 'var(--sp-5)' }}>
+        <ChipGroup
+          ariaLabel="Timeline view"
+          options={[
+            { value: 'timeline', label: 'Timeline' },
+            { value: 'changes', label: 'Trait changes' },
+          ]}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
+      </div>
+
+      {loading ? (
+        <p className="art-quiet" style={{ marginTop: 'var(--sp-6)' }}>Loading timeline…</p>
+      ) : events.length === 0 ? (
+        <div className="prof-empty">
+          <h2>No timeline yet</h2>
+          <p>Upload artwork and generate reflections to build your identity timeline.</p>
+          {onNavigate && <Button onClick={() => onNavigate('add-artwork')}>Add artwork</Button>}
         </div>
       ) : activeTab === 'timeline' ? (
         <>
-          {/* Stats row */}
           {summary && (
-            <div style={{ display: 'flex', gap: 12, marginBottom: 28, flexWrap: 'wrap' }}>
-              <StatCard label="Total events" value={summary.total_events ?? 0} />
-              <StatCard label="Identity shifts" value={summary.identity_shifts ?? 0} />
+            <div className="prof-stats">
+              <div className="prof-stat">
+                <p className="prof-stat-val">{summary.total_events ?? 0}</p>
+                <p className="prof-stat-label">Total events</p>
+              </div>
+              <div className="prof-stat">
+                <p className="prof-stat-val">{summary.identity_shifts ?? 0}</p>
+                <p className="prof-stat-label">Identity shifts</p>
+              </div>
               {summary.most_stable_trait && (
-                <StatCard label="Most stable trait" value={summary.most_stable_trait} />
+                <div className="prof-stat">
+                  <p className="prof-stat-val">{summary.most_stable_trait}</p>
+                  <p className="prof-stat-label">Most stable trait</p>
+                </div>
               )}
             </div>
           )}
 
-          {/* M3-18: trait intensity over time */}
           {changes && (
-            <div style={{ background: 'var(--white)', border: '1px solid var(--line)', borderRadius: 10, padding: '16px 20px', marginBottom: 28 }}>
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--gray-500)', marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                Trait Intensity Over Time
-              </p>
+            <div className="prof-panel">
+              <p className="pg-kicker" style={{ marginBottom: 'var(--sp-3)' }}>Trait intensity over time</p>
               <IntensityChart intensitySeries={changes.intensity_series} analysisEvents={analysisEvents} />
             </div>
           )}
 
-          {/* Timeline */}
-          <div>
-            {events.map((event, i) => (
-              <EventCard key={i} event={event} isLast={i === events.length - 1} />
-            ))}
+          <div className="prof-events">
+            {events.map((event, i) => <EventCard key={event.id || i} event={event} />)}
           </div>
         </>
-      ) : (
-        /* Changes tab */
-        changes ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      ) : changes ? (
+        <>
+          <div className="prof-panel">
+            <p className="pg-kicker">Identity volatility</p>
+            <p className="prof-stat-val" style={{ marginTop: 'var(--sp-2)' }}>
+              {Math.round((changes.volatility_score || 0) * 100)}%
+            </p>
+            {changes.summary && <p style={{ marginTop: 'var(--sp-2)' }}>{changes.summary}</p>}
+          </div>
 
-            {/* Volatility */}
-            <div style={{ background: 'var(--white)', border: '1px solid var(--line)', borderRadius: 10, padding: '16px 20px' }}>
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--gray-500)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Identity Volatility</p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ flex: 1, height: 6, background: 'var(--line)', borderRadius: 3 }}>
-                  <div style={{
-                    width: `${Math.round((changes.volatility_score || 0) * 100)}%`,
-                    height: '100%', borderRadius: 3,
-                    background: 'var(--accent)',
-                  }} />
-                </div>
-                <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-medium)', color: 'var(--ink)', whiteSpace: 'nowrap' }}>
-                  {Math.round((changes.volatility_score || 0) * 100)}%
-                </span>
-              </div>
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--gray-400)', marginTop: 8 }}>{changes.summary}</p>
-            </div>
-
-            {[
-              { key: 'stable_traits', label: 'Stable traits', variant: 'plain' },
-              { key: 'emerging_traits', label: 'Emerging traits', variant: 'filled' },
-              { key: 'fading_traits', label: 'Fading traits', variant: 'outline' },
-            ].map(({ key, label, variant }) => changes[key]?.length > 0 && (
-              <div key={key} className="card" style={{ padding: '16px 20px' }}>
-                <p className="pattern-eyebrow" style={{ marginBottom: 10 }}>{label}</p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {changes[key].map((t, i) => (
-                    <span
-                      key={i}
-                      className={`pattern-chip ${variant === 'filled' ? 'pattern-chip--active' : variant === 'outline' ? 'pattern-chip--outline' : ''}`}
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-
-            {changes.intensity_trends?.length > 0 && (
-              <div style={{ background: 'var(--white)', border: '1px solid var(--line)', borderRadius: 10, padding: '16px 20px' }}>
-                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--gray-500)', marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Intensity Trends</p>
-                {changes.intensity_trends.map((t, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: i < changes.intensity_trends.length - 1 ? '1px solid var(--line-soft)' : 'none' }}>
-                    <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink)' }}>{t.trait}</span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-primary)' }}>
-                        {t.direction === 'increasing' ? '↑' : '↓'} {Math.abs(t.delta).toFixed(2)}
-                      </span>
-                      <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--gray-400)' }}>avg {t.avg}</span>
-                    </div>
-                  </div>
+          {[
+            { key: 'stable_traits', label: 'Stable traits' },
+            { key: 'emerging_traits', label: 'Emerging traits', accent: true },
+            { key: 'fading_traits', label: 'Fading traits' },
+          ].map(({ key, label, accent }) => changes[key]?.length > 0 && (
+            <div key={key} className="prof-panel">
+              <p className="pg-kicker">{label}</p>
+              <div className="prof-tag-list">
+                {changes[key].map((t, i) => (
+                  <span key={i} className={`prof-tag${accent ? ' prof-tag--accent' : ''}`}>{t}</span>
                 ))}
               </div>
-            )}
-          </div>
-        ) : (
-          <div style={{ textAlign: 'center', padding: 40, color: 'var(--gray-400)' }}>
-            <p>Upload more artworks to see trait changes over time.</p>
-          </div>
-        )
+            </div>
+          ))}
+
+          {changes.intensity_trends?.length > 0 && (
+            <div className="prof-panel">
+              <p className="pg-kicker" style={{ marginBottom: 'var(--sp-3)' }}>Intensity trends</p>
+              <ul className="trait-list">
+                {changes.intensity_trends.map((t, i) => (
+                  <li key={i} className="trait-row">
+                    <span className="trait-name">{t.trait}</span>
+                    <span className="trait-state">
+                      {t.direction === 'increasing' ? '↑' : '↓'} {Math.abs(t.delta).toFixed(2)} · avg {t.avg}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="prof-empty">
+          <p>Upload more artworks to see trait changes over time.</p>
+        </div>
       )}
     </div>
   );

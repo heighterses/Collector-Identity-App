@@ -11,9 +11,7 @@ import HomePage from './pages/HomePage.jsx';
 import LibraryPage from './pages/LibraryPage.jsx';
 import ArtworkDetailPage from './pages/ArtworkDetailPage.jsx';
 import ArtworkReflectionPage from './pages/ArtworkReflectionPage.jsx';
-import Reflections from './pages/Reflections.jsx';
 import Profile from './pages/Profile.jsx';
-import Settings from './pages/Settings.jsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import IdentityPage from './pages/IdentityPage.jsx';
 import ChatPage from './pages/ChatPage.jsx';
@@ -24,26 +22,52 @@ import ChatPage from './pages/ChatPage.jsx';
 // using the History API directly rather than pulling in a router for a
 // single centralized nav function.
 const PAGE_PATHS = {
-  dashboard:    '/dashboard',
-  'add-artwork':'/add-artwork',
-  'my-artwork': '/my-artwork',
-  artwork:      '/artwork',            // /artwork/<id>
-  'artwork-reflection': '/artwork',    // /artwork/<id>/reflection
-  reflections:  '/reflections',
-  reflection:   '/reflections',
-  profile:      '/profile',
-  settings:     '/settings',
-  identity:     '/identity',
-  chat:         '/chat',
+  dashboard:             '/dashboard',
+  'add-artwork':         '/add-artwork',
+  'my-artwork':          '/my-artwork',
+  artwork:               '/artwork',              // /artwork/<id>
+  'artwork-reflection':  '/artwork',              // /artwork/<id>/reflection
+  profile:               '/profile',
+  'profile-account':     '/profile/account',
+  'profile-preferences': '/profile/preferences',
+  'profile-privacy':     '/profile/privacy',
+  'profile-ai':          '/profile/ai-data',
+  'profile-collections': '/profile/collections',
+  'profile-timeline':    '/profile/timeline',
+  'profile-compare':     '/profile/compare',
+  'profile-reflections': '/profile/reflections',  // /profile/reflections[/<id>]
+  identity:              '/identity',
+  chat:                  '/chat',
+};
+
+const PROFILE_SUBROUTES = {
+  account:     'profile-account',
+  preferences: 'profile-preferences',
+  privacy:     'profile-privacy',
+  'ai-data':   'profile-ai',
+  collections: 'profile-collections',
+  timeline:    'profile-timeline',
+  compare:     'profile-compare',
+  reflections: 'profile-reflections',
+};
+
+const canonicalPageId = (pageId) => {
+  if (pageId === 'settings') return 'profile-account';
+  if (pageId === 'reflections' || pageId === 'reflection') return 'profile-reflections';
+  return pageId;
 };
 
 const pathForPage = (pageId, artworkId) => {
-  const base = PAGE_PATHS[pageId] || '/dashboard';
-  if (pageId === 'artwork' || pageId === 'artwork-reflection') {
+  const id = canonicalPageId(pageId);
+  const base = PAGE_PATHS[id] || '/dashboard';
+  if (id === 'artwork' || id === 'artwork-reflection') {
     if (!artworkId) return PAGE_PATHS['my-artwork'];
-    return `${base}/${artworkId}${pageId === 'artwork-reflection' ? '/reflection' : ''}`;
+    return `${base}/${artworkId}${id === 'artwork-reflection' ? '/reflection' : ''}`;
   }
-  return pageId === 'reflection' && artworkId ? `${base}/${artworkId}` : base;
+  if (id === 'profile-reflections' && artworkId) {
+    return `${base}/${artworkId}`;
+  }
+  return base;
 };
 
 const pageFromPath = (pathname) => {
@@ -52,10 +76,17 @@ const pageFromPath = (pathname) => {
     if (!second) return { page: 'my-artwork', artworkId: null };
     return { page: third === 'reflection' ? 'artwork-reflection' : 'artwork', artworkId: second };
   }
+  if (first === 'profile') {
+    if (!second) return { page: 'profile', artworkId: null };
+    const sub = PROFILE_SUBROUTES[second];
+    if (!sub) return { page: 'profile', artworkId: null };
+    return { page: sub, artworkId: sub === 'profile-reflections' ? (third || null) : null };
+  }
+  if (first === 'settings') return { page: 'profile-account', artworkId: null };
+  if (first === 'reflections') return { page: 'profile-reflections', artworkId: second || null };
   const knownPages = new Set(Object.keys(PAGE_PATHS));
   if (!first || !knownPages.has(first)) return { page: 'dashboard', artworkId: null };
-  const page = first === 'reflections' && second ? 'reflection' : first;
-  return { page, artworkId: second || null };
+  return { page: first, artworkId: second || null };
 };
 
 const App = () => {
@@ -170,10 +201,11 @@ const App = () => {
   // Single funnel for every page change: updates the state React renders
   // from AND pushes a matching URL, so the two can never drift apart.
   const navigateTo = (pageId, artworkId = null) => {
-    setCurrentPage(pageId);
+    const id = canonicalPageId(pageId);
+    setCurrentPage(id);
     if (artworkId) setSelectedArtworkId(artworkId);
-    setChatArtworkId(pageId === 'chat' ? artworkId : null);
-    window.history.pushState({}, '', pathForPage(pageId, artworkId));
+    setChatArtworkId(id === 'chat' ? artworkId : null);
+    window.history.pushState({}, '', pathForPage(id, artworkId));
     window.scrollTo(0, 0);
   };
 
@@ -272,35 +304,26 @@ const App = () => {
           />
         );
 
-      case 'reflections':
-        return (
-          <Reflections
-            onNavigate={handleNavigation}
-            currentUser={currentUser}
-            artworks={userArtworks}
-            initialArtworkId={selectedArtworkId}
-          />
-        );
-
-      case 'reflection': {
-        // Redirect: treat the standalone reflection route as an alias for
-        // the main Reflections page with the artwork pre-selected.
-        // selectedArtworkId is already set by handleNavigation before this renders.
-        return (
-          <Reflections
-            onNavigate={handleNavigation}
-            currentUser={currentUser}
-            artworks={userArtworks}
-            initialArtworkId={selectedArtworkId}
-          />
-        );
-      }
-
       case 'profile':
-        return <Profile currentUser={currentUser} onUserUpdate={setCurrentUser} />;
-
-      case 'settings':
-        return <Settings currentUser={currentUser} />;
+      case 'profile-account':
+      case 'profile-preferences':
+      case 'profile-privacy':
+      case 'profile-ai':
+      case 'profile-collections':
+      case 'profile-timeline':
+      case 'profile-compare':
+      case 'profile-reflections':
+        return (
+          <Profile
+            section={currentPage}
+            currentUser={currentUser}
+            artworks={userArtworks}
+            initialArtworkId={selectedArtworkId}
+            onUserUpdate={setCurrentUser}
+            onNavigate={handleNavigation}
+            onLogout={handleLogout}
+          />
+        );
 
       case 'identity': {
         // Use selectedArtworkId if set, otherwise latest

@@ -252,6 +252,17 @@ export const identity = {
   getTemplate: async (artworkId) =>
     apiRequest(`/identity/template/${artworkId}`),
 
+  updateTrait: async (traitId, updates) =>
+    apiRequest(`/identity/trait/${traitId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    }),
+
+  saveVersion: async (templateId) =>
+    apiRequest(`/identity/version/save/${templateId}`, {
+      method: 'POST',
+    }),
+
   exportSummary: async () =>
     apiRequest('/identity/export'),
 };

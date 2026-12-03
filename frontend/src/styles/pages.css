@@ -24,7 +24,7 @@
 .lib { padding-top: clamp(1rem, 7svh, 4rem); padding-bottom: clamp(2rem, 8svh, 5rem); }
 .lib-tools {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-4);
-  margin-top: clamp(0.75rem, 5svh, 3rem);
+  margin-top: clamp(0.75rem, 5svh, 3rem); padding-bottom: var(--sp-4); border-bottom: var(--border-hairline);
 }
 .lib-tools .os-chip-group { gap: var(--sp-3); }
 .lib-find { display: flex; align-items: center; gap: var(--sp-6); flex: 0 1 36rem; }

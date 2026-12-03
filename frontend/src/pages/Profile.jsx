@@ -1,459 +1,450 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { auth, identity } from '../api.js';
-import ProfilePieCharts from '../components/ProfilePieCharts';
-import TimelinePage from './TimelinePage';
-import ComparisonPage from './ComparisonPage';
+import { Button, ChipGroup, SelectRow } from '../components/ui/index.js';
+import AccountSection from './profile/AccountSection.jsx';
+import PreferencesSection from './profile/PreferencesSection.jsx';
+import PrivacySection from './profile/PrivacySection.jsx';
+import AiDataSection from './profile/AiDataSection.jsx';
+import CollectionsSection from './profile/CollectionsSection.jsx';
+import TimelinePage from './TimelinePage.jsx';
+import ComparisonPage from './ComparisonPage.jsx';
+import Reflections from './Reflections.jsx';
 
-const RoleIcon = ({ role }) => {
-  if (role === 'artist') return (
-    // Paintbrush
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
-      <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
-      <path d="M14.5 17.5 4.5 15"/>
-    </svg>
-  );
-  if (role === 'collector') return (
-    // Picture frame
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="3" width="18" height="18" rx="2"/>
-      <rect x="7" y="7" width="10" height="10" rx="1"/>
-    </svg>
-  );
-  if (role === 'enthusiast') return (
-    // Star
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
-      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-    </svg>
-  );
-  return null;
+const CORE_NAV = [
+  { id: 'profile', label: 'Profile', short: 'Profile' },
+  { id: 'profile-account', label: 'Account', short: 'Account' },
+  { id: 'profile-preferences', label: 'Preferences', short: 'Prefs' },
+  { id: 'profile-privacy', label: 'Privacy', short: 'Privacy' },
+  { id: 'profile-ai', label: 'AI / data preferences', short: 'AI / Data' },
+];
+
+const ARCHIVE_NAV = [
+  { id: 'profile-collections', label: 'Collections', short: 'Collections' },
+  { id: 'profile-timeline', label: 'Timeline', short: 'Timeline' },
+  { id: 'profile-compare', label: 'Compare', short: 'Compare' },
+  { id: 'profile-reflections', label: 'Reflections', short: 'Reflections' },
+];
+
+const PERSONAS = [
+  {
+    id: 'artist',
+    title: 'Artist',
+    description: 'Shape reflections around making, process, and creative decisions.',
+    perspective: 'OSCILL will give more attention to process, intent, and the choices behind making. This is a working perspective—not a permanent label.',
+  },
+  {
+    id: 'collector',
+    title: 'Collector',
+    description: 'Consider relationships across works, encounters, and an evolving archive.',
+    perspective: 'OSCILL will attend to patterns across the works you gather and how your collection shifts over time. This is a working perspective—not a permanent label.',
+  },
+  {
+    id: 'enthusiast',
+    title: 'Enthusiast',
+    description: 'Keep language open and exploratory across looking, learning, and response.',
+    perspective: 'OSCILL will keep prompts open and reflective around what draws your attention. This is a working perspective—not a permanent label.',
+  },
+];
+
+const getInitials = (name) => {
+  if (!name) return 'U';
+  return name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
 };
 
-const Profile = ({ currentUser, onLogout, onUserUpdate }) => {
-  const [loading, setLoading] = useState(true);
-  const [displayName, setDisplayName] = useState('');
-  const [isEditing, setIsEditing] = useState(false);
-  const [language, setLanguage] = useState('en');
-  const [timezone, setTimezone] = useState('UTC');
+const TraitSliderCard = ({ trait, onCommit }) => {
+  const numeric = parseFloat(trait.value) || 0;
+  const [val, setVal] = useState(numeric);
+  const label = trait.label.replace(' (ML)', '').replace('(ML)', '').trim();
+
+  useEffect(() => { setVal(parseFloat(trait.value) || 0); }, [trait.value]);
+
+  return (
+    <div className="prof-slider-card">
+      <div className="prof-slider-head">
+        <span className="prof-slider-name">{label}</span>
+        <span className="prof-slider-val">{val.toFixed(1)} / 10</span>
+      </div>
+      <input
+        type="range"
+        min="0"
+        max="10"
+        step="0.1"
+        value={val}
+        aria-label={`Adjust ${label}`}
+        className="prof-slider-range"
+        onChange={(e) => setVal(parseFloat(e.target.value))}
+        onMouseUp={() => onCommit(trait.id, val)}
+        onTouchEnd={() => onCommit(trait.id, val)}
+        onKeyUp={() => onCommit(trait.id, val)}
+      />
+    </div>
+  );
+};
+
+const ProfileDetailsSection = ({ currentUser, onUserUpdate }) => {
+  const [editingName, setEditingName] = useState(false);
+  const [displayName, setDisplayName] = useState(currentUser?.name || '');
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState(null);
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [savingRole, setSavingRole] = useState(false);
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [profileData, setProfileData] = useState(null);
+  const [identities, setIdentities] = useState([]);
+  const [activeTemplateId, setActiveTemplateId] = useState('');
+  const fileRef = useRef(null);
 
   useEffect(() => {
-    if (currentUser) {
-      setDisplayName(currentUser.name || '');
-      setLanguage(currentUser.language || 'en');
-      setTimezone(currentUser.timezone || 'UTC');
-    }
-    loadIdentityData();
-    const t = setTimeout(() => setLoading(false), 200);
-    return () => clearTimeout(t);
-  }, [currentUser]);
+    setDisplayName(currentUser?.name || '');
+  }, [currentUser?.name]);
 
-  const loadIdentityData = async () => {
+  useEffect(() => {
+    let cancelled = false;
+    identity.getProfileData()
+      .then((res) => {
+        if (cancelled) return;
+        const withSliders = (res?.identities || []).filter((item) =>
+          (item.traits || []).some((t) => (t.trait_type || t.type) === 'slider'),
+        );
+        setIdentities(withSliders);
+        if (withSliders.length) setActiveTemplateId(withSliders[0].id);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const flash = (msg, isError = false) => {
+    if (isError) { setError(msg); setNotice(''); }
+    else { setNotice(msg); setError(''); }
+  };
+
+  const saveName = async (e) => {
+    e.preventDefault();
+    const trimmed = displayName.trim();
+    if (!trimmed) { flash('Name cannot be empty.', true); return; }
     try {
-      const res = await identity.getProfileData();
-      setProfileData(res);
+      const res = await auth.updateProfile({ name: trimmed });
+      if (res?.user) onUserUpdate?.(res.user);
+      setEditingName(false);
+      flash('Name updated.');
     } catch (err) {
-      console.error("Identity fetch failed:", err);
+      flash(err.message || 'Could not update name.', true);
     }
   };
 
-  const formatPattern = (arr) => {
-    if (!arr) return [];
-    return arr.map(([label, count]) => `${label} (${count})`);
-  };
-
-  const getInitials = (name) => {
-    if (!name) return 'U';
-    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-  };
-
-  const notify = (msg, isError = false) => {
-    if (isError) { setError(msg); setSuccess(''); }
-    else { setSuccess(msg); setError(''); }
-    setTimeout(() => { setError(''); setSuccess(''); }, 3500);
-  };
-
-  const handleSaveName = async () => {
-    if (!displayName.trim()) { notify('Name cannot be empty', true); return; }
-    try {
-      const r = await auth.updateProfile({ name: displayName.trim() });
-      setIsEditing(false);
-      notify('Name updated');
-      if (onUserUpdate) onUserUpdate(r.user);
-    } catch (err) {
-      notify(err.message || 'Failed to update name', true);
-    }
-  };
-
-  const handleLanguageChange = async (val) => {
-    try {
-      const r = await auth.updateProfile({ language: val });
-      setLanguage(val);
-      notify('Language updated');
-      if (onUserUpdate) onUserUpdate(r.user);
-    } catch (err) {
-      notify(err.message || 'Failed to update language', true);
-    }
-  };
-
-  const handleTimezoneChange = async (val) => {
-    try {
-      const r = await auth.updateProfile({ timezone: val });
-      setTimezone(val);
-      notify('Timezone updated');
-      if (onUserUpdate) onUserUpdate(r.user);
-    } catch (err) {
-      notify(err.message || 'Failed to update timezone', true);
-    }
-  };
-
-  const handleAvatarChange = (e) => {
-    const file = e.target.files[0];
+  const pickAvatar = (e) => {
+    const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) { notify('Please select an image file', true); return; }
-    if (file.size > 2 * 1024 * 1024) { notify('Image must be smaller than 2MB', true); return; }
+    if (!file.type.startsWith('image/')) { flash('Please select an image file.', true); return; }
+    if (file.size > 2 * 1024 * 1024) { flash('Image must be smaller than 2MB.', true); return; }
     setAvatarFile(file);
     const reader = new FileReader();
-    reader.onload = (e) => setAvatarPreview(e.target.result);
+    reader.onload = (ev) => setAvatarPreview(ev.target.result);
     reader.readAsDataURL(file);
+    setError('');
   };
 
-  const handleAvatarUpload = async () => {
-    if (!avatarFile) return;
-    setIsUploading(true);
+  const uploadAvatar = async () => {
+    if (!avatarFile || uploading) return;
+    setUploading(true);
     try {
       const fd = new FormData();
       fd.append('avatar', avatarFile);
-      const r = await auth.uploadAvatar(fd);
-      notify('Photo updated');
+      const res = await auth.uploadAvatar(fd);
+      if (res?.user) onUserUpdate?.(res.user);
       setAvatarFile(null);
       setAvatarPreview(null);
-      if (onUserUpdate) onUserUpdate(r.user);
+      flash('Photo updated.');
     } catch (err) {
-      notify(err.message || 'Failed to upload photo', true);
+      flash(err.message || 'Could not upload photo.', true);
     } finally {
-      setIsUploading(false);
+      setUploading(false);
     }
   };
 
-  // ── Loading skeleton ───────────────────────────────────────────
-  if (loading) {
-    return (
-      <div className="profile-page">
-        <div className="ghost-cards">
-          <div className="ghost-card" style={{ height: 100 }} />
-          <div className="ghost-card" style={{ height: 80 }} />
-          <div className="ghost-card" style={{ height: 220 }} />
-        </div>
-      </div>
-    );
-  }
+  const selectRole = async (role) => {
+    if (savingRole || currentUser?.user_role === role) return;
+    setSavingRole(true);
+    try {
+      await auth.setRole(role);
+      onUserUpdate?.({ ...currentUser, user_role: role });
+      flash('Perspective updated.');
+    } catch (err) {
+      flash(err.message || 'Could not update perspective.', true);
+    } finally {
+      setSavingRole(false);
+    }
+  };
 
+  const commitSlider = async (traitId, value) => {
+    try {
+      const updated = await identity.updateTrait(traitId, { value: String(value) });
+      setIdentities((prev) =>
+        prev.map((item) => ({
+          ...item,
+          traits: item.traits.map((t) => (t.id === traitId ? { ...t, ...updated, value: String(value) } : t)),
+        })),
+      );
+      flash('Trait intensity saved.');
+    } catch (err) {
+      flash(err.message || 'Could not update trait.', true);
+    }
+  };
+
+  const activePersona = PERSONAS.find((p) => p.id === currentUser?.user_role) || PERSONAS[1];
   const avatarSrc = avatarPreview || currentUser?.avatar_url || null;
+  const activeIdentity = identities.find((i) => i.id === activeTemplateId) || identities[0] || null;
+  const sliders = (activeIdentity?.traits || [])
+    .filter((t) => (t.trait_type || t.type) === 'slider')
+    .sort((a, b) => (parseFloat(b.value) || 0) - (parseFloat(a.value) || 0));
 
   return (
-    <div className="profile-page">
+    <div>
+      <header className="prof-head">
+        <p className="pg-kicker">Account · Profile</p>
+        <h1 className="pg-title">Profile</h1>
+        <p className="pg-lead">
+          The personal details and perspective OSCILL uses to shape the language of your experience.
+        </p>
+      </header>
 
-      {/* Notifications */}
-      {error   && <div className="alert alert-error"   style={{ marginBottom: 'var(--sp-5)' }}>{error}</div>}
-      {success && <div className="alert alert-success" style={{ marginBottom: 'var(--sp-5)' }}>{success}</div>}
+      {notice && <p className="prof-notice" role="status">{notice}</p>}
+      {error && <p className="pg-error" role="alert">{error}</p>}
 
-      {/* ── CARD 1 — Profile Header ─────────────────────────────── */}
-      <div className="pf-card pf-header-card">
-        {/* Avatar */}
-        <div className="pf-avatar">
-          {avatarSrc
-            ? <img src={avatarSrc} alt="Avatar" />
-            : <span className="pf-avatar-initial">{getInitials(currentUser?.name)}</span>
-          }
+      <div className="prof-fields">
+        <div className="prof-field-row">
+          <span className="prof-field-key">Name</span>
+          <span className="prof-field-val prof-field-val--serif">{currentUser?.name || 'No name set'}</span>
+          <div className="prof-field-actions">
+            <Button variant="text" onClick={() => setEditingName((v) => !v)}>
+              {editingName ? 'Close' : 'Edit'}
+            </Button>
+          </div>
         </div>
 
-        {/* Name + email */}
-        <div className="pf-identity">
-          {isEditing ? (
-            <div className="pf-name-edit">
-              <input
-                className="form-input"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleSaveName();
-                  if (e.key === 'Escape') setIsEditing(false);
-                }}
-                autoFocus
-              />
-              <div className="pf-name-edit-actions">
-                <button className="btn btn-primary btn-sm" onClick={handleSaveName}>Save</button>
-                <button className="btn btn-ghost btn-sm" onClick={() => { setIsEditing(false); setDisplayName(currentUser?.name || ''); }}>Cancel</button>
-              </div>
-            </div>
-          ) : (
-            <div className="pf-name-row">
-              <h2 className="pf-display-name">{displayName || 'No name set'}</h2>
-              <button className="btn btn-ghost btn-sm" onClick={() => setIsEditing(true)}>Edit</button>
-            </div>
-          )}
-          <p className="pf-email">{currentUser?.email}</p>
+        {editingName && (
+          <form className="prof-inline-form" onSubmit={saveName}>
+            <input
+              className="os-input"
+              aria-label="Display name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              autoFocus
+            />
+            <Button type="submit" size="sm">Save</Button>
+            <Button variant="outline" size="sm" onClick={() => { setEditingName(false); setDisplayName(currentUser?.name || ''); }}>
+              Cancel
+            </Button>
+          </form>
+        )}
 
-          {/* Role badge */}
-          {currentUser?.user_role && (
-            <span className={`pf-role-badge pf-role-badge--${currentUser.user_role}`}>
-              <RoleIcon role={currentUser.user_role} />
-              {currentUser.user_role.charAt(0).toUpperCase() + currentUser.user_role.slice(1)}
+        <div className="prof-field-row">
+          <span className="prof-field-key">Email</span>
+          <span className="prof-field-val">{currentUser?.email || '—'}</span>
+          <div className="prof-field-actions">
+            <span className="prof-status-tag prof-status-tag--muted">
+              {currentUser?.auth_provider === 'google' ? 'Google' : 'Verified'}
             </span>
-          )}
-
-          {currentUser?.provider && (
-            <span className="gallery-provider-badge">{currentUser.provider}</span>
-          )}
-        </div>
-
-        {/* Photo button — right side */}
-        <div className="pf-photo-actions">
-          {avatarFile && (
-            <button className="btn btn-primary btn-sm" onClick={handleAvatarUpload} disabled={isUploading}>
-              {isUploading ? 'Uploading…' : 'Save photo'}
-            </button>
-          )}
-          <button className="btn btn-secondary btn-sm" onClick={() => document.getElementById('avatar-upload').click()}>
-            Change photo
-          </button>
-          <input type="file" id="avatar-upload" onChange={handleAvatarChange} hidden accept="image/*" />
-        </div>
-      </div>
-
-      {/* ── CARD 2 — Preferences ────────────────────────────────── */}
-      <div className="pf-card pf-prefs-card">
-        <div className="pf-card-header">
-          <h3 className="pf-card-title">Preferences</h3>
-        </div>
-        <div className="pf-card-body pf-prefs-grid">
-          <div className="pref-item">
-            <label className="pref-label form-label" htmlFor="pref-language">Language</label>
-            <select
-              id="pref-language"
-              className="settings-select"
-              value={language}
-              onChange={(e) => handleLanguageChange(e.target.value)}
-            >
-              <option value="en">English</option>
-              <option value="fr">Français</option>
-              <option value="de">Deutsch</option>
-              <option value="es">Español</option>
-              <option value="it">Italiano</option>
-              <option value="pt">Português</option>
-              <option value="ja">日本語</option>
-              <option value="zh">中文</option>
-            </select>
           </div>
-          <div className="pref-item">
-            <label className="pref-label form-label" htmlFor="pref-timezone">Timezone</label>
-            <select
-              id="pref-timezone"
-              className="settings-select"
-              value={timezone}
-              onChange={(e) => handleTimezoneChange(e.target.value)}
-            >
-              <option value="UTC">UTC</option>
-              <option value="America/New_York">Eastern (ET)</option>
-              <option value="America/Chicago">Central (CT)</option>
-              <option value="America/Denver">Mountain (MT)</option>
-              <option value="America/Los_Angeles">Pacific (PT)</option>
-              <option value="Europe/London">London (GMT)</option>
-              <option value="Europe/Paris">Paris (CET)</option>
-              <option value="Europe/Berlin">Berlin (CET)</option>
-              <option value="Asia/Tokyo">Tokyo (JST)</option>
-              <option value="Asia/Shanghai">Shanghai (CST)</option>
-              <option value="Australia/Sydney">Sydney (AEST)</option>
-            </select>
+        </div>
+
+        <div className="prof-field-row">
+          <span className="prof-field-key">Photo</span>
+          <div className="prof-avatar-cell">
+            <span className="prof-avatar">
+              {avatarSrc ? <img src={avatarSrc} alt="Profile avatar" /> : getInitials(currentUser?.name)}
+            </span>
+          </div>
+          <div className="prof-field-actions">
+            {avatarFile && (
+              <Button size="sm" onClick={uploadAvatar} disabled={uploading}>
+                {uploading ? 'Saving…' : 'Save photo'}
+              </Button>
+            )}
+            <Button variant="text" onClick={() => fileRef.current?.click()}>
+              Change photo
+            </Button>
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickAvatar} />
           </div>
         </div>
       </div>
 
-      {/* ── CARD 3 — Your Patterns (AI Identity) ────────────────── */}
-      {profileData && (
-        <div className="pf-card pf-patterns-card">
-          <div className="pf-card-header">
-            <h3 className="pf-card-title">Your Patterns</h3>
-            <p className="pf-card-desc">Insights derived from your collection</p>
-          </div>
-          <div className="pf-card-body">
+      <section className="prof-section" aria-labelledby="prof-persona-heading">
+        <p className="pg-kicker">Persona</p>
+        <h2 id="prof-persona-heading" className="prof-section-title">Choose the perspective that feels useful now.</h2>
+        <p className="pg-lead">
+          Changing persona adjusts prompts and language. It does not delete artwork, reflections,
+          feedback, Identity history, or learned patterns.
+        </p>
 
-            {/* Charts — constrained width, centered */}
-            {profileData.patterns && (
-              <div className="pf-charts-wrap">
-                <ProfilePieCharts patterns={profileData.patterns} />
-              </div>
-            )}
-
-            {/* ── Traits chips ── */}
-            {profileData.patterns?.traits?.length > 0 && (
-              <div className="pf-pattern-block">
-                <p className="pf-pattern-block-label">Traits</p>
-                <div className="pf-chip-group">
-                  {profileData.patterns.traits.map(([label, count], i) => (
-                    <span key={i} className="pf-chip">{label} <span className="pf-chip-count">{count}</span></span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ── Emotions chips ── */}
-            {profileData.patterns?.emotions?.length > 0 && (
-              <div className="pf-pattern-block">
-                <p className="pf-pattern-block-label">Emotions</p>
-                <div className="pf-chip-group">
-                  {profileData.patterns.emotions.map(([label, count], i) => (
-                    <span key={i} className="pf-chip">{label} <span className="pf-chip-count">{count}</span></span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ── Themes chips ── */}
-            {profileData.patterns?.themes?.length > 0 && (
-              <div className="pf-pattern-block">
-                <p className="pf-pattern-block-label">Themes</p>
-                <div className="pf-chip-group">
-                  {profileData.patterns.themes.map(([label, count], i) => (
-                    <span key={i} className="pf-chip">{label} <span className="pf-chip-count">{count}</span></span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ── Trend — only shown when there's actual data ── */}
-            {(profileData.trend?.new_traits?.length > 0 || profileData.trend?.dropped_traits?.length > 0) && (
-              <div className="pf-pattern-block">
-                <p className="pf-pattern-block-label">Trend</p>
-                <div className="pf-trend-row">
-                  {profileData.trend.new_traits?.length > 0 && (
-                    <div className="pf-trend-group">
-                      <span className="pf-trend-key pf-trend-key--emerging">Emerging</span>
-                      <div className="pf-chip-group">
-                        {profileData.trend.new_traits.map((t, i) => (
-                          <span key={i} className="pf-chip pf-chip--emerging">{t}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {profileData.trend.dropped_traits?.length > 0 && (
-                    <div className="pf-trend-group">
-                      <span className="pf-trend-key pf-trend-key--fading">Fading</span>
-                      <div className="pf-chip-group">
-                        {profileData.trend.dropped_traits.map((t, i) => (
-                          <span key={i} className="pf-chip pf-chip--fading">{t}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* ── Identity Clusters chips ── */}
-            {profileData.clusters?.length > 0 && (
-              <div className="pf-pattern-block">
-                <p className="pf-pattern-block-label">Identity Clusters</p>
-                <div className="pf-chip-group">
-                  {profileData.clusters.map((c, i) => (
-                    <span key={i} className="pf-chip pf-chip--cluster">{c}</span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ── AI Insights — styled cards ── */}
-            {profileData.insights?.length > 0 && (
-              <div className="pf-pattern-block">
-                <p className="pf-pattern-block-label">AI Insights</p>
-                <div className="pf-insights-list">
-                  {profileData.insights.map((insight, idx) => (
-                    <div key={idx} className="pf-insight-card">
-                      <span className="pf-insight-dot" aria-hidden="true" />
-                      <span className="pf-insight-text">{insight}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ── Per Artwork — one card per artwork ── */}
-            {profileData.identities?.length > 0 && (
-              <div className="pf-pattern-block">
-                <p className="pf-pattern-block-label">Per Artwork</p>
-                <div className="pf-artwork-list">
-                  {profileData.identities.map((item) => {
-                    // Extract Core Identity text trait
-                    const coreIdentity = item.traits.find(
-                      t => (t.trait_type === 'text' || t.type === 'text') && t.label === 'Core Identity'
-                    );
-                    // All other traits (non-core, non-text, or text that isn't Core Identity)
-                    const otherTraits = item.traits.filter(t => t !== coreIdentity);
-                    const CHIP_LIMIT = 5;
-                    const visibleTraits = otherTraits.slice(0, CHIP_LIMIT);
-                    const hiddenCount  = otherTraits.length - visibleTraits.length;
-
-                    return (
-                      <div key={item.id} className="pf-artwork-card">
-                        {/* Artwork title */}
-                        <p className="pf-artwork-card-title">
-                          {item.title || 'Untitled artwork'}
-                        </p>
-
-                        {/* Through-line — highlighted line (user-facing label;
-                            the underlying trait is still keyed as "Core Identity") */}
-                        {coreIdentity?.value && (
-                          <p className="pf-artwork-core">
-                            <span className="pf-artwork-core-key">Through-line</span>
-                            {coreIdentity.value}
-                          </p>
-                        )}
-
-                        {/* Trait chips — top 5 + overflow */}
-                        {visibleTraits.length > 0 && (
-                          <div className="pf-chip-group">
-                            {visibleTraits.map((t) => (
-                              <span key={t.id} className="pf-chip">
-                                {t.label}
-                                {t.value && t.value !== 'true' && t.value !== 'false'
-                                  ? <span className="pf-chip-count">{parseFloat(t.value) % 1 !== 0 ? parseFloat(t.value).toFixed(1) : t.value}</span>
-                                  : null}
-                              </span>
-                            ))}
-                            {hiddenCount > 0 && (
-                              <span className="pf-chip-overflow">+{hiddenCount} more</span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-          </div>
+        <div className="prof-persona-list" role="radiogroup" aria-label="Persona">
+          {PERSONAS.map((p) => (
+            <SelectRow
+              key={p.id}
+              title={p.title}
+              description={p.description}
+              selected={currentUser?.user_role === p.id}
+              disabled={savingRole}
+              onSelect={() => selectRole(p.id)}
+            />
+          ))}
         </div>
+
+        <div className="prof-callout">
+          <p className="pg-kicker">Current perspective · {activePersona.title}</p>
+          <p>{activePersona.perspective}</p>
+        </div>
+      </section>
+
+      {sliders.length > 0 && (
+        <section className="prof-section" aria-labelledby="prof-sliders-heading">
+          <p className="pg-kicker">Trait intensities</p>
+          <h2 id="prof-sliders-heading" className="prof-section-title">Fine-tune scored dimensions.</h2>
+          <p className="pg-lead">Adjust how strongly each dimension reflects your perspective.</p>
+
+          {identities.length > 1 && (
+            <div style={{ marginTop: 'var(--sp-4)' }}>
+              <ChipGroup
+                ariaLabel="Select artwork for trait sliders"
+                options={identities.map((i) => ({ value: i.id, label: i.title || `Identity v${i.version}` }))}
+                value={activeTemplateId}
+                onChange={setActiveTemplateId}
+              />
+            </div>
+          )}
+
+          <div className="prof-slider-grid">
+            {sliders.map((t) => (
+              <TraitSliderCard key={t.id} trait={t} onCommit={commitSlider} />
+            ))}
+          </div>
+        </section>
       )}
+    </div>
+  );
+};
 
-      {/* ── Timeline — moved here from the sidebar nav ──────────── */}
-      <div className="pf-section">
-        <p className="pattern-eyebrow pf-section-eyebrow">Timeline</p>
-        <TimelinePage />
-      </div>
+const Profile = ({
+  section = 'profile',
+  currentUser,
+  artworks = [],
+  initialArtworkId = null,
+  onUserUpdate,
+  onNavigate,
+  onLogout,
+}) => {
+  const renderSection = () => {
+    switch (section) {
+      case 'profile-account':
+        return <AccountSection currentUser={currentUser} onLogout={onLogout} />;
+      case 'profile-preferences':
+        return <PreferencesSection currentUser={currentUser} onUserUpdate={onUserUpdate} />;
+      case 'profile-privacy':
+        return (
+          <PrivacySection
+            currentUser={currentUser}
+            onUserUpdate={onUserUpdate}
+            onNavigate={onNavigate}
+            onLogout={onLogout}
+          />
+        );
+      case 'profile-ai':
+        return <AiDataSection onNavigate={onNavigate} onLogout={onLogout} />;
+      case 'profile-collections':
+        return <CollectionsSection artworks={artworks} currentUser={currentUser} onNavigate={onNavigate} />;
+      case 'profile-timeline':
+        return <TimelinePage onNavigate={onNavigate} />;
+      case 'profile-compare':
+        return <ComparisonPage onNavigate={onNavigate} />;
+      case 'profile-reflections':
+        return (
+          <Reflections
+            onNavigate={onNavigate}
+            currentUser={currentUser}
+            artworks={artworks}
+            initialArtworkId={initialArtworkId}
+          />
+        );
+      default:
+        return <ProfileDetailsSection currentUser={currentUser} onUserUpdate={onUserUpdate} />;
+    }
+  };
 
-      {/* ── Compare — moved here from the sidebar nav ───────────── */}
-      <div className="pf-section">
-        <p className="pattern-eyebrow pf-section-eyebrow">Compare</p>
-        <ComparisonPage />
-      </div>
+  return (
+    <div className="pg prof">
+      <nav className="prof-nav" aria-label="Profile and archive navigation">
+        <div className="prof-nav-group">
+          <p className="pg-kicker">Profile / account</p>
+          <div className="prof-nav-list">
+            {CORE_NAV.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`prof-nav-btn${section === item.id ? ' prof-nav-btn--active' : ''}`}
+                aria-current={section === item.id ? 'page' : undefined}
+                onClick={() => onNavigate(item.id)}
+              >
+                <span>{item.label}</span>
+                <span className="prof-nav-arrow" aria-hidden="true">→</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
+        <div className="prof-nav-group">
+          <p className="pg-kicker">Your archive</p>
+          <div className="prof-nav-list">
+            {ARCHIVE_NAV.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`prof-nav-btn${section === item.id ? ' prof-nav-btn--active' : ''}`}
+                aria-current={section === item.id ? 'page' : undefined}
+                onClick={() => onNavigate(item.id)}
+              >
+                <span>{item.label}</span>
+                <span className="prof-nav-arrow" aria-hidden="true">→</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="prof-logout-wrap">
+          <Button variant="outline" block onClick={onLogout}>Log out</Button>
+        </div>
+      </nav>
+
+      <nav className="prof-mobile-nav" aria-label="Profile and archive tabs">
+        <p className="pg-kicker">Profile / account</p>
+        <div className="prof-tabs prof-tabs--5">
+          {CORE_NAV.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`prof-tab${section === item.id ? ' prof-tab--active' : ''}`}
+              aria-current={section === item.id ? 'page' : undefined}
+              onClick={() => onNavigate(item.id)}
+            >
+              {item.short}
+            </button>
+          ))}
+        </div>
+        <div className="prof-tabs prof-tabs--4">
+          {ARCHIVE_NAV.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`prof-tab${section === item.id ? ' prof-tab--active' : ''}`}
+              aria-current={section === item.id ? 'page' : undefined}
+              onClick={() => onNavigate(item.id)}
+            >
+              {item.short}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      <section className="prof-body">{renderSection()}</section>
     </div>
   );
 };
