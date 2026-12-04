@@ -1,17 +1,9 @@
 import { useEffect, useRef } from 'react';
+import { Button } from './ui/index.js';
 
 /**
- * ConfirmModal — reusable themed confirmation dialog.
- *
- * Props:
- *   isOpen      {boolean}  — controls visibility
- *   title       {string}   — modal heading
- *   message     {string}   — body copy
- *   confirmLabel {string}  — confirm button text (default: "Confirm")
- *   cancelLabel  {string}  — cancel button text  (default: "Cancel")
- *   onConfirm   {fn}       — called when user confirms
- *   onCancel    {fn}       — called when user cancels or dismisses
- *   danger      {boolean}  — when true, confirm button uses btn-danger style
+ * ConfirmModal — OSCILL confirmation dialog (square-cornered, hairline border,
+ * white/danger primary + outline secondary buttons, ESC + focus trap).
  */
 const ConfirmModal = ({
   isOpen,
@@ -23,31 +15,31 @@ const ConfirmModal = ({
   onCancel,
   danger = true,
 }) => {
-  const cancelBtnRef  = useRef(null);
+  const cancelBtnRef = useRef(null);
   const confirmBtnRef = useRef(null);
 
-  // Focus the cancel button when the modal opens (safe default)
+  // Focus Cancel by default so destructive actions cannot be triggered accidentally.
   useEffect(() => {
     if (isOpen && cancelBtnRef.current) {
       cancelBtnRef.current.focus();
     }
   }, [isOpen]);
 
-  // ESC key closes the modal
+  // ESC closes the modal; Tab traps focus between Cancel and Confirm.
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const handleKey = (e) => {
       if (e.key === 'Escape') onCancel();
-      // Basic focus trap: Tab cycles only between the two buttons
       if (e.key === 'Tab') {
         const els = [cancelBtnRef.current, confirmBtnRef.current].filter(Boolean);
         if (!els.length) return;
         const first = els[0];
-        const last  = els[els.length - 1];
+        const last = els[els.length - 1];
         if (e.shiftKey) {
           if (document.activeElement === first) { e.preventDefault(); last.focus(); }
-        } else {
-          if (document.activeElement === last)  { e.preventDefault(); first.focus(); }
+        } else if (document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
         }
       }
     };
@@ -59,42 +51,34 @@ const ConfirmModal = ({
 
   return (
     <div
-      className="modal-backdrop"
+      className="os-modal-backdrop"
       onClick={onCancel}
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
       aria-describedby="confirm-modal-message"
-      style={{ zIndex: 600 }}
     >
-      {/* Stop clicks inside the modal from bubbling to the backdrop */}
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-
-        <div className="modal-header">
-          <h3 className="modal-title" id="confirm-modal-title">{title}</h3>
+      <div
+        className={`os-modal${danger ? ' os-modal--danger' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="os-modal-head">
+          <p className="os-modal-kicker">{danger ? 'Permanent action' : 'Confirmation'}</p>
+          <h3 className="os-modal-title" id="confirm-modal-title">{title}</h3>
         </div>
 
-        <div className="modal-body">
-          <p className="modal-message" id="confirm-modal-message">{message}</p>
+        <div className="os-modal-body">
+          <p className="os-modal-message" id="confirm-modal-message">{message}</p>
         </div>
 
-        <div className="modal-footer">
-          <button
-            ref={cancelBtnRef}
-            className="btn btn-secondary"
-            onClick={onCancel}
-          >
+        <div className="os-modal-foot">
+          <Button ref={cancelBtnRef} variant="outline" size="sm" onClick={onCancel}>
             {cancelLabel}
-          </button>
-          <button
-            ref={confirmBtnRef}
-            className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}
-            onClick={onConfirm}
-          >
+          </Button>
+          <Button ref={confirmBtnRef} variant={danger ? 'danger' : 'primary'} size="sm" onClick={onConfirm}>
             {confirmLabel}
-          </button>
+          </Button>
         </div>
-
       </div>
     </div>
   );

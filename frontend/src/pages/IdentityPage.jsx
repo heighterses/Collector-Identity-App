@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { artwork as artworkApi, identity as identityApi, timeline as timelineApi } from '../api.js';
+import Snackbar from '../components/identity/Snackbar.jsx';
 import { ArtworkImage, Button } from '../components/ui/index.js';
 import { chipTraits, includedLabels, isIncluded, throughLine } from '../utils/archive.js';
 import { formatDate } from '../utils/dateUtils.js';
@@ -117,6 +118,7 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
+  const [savedAt, setSavedAt] = useState(null);
   const [exporting, setExporting] = useState(false);
 
   const tz = currentUser?.timezone || 'UTC';
@@ -226,8 +228,9 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
     setSaving(true);
     setSavedMsg('');
     try {
-      await identityApi.saveVersion(template.template_id);
+      const res = await identityApi.saveVersion(template.template_id);
       setSavedMsg('Snapshot saved to Timeline.');
+      setSavedAt(res?.version?.created_at || new Date().toISOString());
       setTimeout(() => setSavedMsg(''), 4000);
     } catch {
       setSavedMsg('Could not save snapshot.');
@@ -717,6 +720,16 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
           </Button>
         </div>
       </section>
+
+      {savedAt && (
+        <Snackbar
+          message="Snapshot saved to Timeline"
+          timestamp={savedAt}
+          actionLabel="View"
+          onAction={() => onNavigate('profile-timeline')}
+          onClose={() => setSavedAt(null)}
+        />
+      )}
     </div>
   );
 };

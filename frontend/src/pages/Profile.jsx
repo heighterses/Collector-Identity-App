@@ -81,7 +81,7 @@ const TraitSliderCard = ({ trait, onCommit }) => {
   );
 };
 
-const ProfileDetailsSection = ({ currentUser, onUserUpdate }) => {
+const ProfileDetailsSection = ({ currentUser, artworks = [], onUserUpdate }) => {
   const [editingName, setEditingName] = useState(false);
   const [displayName, setDisplayName] = useState(currentUser?.name || '');
   const [avatarFile, setAvatarFile] = useState(null);
@@ -306,7 +306,11 @@ const ProfileDetailsSection = ({ currentUser, onUserUpdate }) => {
             <div style={{ marginTop: 'var(--sp-4)' }}>
               <ChipGroup
                 ariaLabel="Select artwork for trait sliders"
-                options={identities.map((i) => ({ value: i.id, label: i.title || `Identity v${i.version}` }))}
+                options={identities.map((i, idx) => {
+                  const artTitle = artworks.find((a) => a.id === i.artwork_id)?.title || i.title;
+                  const ver = i.version != null ? `v${i.version}` : `#${idx + 1}`;
+                  return { value: i.id, label: artTitle || `Identity ${ver}` };
+                })}
                 value={activeTemplateId}
                 onChange={setActiveTemplateId}
               />
@@ -353,9 +357,9 @@ const Profile = ({
       case 'profile-collections':
         return <CollectionsSection artworks={artworks} currentUser={currentUser} onNavigate={onNavigate} />;
       case 'profile-timeline':
-        return <TimelinePage onNavigate={onNavigate} />;
+        return <TimelinePage artworks={artworks} onNavigate={onNavigate} />;
       case 'profile-compare':
-        return <ComparisonPage onNavigate={onNavigate} />;
+        return <ComparisonPage artworks={artworks} onNavigate={onNavigate} />;
       case 'profile-reflections':
         return (
           <Reflections
@@ -366,7 +370,7 @@ const Profile = ({
           />
         );
       default:
-        return <ProfileDetailsSection currentUser={currentUser} onUserUpdate={onUserUpdate} />;
+        return <ProfileDetailsSection currentUser={currentUser} artworks={artworks} onUserUpdate={onUserUpdate} />;
     }
   };
 

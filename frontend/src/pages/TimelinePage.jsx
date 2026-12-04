@@ -10,8 +10,9 @@ import {
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 import { identity, timeline, identityNotes } from '../api.js';
+import Snackbar from '../components/identity/Snackbar.jsx';
 import { Button, ChipGroup } from '../components/ui/index.js';
-import { useThemeMode, readSegmentPalette } from '../utils/useThemeMode.js';
+import { useThemeMode, readSegmentPalette, readToken } from '../utils/useThemeMode.js';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
 
@@ -33,6 +34,8 @@ const IntensityChart = ({ intensitySeries, analysisEvents }) => {
   const [selectedIndex, setSelectedIndex] = useState(null);
   const mode = useThemeMode();
   const palette = readSegmentPalette();
+  const textMuted = readToken('--text-muted');
+  const gridColor = readToken('--border-subtle');
   const { versions = [], series = [] } = intensitySeries || {};
 
   if (!series.length) {
@@ -76,8 +79,18 @@ const IntensityChart = ({ intensitySeries, analysisEvents }) => {
       },
     },
     scales: {
-      y: { title: { display: true, text: 'Intensity (0–10)' }, min: 0, suggestedMax: 10 },
-      x: { title: { display: true, text: 'Identity version' } },
+      y: {
+        title: { display: true, text: 'Intensity (0–10)', color: textMuted },
+        ticks: { color: textMuted },
+        grid: { color: gridColor },
+        min: 0,
+        suggestedMax: 10,
+      },
+      x: {
+        title: { display: true, text: 'Identity version', color: textMuted },
+        ticks: { color: textMuted },
+        grid: { color: gridColor },
+      },
     },
   };
 
@@ -225,7 +238,13 @@ const EventCard = ({ event }) => {
   );
 };
 
-export default function TimelinePage({ onNavigate }) {
+const formatTemplateLabel = (t, idx, artworks = []) => {
+  const artTitle = artworks.find((a) => a.id === t.artwork_id)?.title || t.title;
+  const ver = t.version != null ? `v${t.version}` : `#${idx + 1}`;
+  return artTitle ? `${artTitle} · ${ver}` : `Identity ${ver}`;
+};
+
+export default function TimelinePage({ artworks = [], onNavigate }) {
   const [events, setEvents] = useState([]);
   const [summary, setSummary] = useState(null);
   const [changes, setChanges] = useState(null);
@@ -236,6 +255,7 @@ export default function TimelinePage({ onNavigate }) {
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState('');
+  const [savedAt, setSavedAt] = useState(null);
   const [error, setError] = useState('');
 
   const loadAll = async () => {
@@ -267,8 +287,9 @@ export default function TimelinePage({ onNavigate }) {
     setError('');
     setNotice('');
     try {
-      await identity.saveVersion(tid);
+      const res = await identity.saveVersion(tid);
       setNotice('Identity version saved.');
+      setSavedAt(res?.version?.created_at || new Date().toISOString());
       await loadAll();
     } catch (err) {
       setError(err.message || 'Could not save version.');
@@ -313,9 +334,9 @@ export default function TimelinePage({ onNavigate }) {
               value={selectedTemplateId}
               onChange={(e) => setSelectedTemplateId(e.target.value)}
             >
-              {templates.map((t) => (
+              {templates.map((t, idx) => (
                 <option key={t.id} value={t.id}>
-                  {t.title || `Identity v${t.version}`}
+                  {formatTemplateLabel(t, idx, artworks)}
                 </option>
               ))}
             </select>
@@ -435,6 +456,14 @@ export default function TimelinePage({ onNavigate }) {
         <div className="prof-empty">
           <p>Upload more artworks to see trait changes over time.</p>
         </div>
+      )}
+
+      {savedAt && (
+        <Snackbar
+          message="Identity version saved"
+          timestamp={savedAt}
+          onClose={() => setSavedAt(null)}
+        />
       )}
     </div>
   );

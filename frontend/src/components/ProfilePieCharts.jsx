@@ -3,73 +3,82 @@ import {
   Chart as ChartJS,
   ArcElement,
   Tooltip,
-  Legend
+  Legend,
 } from 'chart.js';
-
 import { Doughnut } from 'react-chartjs-2';
 import { useThemeMode, readSegmentPalette, readToken } from '../utils/useThemeMode.js';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
-const buildDonutData = (items, label, palette) => {
+const buildDonutData = (items, label, palette, borderColor) => {
   if (!items || items.length === 0) return null;
   return {
     labels: items.map(([name]) => name),
     datasets: [{
       label,
-      data: items.map(([_, count]) => count),
+      data: items.map(([, count]) => count),
       backgroundColor: items.map((_, i) => palette[i % palette.length]),
-      borderColor: readToken('--card-bg'),
+      borderColor,
       borderWidth: 2,
-    }]
+    }],
   };
 };
 
 const ProfilePieCharts = ({ patterns }) => {
-  // Chart.js snapshots colors at render time — mode acts as a re-render
-  // trigger so the palette stays in sync with light/dark (see
-  // useThemeMode.js / DESIGN-PATTERNS.md "Chart mode-sync").
   const mode = useThemeMode();
 
-  const { palette, textSecondary } = useMemo(() => ({
+  const { palette, textSecondary, surface, fontBody } = useMemo(() => ({
     palette: readSegmentPalette(),
     textSecondary: readToken('--text-secondary'),
+    surface: readToken('--surface'),
+    fontBody: readToken('--font-body') || 'Inter, sans-serif',
   }), [mode]);
 
   const donutOptions = useMemo(() => ({
     responsive: true,
     maintainAspectRatio: true,
-    cutout: '72%',
+    cutout: '74%',
     plugins: {
       legend: {
         position: 'bottom',
         labels: {
-          font: { size: 11, family: 'Arial, Helvetica, sans-serif' },
+          font: { size: 11, family: fontBody },
           color: textSecondary,
-          padding: 12,
+          padding: 14,
           boxWidth: 10,
-        }
-      }
-    }
-  }), [textSecondary]);
+          boxHeight: 10,
+        },
+      },
+    },
+  }), [textSecondary, fontBody]);
 
-  const traitsData   = useMemo(() => buildDonutData(patterns?.traits,   'Traits',   palette), [patterns, palette]);
-  const emotionsData = useMemo(() => buildDonutData(patterns?.emotions, 'Emotions', palette), [patterns, palette]);
+  const traitsData = useMemo(
+    () => buildDonutData(patterns?.traits, 'Traits', palette, surface),
+    [patterns, palette, surface],
+  );
+  const emotionsData = useMemo(
+    () => buildDonutData(patterns?.emotions, 'Emotions', palette, surface),
+    [patterns, palette, surface],
+  );
 
   if (!traitsData && !emotionsData) return null;
 
   return (
-    <div className="pf-pie-charts">
+    <div className="os-pies">
       {traitsData && (
-        <div className="pf-pie-item">
-          <p className="pattern-eyebrow">Traits distribution</p>
-          <Doughnut key={`traits-${mode}`} data={traitsData} options={donutOptions} />
+        <div className="os-pie-card">
+          <p className="pg-kicker">Traits distribution</p>
+          <div className="os-pie-canvas">
+            <Doughnut key={`traits-${mode}`} data={traitsData} options={donutOptions} />
+          </div>
         </div>
       )}
       {emotionsData && (
-        <div className="pf-pie-item">
-          <p className="pattern-eyebrow">Emotions distribution</p>
-          <Doughnut key={`emotions-${mode}`} data={emotionsData} options={donutOptions} />
+        <div className="os-pie-card">
+          <p className="pg-kicker">Emotions distribution</p>
+          <div className="os-pie-canvas">
+            <Doughnut key={`emotions-${mode}`} data={emotionsData} options={donutOptions} />
+          </div>
         </div>
       )}
     </div>

@@ -117,10 +117,10 @@
 .prof-notice {
   margin-top: var(--sp-4);
   padding: var(--sp-3) var(--sp-4);
-  border: var(--border-width) solid var(--success);
-  background: var(--success-bg);
+  border: var(--border-width) solid var(--accent);
+  background: var(--accent-subtle);
   font-size: var(--fs-small);
-  color: var(--success);
+  color: var(--accent);
 }
 
 /* ── Profile field table (Name / Email / Photo) ────────────── */

@@ -20,7 +20,7 @@
 .auth p.auth-kicker { display: none; font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--accent); }
 .auth .auth-title { font-size: clamp(2.25rem, min(6.7vw, 9svh), 6rem); line-height: 0.92; color: var(--text-primary); }
 .auth p.auth-lead { max-width: 540px; margin-top: clamp(0.5rem, 1.8svh, 1.25rem); font-size: clamp(0.8125rem, 2.2svh, 1.0625rem); line-height: var(--leading-copy); color: var(--text-primary); }
-.auth p.auth-notice { margin-top: clamp(0.5rem, 1.8svh, 1.25rem); padding: clamp(0.375rem, 1.2svh, 0.75rem) var(--sp-4); border: var(--border-width) solid var(--success); background: var(--success-bg); font-size: var(--fs-small); color: var(--success); }
+.auth p.auth-notice { margin-top: clamp(0.5rem, 1.8svh, 1.25rem); padding: clamp(0.375rem, 1.2svh, 0.75rem) var(--sp-4); border: var(--border-width) solid var(--accent); background: var(--accent-subtle); font-size: var(--fs-small); color: var(--accent); }
 .auth p.auth-error { font-size: var(--fs-small); line-height: 1.35; color: var(--danger); }
 
 .auth-form { display: flex; flex-direction: column; gap: clamp(0.375rem, 1.3svh, 0.75rem); margin-top: clamp(0.5rem, 2.2svh, 1.25rem); }

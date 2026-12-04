@@ -31,10 +31,11 @@ const PAGE_META = {
   'profile-timeline':    { kicker: 'Archive',        title: 'Timeline',          section: 'Profile' },
   'profile-compare':     { kicker: 'Archive',        title: 'Compare',           section: 'Profile' },
   'profile-reflections': { kicker: 'Archive',        title: 'Reflections',       section: 'Profile' },
+  'not-found':           { kicker: '404',            title: 'Not Found',         section: 'Home' },
 };
 
 // Rebuilt pages draw their own headings and end with the footer.
-const REBUILT_PAGES = new Set(['dashboard', 'my-artwork', 'artwork', 'artwork-reflection', 'identity', 'identity-history', ...PROFILE_PAGES]);
+const REBUILT_PAGES = new Set(['dashboard', 'my-artwork', 'artwork', 'artwork-reflection', 'identity', 'identity-history', 'not-found', ...PROFILE_PAGES]);
 // Pages styled with the OSCILL shell (Chat has no footer).
 const OS_PAGES = new Set(['chat', ...REBUILT_PAGES]);
 // Pages that fill the whole area under the header.

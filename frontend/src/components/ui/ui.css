@@ -289,6 +289,80 @@ button.os-card-media { cursor: pointer; }
 .os-page-title { font-size: var(--fs-display-lg); color: var(--text-primary); }
 .app-content--full .content-wrapper { max-width: none; padding: 0; }
 
+/* ── Splash / initial loader ────────────────────────────────── */
+.os-splash {
+  min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-6);
+  background: var(--bg-main);
+}
+.os-splash-line {
+  width: 6rem; height: 1px; background: var(--accent);
+  animation: os-pulse 1.4s var(--ease) infinite;
+}
+@keyframes os-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+/* ── Confirmation modal ─────────────────────────────────────── */
+.os-modal-backdrop {
+  position: fixed; inset: 0; z-index: 600;
+  display: flex; align-items: center; justify-content: center; padding: var(--sp-6);
+  background: var(--overlay); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.os-modal {
+  width: 100%; max-width: 28rem;
+  background: var(--surface); border: var(--border-outline);
+  border-top: 2px solid var(--accent); box-shadow: var(--shadow-xl);
+}
+.os-modal--danger { border-top-color: var(--danger); }
+.os-modal-head { padding: var(--sp-6) var(--sp-6) var(--sp-4); border-bottom: var(--border-hairline); }
+.os-modal-kicker {
+  font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase; color: var(--accent);
+}
+.os-modal--danger .os-modal-kicker { color: var(--danger); }
+.os-modal-title {
+  margin-top: var(--sp-2);
+  font-family: var(--font-display); font-weight: var(--heading-weight); font-size: var(--fs-display-sm);
+  line-height: var(--heading-leading); letter-spacing: var(--heading-tracking); color: var(--text-primary);
+}
+.os-modal-body { padding: var(--sp-5) var(--sp-6); }
+.os-modal-message { font-size: var(--fs-body); line-height: var(--leading-copy); color: var(--text-secondary); }
+.os-modal-foot {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-6) var(--sp-6);
+}
+
+/* ── Snackbar / toast ───────────────────────────────────────── */
+.os-snackbar {
+  position: fixed; top: calc(var(--header-h) + var(--sp-4)); right: var(--sp-6); z-index: 900;
+  display: flex; align-items: center; gap: var(--sp-3);
+  min-width: 17rem; max-width: min(25rem, calc(100vw - 2 * var(--sp-4)));
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface); border: var(--border-outline); border-left: 2px solid var(--accent);
+  color: var(--text-primary); box-shadow: var(--shadow-lg);
+  opacity: 0; transform: translateY(-8px);
+  transition: opacity var(--t-normal) var(--ease), transform var(--t-normal) var(--ease);
+}
+.os-snackbar--visible { opacity: 1; transform: translateY(0); }
+.os-snackbar-dot { width: 6px; height: 6px; background: var(--accent); flex-shrink: 0; }
+.os-snackbar-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.os-snackbar-msg { font-size: var(--fs-small); color: var(--text-primary); }
+.os-snackbar-time { font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-muted); }
+.os-snackbar-close {
+  padding: 0 var(--sp-1); background: none; border: 0;
+  color: var(--text-muted); font-size: var(--fs-lead); line-height: 1; cursor: pointer; flex-shrink: 0;
+}
+.os-snackbar-close:hover, .os-snackbar-close:focus-visible { color: var(--text-primary); outline: 0; }
+
+/* ── Proportion donut charts (ProfilePieCharts) ─────────────── */
+.os-pies {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--sp-5);
+}
+.os-pie-card {
+  padding: var(--sp-5); background: var(--surface); border: var(--border-hairline);
+  display: flex; flex-direction: column; gap: var(--sp-4);
+}
+.os-pie-canvas { max-width: 15rem; width: 100%; margin: 0 auto; }
+
 /* ── Responsive ─────────────────────────────────────────────── */
 .os-mobile { display: none; }
 /* Copy that differs between the desktop and phone frames. */

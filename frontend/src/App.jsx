@@ -7,6 +7,7 @@ import AddArtworkFlow from './components/onboarding/AddArtworkFlow.jsx';
 import OnboardingFlow from './components/onboarding/OnboardingFlow.jsx';
 import { clearProgress, needsOnboarding } from './components/onboarding/progress.js';
 import Layout from './components/Layout.jsx';
+import { Button, Logo } from './components/ui/index.js';
 import HomePage from './pages/HomePage.jsx';
 import LibraryPage from './pages/LibraryPage.jsx';
 import ArtworkDetailPage from './pages/ArtworkDetailPage.jsx';
@@ -91,7 +92,8 @@ const pageFromPath = (pathname) => {
   if (first === 'settings') return { page: 'profile-account', artworkId: null };
   if (first === 'reflections') return { page: 'profile-reflections', artworkId: second || null };
   const knownPages = new Set(Object.keys(PAGE_PATHS));
-  if (!first || !knownPages.has(first)) return { page: 'dashboard', artworkId: null };
+  if (!first) return { page: 'dashboard', artworkId: null };
+  if (!knownPages.has(first)) return { page: 'not-found', artworkId: null };
   return { page: first, artworkId: second || null };
 };
 
@@ -364,6 +366,16 @@ const App = () => {
           />
         );
 
+      case 'not-found':
+        return (
+          <section className="pg art-missing">
+            <p className="pg-kicker">404 · Not found</p>
+            <h1 className="pg-title">This page is not in OSCILL.</h1>
+            <p className="pg-lead">The link may be out of date, or the page may have moved.</p>
+            <Button arrow onClick={() => handleNavigation('dashboard')}>Return home</Button>
+          </section>
+        );
+
       default:
         return (
           <HomePage
@@ -377,11 +389,9 @@ const App = () => {
 
   if (loading) {
     return (
-      <div style={{
-        minHeight: '100vh', display: 'flex', alignItems: 'center',
-        justifyContent: 'center', background: 'var(--paper)',
-      }}>
-        <div className="spinner spinner--lg" />
+      <div className="os-splash" role="status" aria-label="Loading OSCILL">
+        <Logo />
+        <span className="os-splash-line" aria-hidden="true" />
       </div>
     );
   }

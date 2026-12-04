@@ -54,7 +54,7 @@ const TraitColumn = ({ title, traits, prefix = '', accent = false }) => (
   </div>
 );
 
-export default function ComparisonPage({ onNavigate }) {
+export default function ComparisonPage({ artworks = [], onNavigate }) {
   const [templates, setTemplates] = useState([]);
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [versions, setVersions] = useState([]);
@@ -122,11 +122,16 @@ export default function ComparisonPage({ onNavigate }) {
                 onChange={(e) => setSelectedTemplate(e.target.value)}
               >
                 <option value="">— Choose an artwork —</option>
-                {templates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title ? `${t.title} · ` : ''}Identity v{t.version} — {new Date(t.created_at).toLocaleDateString()}
-                  </option>
-                ))}
+                {templates.map((t, idx) => {
+                  const artTitle = artworks.find((a) => a.id === t.artwork_id)?.title || t.title;
+                  const ver = t.version != null ? `v${t.version}` : `#${idx + 1}`;
+                  const datePart = t.created_at ? ` — ${new Date(t.created_at).toLocaleDateString()}` : '';
+                  return (
+                    <option key={t.id} value={t.id}>
+                      {artTitle ? `${artTitle} · ` : ''}Identity {ver}{datePart}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 

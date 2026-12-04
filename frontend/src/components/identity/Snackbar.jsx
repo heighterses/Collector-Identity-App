@@ -1,18 +1,17 @@
-import { useEffect, useState } from "react";
-import { useTimeAgo } from "../../utils/time";
+import { useEffect, useState } from 'react';
+import { useTimeAgo } from '../../utils/time.js';
+import { Button } from '../ui/index.js';
 
 function Snackbar({ message, timestamp, onClose, onAction, actionLabel }) {
   const [visible, setVisible] = useState(false);
   const timeAgo = useTimeAgo(timestamp);
 
   useEffect(() => {
-    // Trigger slide-in
     const showTimer = setTimeout(() => setVisible(true), 10);
-    // Auto dismiss after 3s
     const hideTimer = setTimeout(() => {
       setVisible(false);
-      setTimeout(onClose, 300); // wait for fade out
-    }, 3000);
+      setTimeout(onClose, 260);
+    }, 3200);
 
     return () => {
       clearTimeout(showTimer);
@@ -22,79 +21,30 @@ function Snackbar({ message, timestamp, onClose, onAction, actionLabel }) {
 
   const handleClose = () => {
     setVisible(false);
-    setTimeout(onClose, 300);
+    setTimeout(onClose, 260);
   };
 
   return (
     <div
-      style={{
-        position: "fixed",
-        top: 24,
-        right: 24,
-        left: "auto",
-        transform: `translateY(${visible ? "0" : "-12px"})`,
-        opacity: visible ? 1 : 0,
-        transition: "opacity 0.3s ease, transform 0.3s ease",
-        backgroundColor: "#1c1917",
-        color: "#fff",
-        borderRadius: 12,
-        padding: "12px 16px",
-        display: "flex",
-        alignItems: "center",
-        gap: 12,
-        boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
-        zIndex: 9999,
-        minWidth: 280,
-        maxWidth: 400,
-      }}
+      className={`os-snackbar${visible ? ' os-snackbar--visible' : ''}`}
+      role="status"
+      aria-live="polite"
     >
-      {/* Check icon */}
-      <span style={{ color: "#22c55e", fontSize: 16, flexShrink: 0 }}>✔</span>
-
-      {/* Message */}
-      <span style={{ flex: 1, fontSize: 14, fontWeight: 500 }}>
-        {message}
-        {timestamp && (
-          <span style={{ display: "block", fontSize: 11, color: "#9ca3af", marginTop: 2 }}>
-            {timeAgo}
-          </span>
-        )}
-      </span>
-
-      {/* Optional action */}
+      <span className="os-snackbar-dot" aria-hidden="true" />
+      <div className="os-snackbar-body">
+        <span className="os-snackbar-msg">{message}</span>
+        {timestamp && <span className="os-snackbar-time">{timeAgo}</span>}
+      </div>
       {onAction && actionLabel && (
-        <button
-          onClick={onAction}
-          style={{
-            background: "none",
-            border: "none",
-            color: "#86efac",
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: "pointer",
-            padding: "0 4px",
-            flexShrink: 0,
-          }}
-        >
-          {actionLabel}
-        </button>
+        <Button variant="text" size="sm" onClick={onAction}>{actionLabel}</Button>
       )}
-
-      {/* Close button */}
       <button
+        type="button"
+        className="os-snackbar-close"
         onClick={handleClose}
-        style={{
-          background: "none",
-          border: "none",
-          color: "#9ca3af",
-          fontSize: 16,
-          cursor: "pointer",
-          padding: 0,
-          lineHeight: 1,
-          flexShrink: 0,
-        }}
+        aria-label="Dismiss notification"
       >
-        ✕
+        ×
       </button>
     </div>
   );

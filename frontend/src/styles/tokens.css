@@ -48,8 +48,8 @@
   --success:         #7FB894;                 /* estimated: not in design */
   --success-bg:      rgba(127, 184, 148, 0.12); /* estimated */
 
-  /* Chart segments (charts are not in the design) */
-  --seg-1: #C9B46D; --seg-2: #D97B54; --seg-3: #E8DCC3; --seg-4: #8A7358; --seg-5: #6B4F3A; /* estimated */
+  /* Chart segments — OSCILL dark/gold/ivory/stone/neutral palette */
+  --seg-1: #C9B46D; --seg-2: #E2DAC2; --seg-3: #8F8779; --seg-4: #9E8C52; --seg-5: #45423C;
 
   --shimmer: rgba(255, 255, 255, 0.06);       /* estimated */
 
