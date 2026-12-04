@@ -110,6 +110,8 @@
 
 /* ── Processing ─────────────────────────────────────────────── */
 .ob-processing { padding: clamp(0rem, 3svh, 2.5rem) 0 0 var(--sp-5); }
+.ob-processing-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+.ob-loader { width: clamp(2.75rem, 6.4svh, 3.75rem); }
 .ob .ob-processing .ob-form-title { margin-top: clamp(0.25rem, 1.6svh, 1rem); font-size: clamp(1.5rem, 4.4svh, 1.875rem); }
 .ob-stages { margin-top: clamp(0.5rem, 4.4svh, 2.5rem); list-style: none; }
 .ob-stage { display: flex; align-items: center; gap: var(--sp-4); min-height: clamp(2.5rem, 7svh, 3.9rem); padding: 0 var(--sp-6); }
@@ -183,6 +185,7 @@
   .ob .ob-replace { padding: 0 var(--sp-6); border-color: var(--border-strong); text-transform: uppercase; letter-spacing: var(--tracking-button); }
 
   .ob .ob-processing .ob-form-title { margin-top: clamp(0.25rem, 1svh, 0.5rem); font-size: clamp(1.625rem, 4.6svh, 2.5rem); }
+  .ob-loader { width: clamp(2.25rem, 5.2svh, 3rem); }
   .ob-stages { margin-top: clamp(0.5rem, 2.4svh, 1.25rem); }
   .ob-stage { padding: 0 var(--sp-3); min-height: clamp(2.25rem, 7svh, 3.75rem); }
   .ob-stage--current { min-height: clamp(2.875rem, 8.6svh, 4.5rem); }

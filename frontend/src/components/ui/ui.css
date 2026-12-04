@@ -289,17 +289,29 @@ button.os-card-media { cursor: pointer; }
 .os-page-title { font-size: var(--fs-display-lg); color: var(--text-primary); }
 .app-content--full .content-wrapper { max-width: none; padding: 0; }
 
-/* ── Splash / initial loader ────────────────────────────────── */
+/* ── Splash / handwritten SVG loader ────────────────────────── */
 .os-splash {
   min-height: 100vh; min-height: 100svh;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-6);
   background: var(--bg-main);
 }
-.os-splash-line {
-  width: 6rem; height: 1px; background: var(--accent);
-  animation: os-pulse 1.4s var(--ease) infinite;
+.os-loader {
+  display: grid; align-items: center; justify-items: center;
+  aspect-ratio: 168 / 148; flex-shrink: 0;
+  user-select: none; -webkit-tap-highlight-color: transparent;
 }
-@keyframes os-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.os-loader--sm { width: 3.5rem; }
+.os-loader--md { width: 5.25rem; }
+.os-loader--lg { width: 7.5rem; }
+.os-loader-frame {
+  grid-area: 1 / 1; width: 100%; height: 100%; display: block;
+  opacity: 0; pointer-events: none; -webkit-user-drag: none;
+}
+.os-loader-frame--active { opacity: 1; }
+.os-page-loader {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-4);
+  padding: var(--sp-4) 0;
+}
 
 /* ── Confirmation modal ─────────────────────────────────────── */
 .os-modal-backdrop {

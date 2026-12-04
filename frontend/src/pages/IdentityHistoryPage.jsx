@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { identity as identityApi, timeline as timelineApi } from '../api.js';
-import { ArtworkImage, Button } from '../components/ui/index.js';
+import { ArtworkImage, Button, OscillLoader } from '../components/ui/index.js';
 import { formatDate } from '../utils/dateUtils.js';
 
 function eventYear(iso) {
@@ -223,7 +223,10 @@ const IdentityHistoryPage = ({ artworks = [], currentUser, onNavigate }) => {
           )}
 
           {loading ? (
-            <p className="id-quiet">Loading your identity history…</p>
+            <div className="os-page-loader">
+              <OscillLoader size="sm" label="Loading your identity history" />
+              <p className="id-quiet">Loading your identity history…</p>
+            </div>
           ) : filteredEvents.length === 0 ? (
             <div className="idh-empty">
               <h3>No history recorded yet.</h3>

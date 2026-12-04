@@ -7,7 +7,7 @@ import AddArtworkFlow from './components/onboarding/AddArtworkFlow.jsx';
 import OnboardingFlow from './components/onboarding/OnboardingFlow.jsx';
 import { clearProgress, needsOnboarding } from './components/onboarding/progress.js';
 import Layout from './components/Layout.jsx';
-import { Button, Logo } from './components/ui/index.js';
+import { Button, OscillLoader } from './components/ui/index.js';
 import HomePage from './pages/HomePage.jsx';
 import LibraryPage from './pages/LibraryPage.jsx';
 import ArtworkDetailPage from './pages/ArtworkDetailPage.jsx';
@@ -389,9 +389,8 @@ const App = () => {
 
   if (loading) {
     return (
-      <div className="os-splash" role="status" aria-label="Loading OSCILL">
-        <Logo />
-        <span className="os-splash-line" aria-hidden="true" />
+      <div className="os-splash">
+        <OscillLoader size="lg" label="Loading OSCILL" />
       </div>
     );
   }

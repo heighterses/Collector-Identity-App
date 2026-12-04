@@ -1,6 +1,4 @@
-// TODO: temporary raster cut from a design export (design/crop_assets.py).
-// Replace with the designer's SVG.
-import wordmark from '../../assets/oscill-wordmark.png';
+import wordmark from '../../assets/oscill-wordmark.svg';
 
 const Logo = ({ onClick, className = '' }) => {
   const image = <img className="os-logo-img" src={wordmark} alt="OSCILL" width="87" height="26" />;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { artwork as artworkApi, identity as identityApi, timeline as timelineApi } from '../api.js';
 import Snackbar from '../components/identity/Snackbar.jsx';
-import { ArtworkImage, Button } from '../components/ui/index.js';
+import { ArtworkImage, Button, OscillLoader } from '../components/ui/index.js';
 import { chipTraits, includedLabels, isIncluded, throughLine } from '../utils/archive.js';
 import { formatDate } from '../utils/dateUtils.js';
 
@@ -380,7 +380,10 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
       <div className="id-page">
         <section className="pg id-section">
           <p className="pg-kicker">Current identity overview</p>
-          <p className="id-quiet">Reading your archive…</p>
+          <div className="os-page-loader">
+            <OscillLoader size="md" label="Reading your archive" />
+            <p className="id-quiet">Reading your archive…</p>
+          </div>
         </section>
       </div>
     );

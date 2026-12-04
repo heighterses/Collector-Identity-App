@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { auth } from '../api.js';
 import AuthLayout from '../components/public/AuthLayout.jsx';
-import { Button, Field, PublicHeader } from '../components/ui/index.js';
+import { Button, Field, OscillLoader, PublicHeader } from '../components/ui/index.js';
 
 // Leaves the reset link and opens the signed-out area on the given screen.
 const leaveTo = (publicView) => {
@@ -61,6 +61,11 @@ const ResetPasswordPage = ({ onNavigateToLogin }) => {
     checking: {
       title: 'One Moment.',
       lead: 'Validating reset link…',
+      body: (
+        <div className="os-page-loader">
+          <OscillLoader size="md" label="Validating reset link" />
+        </div>
+      ),
     },
     invalid: {
       title: <>Link <br />Expired.</>,

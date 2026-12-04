@@ -8,6 +8,7 @@ export { Field, TextareaField, SelectField } from './Field.jsx';
 export { default as Footer } from './Footer.jsx';
 export { default as Logo } from './Logo.jsx';
 export { default as MobileMenu } from './MobileMenu.jsx';
+export { default as OscillLoader } from './OscillLoader.jsx';
 export { default as PublicHeader } from './PublicHeader.jsx';
 export { default as SelectRow } from './SelectRow.jsx';
 export { default as SettingsRow } from './SettingsRow.jsx';

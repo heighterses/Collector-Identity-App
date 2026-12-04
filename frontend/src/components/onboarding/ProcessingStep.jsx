@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { reflection } from '../../api.js';
 import { normaliseImageUrl } from '../../utils/imageUrl.js';
 import OnboardingShell from './OnboardingShell.jsx';
-import { Button } from '../ui/index.js';
+import { Button, OscillLoader } from '../ui/index.js';
 
 // The API reports only "processing" or "completed", so the stages are timed.
 const STAGES = ['Looking closer…', 'Noticing patterns…', 'Preparing your reflection…'];
@@ -55,8 +55,13 @@ const ProcessingStep = ({ artwork, artworkId, localImage, menuItems, onRefresh, 
           : <span className="ob-frame-empty">{artwork?.artwork_type === 'text' ? 'Text artwork' : artwork?.title || 'Your artwork'}</span>}
       </div>
       <div className="ob-processing">
-        <p className="ob-kicker">A moment of attention</p>
-        <h1 className="ob-form-title">{failed ? 'The reflection did not arrive.' : 'OSCILL is looking with you.'}</h1>
+        <div className="ob-processing-head">
+          <div>
+            <p className="ob-kicker">A moment of attention</p>
+            <h1 className="ob-form-title">{failed ? 'The reflection did not arrive.' : 'OSCILL is looking with you.'}</h1>
+          </div>
+          {!failed && <OscillLoader size="sm" className="ob-loader" label={null} />}
+        </div>
 
         {failed ? (
           <>
