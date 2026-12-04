@@ -13,8 +13,9 @@
 }
 .auth-panel { display: flex; align-items: center; padding: clamp(0.5rem, 2.2svh, 3rem) var(--sp-16); }
 .auth-content { display: flex; flex-direction: column; width: 100%; max-width: 564px; margin: 0 auto; }
-/* Stands in for the poster photograph. Black under the header, so nothing glows behind the nav. */
-.auth-art { background: linear-gradient(to bottom, var(--bg-main), var(--scrim-clear) 45%), var(--photo-fallback-low); }
+/* Framed OSCILL exhibition poster cropped from Sign Up/Login.png. */
+.auth-art { position: relative; overflow: hidden; background: var(--bg-main); }
+.auth-art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 
 .auth p.auth-kicker { display: none; font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--accent); }
 .auth .auth-title { font-size: clamp(2.25rem, min(6.7vw, 9svh), 6rem); line-height: 0.92; color: var(--text-primary); }

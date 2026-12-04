@@ -3,11 +3,10 @@ import { Button } from '../ui/index.js';
 // Placeholder photography cut from the design exports (design/ASSETS.md).
 const IMG = '/images/placeholders';
 
-// null = no clean source in the exports, so the CSS gradient fallback shows.
-// The first six are the phone layout.
+// All 12 mosaic tiles cut from the design exports (the first six are the phone layout).
 const MOSAIC = [
   '01-windows', '02-orchestra', '03-roses', '04-figure', '05-crossroads', '06-blossom',
-  null, '08-sea', '09-couple', '10-butterfly', '11-lily', '12-candle',
+  '07-amber', '08-sea', '09-couple', '10-butterfly', '11-lily', '12-candle',
 ];
 
 const STEPS = [

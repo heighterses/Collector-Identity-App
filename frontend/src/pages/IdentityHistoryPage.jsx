@@ -126,6 +126,9 @@ const IdentityHistoryPage = ({ artworks = [], currentUser, onNavigate }) => {
             OSCILL proposes patterns rather than a fixed identity. Traits may emerge,
             persist, or fade as you add more artwork and confirm or correct what feels true.
           </p>
+          <div className="idh-mobile-photo" aria-hidden="true">
+            <img src="/images/placeholders/identity-history-hero-mobile.jpg" alt="" loading="lazy" />
+          </div>
           <div className="idh-hero-actions">
             <Button variant="outline" onClick={() => onNavigate('profile-timeline')}>
               Snapshots &amp; notes in Timeline →

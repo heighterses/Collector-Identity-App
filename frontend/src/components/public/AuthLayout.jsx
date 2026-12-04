@@ -1,7 +1,6 @@
 /**
- * Two-column sign-up layout: form on the left, artwork panel on the right
- * (hidden on phones). Used by sign up, sign in and password reset.
- * The frame's poster has text baked into it, so the panel is a CSS gradient.
+ * Two-column sign-up layout: form on the left, framed OSCILL poster panel on
+ * the right (hidden on phones). Used by sign up, sign in and password reset.
  */
 const AuthLayout = ({ kicker, title, lead, children }) => (
   <main className="auth">
@@ -13,7 +12,9 @@ const AuthLayout = ({ kicker, title, lead, children }) => (
         {children}
       </div>
     </section>
-    <div className="auth-art" aria-hidden="true" />
+    <div className="auth-art" aria-hidden="true">
+      <img src="/images/placeholders/auth-poster.jpg" alt="" />
+    </div>
   </main>
 );
 

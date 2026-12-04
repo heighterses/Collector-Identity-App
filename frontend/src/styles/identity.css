@@ -502,9 +502,13 @@
    IDENTITY HISTORY (/identity/history)
    ============================================================ */
 .idh-hero {
-  background: var(--photo-fallback-low);
+  background:
+    linear-gradient(to bottom, var(--scrim-clear) 0%, var(--scrim-soft) 58%, var(--bg-main) 100%),
+    url('/images/placeholders/identity-history-hero.jpg') center top / cover no-repeat,
+    var(--photo-fallback-low);
   border-bottom: var(--border-hairline);
 }
+.idh-mobile-photo { display: none; }
 .idh-hero-inner {
   padding-top: clamp(2rem, 7svh, 4.5rem);
   padding-bottom: clamp(2.5rem, 8svh, 5rem);
@@ -783,6 +787,19 @@
   .id-shifts-grid,
   .id-works-grid { grid-template-columns: 1fr; }
 
+  .idh-hero { background: var(--bg-main); }
+  .idh-mobile-photo {
+    display: block;
+    margin-top: var(--sp-6);
+    border: var(--border-hairline);
+    background: var(--surface);
+  }
+  .idh-mobile-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 350 / 320;
+    object-fit: cover;
+  }
   .os-page .idh-title {
     text-transform: none;
     font-size: clamp(2rem, 10vw, 3rem);
