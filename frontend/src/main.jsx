@@ -14,6 +14,7 @@ import './styles/pages.css'
 import './styles/home.css'
 import './styles/chat.css'
 import './styles/profile.css'
+import './styles/identity.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

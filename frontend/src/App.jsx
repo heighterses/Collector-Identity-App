@@ -14,6 +14,7 @@ import ArtworkReflectionPage from './pages/ArtworkReflectionPage.jsx';
 import Profile from './pages/Profile.jsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import IdentityPage from './pages/IdentityPage.jsx';
+import IdentityHistoryPage from './pages/IdentityHistoryPage.jsx';
 import ChatPage from './pages/ChatPage.jsx';
 
 // ── URL <-> page-id mapping ───────────────────────────────────────────────
@@ -37,6 +38,7 @@ const PAGE_PATHS = {
   'profile-compare':     '/profile/compare',
   'profile-reflections': '/profile/reflections',  // /profile/reflections[/<id>]
   identity:              '/identity',
+  'identity-history':    '/identity/history',
   chat:                  '/chat',
 };
 
@@ -81,6 +83,10 @@ const pageFromPath = (pathname) => {
     const sub = PROFILE_SUBROUTES[second];
     if (!sub) return { page: 'profile', artworkId: null };
     return { page: sub, artworkId: sub === 'profile-reflections' ? (third || null) : null };
+  }
+  if (first === 'identity') {
+    if (second === 'history') return { page: 'identity-history', artworkId: null };
+    return { page: 'identity', artworkId: second || null };
   }
   if (first === 'settings') return { page: 'profile-account', artworkId: null };
   if (first === 'reflections') return { page: 'profile-reflections', artworkId: second || null };
@@ -329,8 +335,24 @@ const App = () => {
         // Use selectedArtworkId if set, otherwise latest
         const artworkForIdentity =
           userArtworks.find(a => a.id === selectedArtworkId) || latestArtwork;
-        return <IdentityPage artworkId={artworkForIdentity?.id} />;
+        return (
+          <IdentityPage
+            artworks={userArtworks}
+            artworkId={artworkForIdentity?.id}
+            currentUser={currentUser}
+            onNavigate={handleNavigation}
+          />
+        );
       }
+
+      case 'identity-history':
+        return (
+          <IdentityHistoryPage
+            artworks={userArtworks}
+            currentUser={currentUser}
+            onNavigate={handleNavigation}
+          />
+        );
 
       case 'chat':
         return (
