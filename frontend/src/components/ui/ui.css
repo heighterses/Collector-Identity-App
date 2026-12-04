@@ -303,11 +303,101 @@ button.os-card-media { cursor: pointer; }
 .os-loader--sm { width: 3.5rem; }
 .os-loader--md { width: 5.25rem; }
 .os-loader--lg { width: 7.5rem; }
-.os-loader-frame {
-  grid-area: 1 / 1; width: 100%; height: 100%; display: block;
-  opacity: 0; pointer-events: none; -webkit-user-drag: none;
+.os-loader-svg {
+  width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none;
+  animation: os-loader-fade 3.5s linear infinite;
 }
-.os-loader-frame--active { opacity: 1; }
+.os-loader-mask { mask-type: alpha; }
+.os-loader-mask-stroke {
+  fill: none; stroke: var(--text-primary); stroke-width: 7.5;
+  stroke-linecap: butt; stroke-linejoin: round;
+  stroke-dasharray: 1 2; stroke-dashoffset: 1.02;
+}
+.os-loader-stroke--o { animation: os-loader-o 3.5s linear infinite; }
+.os-loader-stroke--s { animation: os-loader-s 3.5s linear infinite; }
+.os-loader-stroke--c { animation: os-loader-c 3.5s linear infinite; }
+.os-loader-stroke--i-stem { stroke-width: 8; animation: os-loader-i-stem 3.5s linear infinite; }
+.os-loader-stroke--i-dot { stroke-width: 8; animation: os-loader-i-dot 3.5s linear infinite; }
+.os-loader-stroke--ll { stroke-width: 7; animation: os-loader-ll-draw 3.5s linear infinite; }
+.os-loader-osci { fill: var(--text-primary); }
+.os-loader-ll {
+  fill: var(--text-primary);
+  transform-origin: 253.656px 199.635px;
+  animation: os-loader-ll-emblem 3.5s linear infinite;
+}
+.os-loader-ring {
+  fill: none; stroke: var(--text-primary); stroke-opacity: 0.5; stroke-width: 1;
+  stroke-dasharray: 1 2; stroke-dashoffset: 1.02;
+  transform-origin: 200px 200px; transform: rotate(-90deg);
+  animation: os-loader-ring 3.5s linear infinite;
+}
+
+@keyframes os-loader-fade {
+  0%, 4.2% { opacity: 0; }
+  4.29%, 95.71% { opacity: 1; animation-timing-function: var(--ease); }
+  100% { opacity: 0; }
+}
+@keyframes os-loader-o {
+  0%, 4.29% { stroke-dashoffset: 1.02; animation-timing-function: var(--ease); }
+  12.86%, 57.14% { stroke-dashoffset: 0; animation-timing-function: var(--ease); }
+  61.71%, 100% { stroke-dashoffset: -1.02; }
+}
+@keyframes os-loader-s {
+  0%, 12.86% { stroke-dashoffset: 1.02; animation-timing-function: var(--ease); }
+  21.43%, 59.43% { stroke-dashoffset: 0; animation-timing-function: var(--ease); }
+  64%, 100% { stroke-dashoffset: -1.02; }
+}
+@keyframes os-loader-c {
+  0%, 21.43% { stroke-dashoffset: 1.02; animation-timing-function: var(--ease); }
+  30%, 61.71% { stroke-dashoffset: 0; animation-timing-function: var(--ease); }
+  66.29%, 100% { stroke-dashoffset: -1.02; }
+}
+@keyframes os-loader-i-stem {
+  0%, 30% { stroke-dashoffset: 1.02; animation-timing-function: var(--ease); }
+  34%, 64% { stroke-dashoffset: 0; animation-timing-function: var(--ease); }
+  67.43%, 100% { stroke-dashoffset: -1.02; }
+}
+@keyframes os-loader-i-dot {
+  0%, 34% { stroke-dashoffset: 1.02; animation-timing-function: var(--ease); }
+  35.71%, 66.29% { stroke-dashoffset: 0; animation-timing-function: var(--ease); }
+  68.57%, 100% { stroke-dashoffset: -1.02; }
+}
+@keyframes os-loader-ll-draw {
+  0%, 35.71% { stroke-dashoffset: 1.02; animation-timing-function: var(--ease); }
+  50%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes os-loader-ll-emblem {
+  0%, 57.14% {
+    transform: translate(0, 0) scale(1);
+    fill: var(--text-primary);
+    animation-timing-function: var(--ease);
+  }
+  68.57%, 81.43% {
+    transform: translate(-53.757px, 0.318px) scale(1.5);
+    fill: var(--text-primary);
+    animation-timing-function: var(--ease);
+  }
+  88.57%, 100% {
+    transform: translate(-53.757px, 0.318px) scale(1.5);
+    fill: var(--accent);
+  }
+}
+@keyframes os-loader-ring {
+  0%, 68.57% { stroke-dashoffset: 1.02; animation-timing-function: var(--ease); }
+  81.43%, 100% { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os-loader-svg { animation: none; opacity: 1; }
+  .os-loader-osci { display: none; }
+  .os-loader-stroke--ll { animation: none; stroke-dashoffset: 0; }
+  .os-loader-ll {
+    animation: none;
+    transform: translate(-53.757px, 0.318px) scale(1.5);
+    fill: var(--accent);
+  }
+  .os-loader-ring { animation: none; stroke-dashoffset: 0; }
+}
 .os-page-loader {
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-4);
   padding: var(--sp-4) 0;

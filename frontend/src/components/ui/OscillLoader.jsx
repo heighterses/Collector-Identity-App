@@ -1,52 +1,24 @@
-import { useEffect, useState } from 'react';
-import frame1 from '../../assets/loader/frame-1.svg';
-import frame2 from '../../assets/loader/frame-2.svg';
-import frame3 from '../../assets/loader/frame-3.svg';
-import frame4 from '../../assets/loader/frame-4.svg';
-import frame5 from '../../assets/loader/frame-5.svg';
-import frame6 from '../../assets/loader/frame-6.svg';
-import frame7 from '../../assets/loader/frame-7.svg';
-import frame8 from '../../assets/loader/frame-8.svg';
+import { useState } from 'react';
 
-const FRAMES = [frame1, frame2, frame3, frame4, frame5, frame6, frame7, frame8];
-// Per-frame durations (ms): brief hold on frame 5 (completed "oscill" wordmark)
-// and a longer pause on frame 8 (completed gold "ll" emblem) before looping.
-const FRAME_MS = [135, 135, 135, 135, 420, 150, 150, 600];
-const FINAL_INDEX = FRAMES.length - 1;
+let nextLoaderId = 0;
 
-const getReducedMotion = () => (
-  typeof window !== 'undefined'
-  && typeof window.matchMedia === 'function'
-  && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-);
+// Filled outline letterform geometry from the OSCILL wordmark (viewBox 116 126 168 148).
+const GLYPH_O = 'M123.173 206.491C124.475 197.092 132.699 189.983 142.232 189.983C151.764 189.983 157.824 197.092 156.527 206.491C155.231 215.89 147.001 222.999 137.529 222.999C128.057 222.999 121.871 215.89 123.173 206.491ZM152.808 206.491C153.863 199.074 149.094 193.447 141.732 193.447C134.37 193.447 127.931 199.074 126.881 206.491C125.826 213.913 130.595 219.535 138.018 219.535C145.44 219.535 151.819 213.908 152.808 206.491Z';
+const GLYPH_S = 'M186.597 210.697C185.608 218.054 179.85 223 171.994 223C166.054 223 161.104 220.156 158.874 215.83L154.726 222.259H150.951L171.246 190.725H175.328C177.553 199.382 188.075 200.063 186.591 210.697H186.597ZM172.796 194.249L160.791 212.8C162.401 216.818 166.856 219.541 171.994 219.541C177.686 219.541 182.081 216.143 182.883 210.637C183.998 202.907 175.642 201.672 172.796 194.249Z';
+const GLYPH_C = 'M188.387 206.491C189.689 197.092 197.914 189.983 207.446 189.983C215.182 189.983 220.687 194.803 221.742 201.671H217.907C216.67 196.785 212.583 193.447 206.957 193.447C199.529 193.447 193.156 199.074 192.107 206.491C191.052 213.913 195.82 219.535 203.243 219.535C208.935 219.535 214.011 216.197 216.544 211.311H220.379C217.473 218.173 210.479 222.999 202.743 222.999C193.216 222.999 187.09 215.89 188.387 206.491Z';
+const GLYPH_I = 'M226.879 190.725H230.467L226.011 222.259H222.423L226.879 190.725ZM227.494 180.711C227.681 179.29 228.978 178.175 230.467 178.175C231.956 178.175 232.879 179.29 232.692 180.711C232.505 182.194 231.143 183.308 229.72 183.308C228.297 183.308 227.308 182.194 227.494 180.711Z';
+const GLYPH_LL = 'M269.233 177C263.233 177 258.465 182.688 256.921 193.695C255.745 202.045 256.86 209.401 259.893 214.535C259.783 214.633 259.668 214.732 259.558 214.831C258.542 215.704 257.465 216.511 256.344 217.241C255.789 217.603 255.223 217.949 254.646 218.273C254.102 218.581 253.707 218.669 252.915 218.811C252.031 218.971 251.125 218.822 250.229 218.718C249.432 218.624 248.647 218.454 247.889 218.202C246.872 217.861 245.905 217.378 245.026 216.769C244.581 216.462 244.163 216.121 243.762 215.759C243.658 215.665 242.597 214.633 242.636 214.595C248.822 208.353 253.218 199.942 254.394 191.411C255.69 182.386 252.784 177.005 247.031 177.005C241.279 177.005 236.263 182.693 234.719 193.7C233.543 202.05 234.659 209.407 237.692 214.54C235.466 216.516 232.989 218.125 230.39 219.366L231.445 222.27C234.351 221.035 237.136 219.3 239.675 217.263C242.46 220.414 246.295 222.27 250.938 222.27C252.201 222.231 253.443 222.072 254.657 221.743C254.965 221.661 255.267 221.534 255.553 221.391C257.805 220.25 259.926 218.844 261.893 217.263C264.678 220.414 268.513 222.27 273.156 222.27H274.886L275.441 218.806H273.958C270.183 218.806 267.151 217.258 264.86 214.601C271.046 208.358 275.441 199.948 276.617 191.417C277.914 182.391 275.007 177.011 269.255 177.011L269.233 177ZM238.477 193.322C239.713 184.664 242.746 180.459 246.46 180.459C250.174 180.459 251.658 184.477 250.729 191.279C249.679 198.762 245.966 206.058 240.702 211.685C238.29 207.112 237.422 200.618 238.477 193.322ZM272.942 191.285C271.892 198.768 268.178 206.064 262.92 211.691C260.509 207.118 259.64 200.623 260.695 193.327C261.931 184.669 264.964 180.464 268.678 180.464C272.392 180.464 273.875 184.483 272.947 191.285H272.942Z';
+
+// Single-stroke centerline mask paths for continuous pen-drawing & left-to-right retracting.
+const MASK_O = 'M145.5 192.2L141.98 191.72C133.54 191.72 126.18 198.08 125.03 206.49C123.85 214.9 129.33 221.27 137.77 221.27C146.22 221.27 153.52 214.9 154.67 206.49C155.84 198.08 150.43 191.72 141.98 191.72';
+const MASK_S = 'M151.6 224.2L173.3 190.73L174.06 192.49C176.6 200.53 186.04 201.49 184.74 210.67C183.85 217.1 178.77 221.27 171.99 221.27C166.46 221.27 161.75 218.49 159.83 214.32L158.9 212.3';
+const MASK_C = 'M220.05 203.2L219.82 201.67C218.68 195.79 213.88 191.72 207.2 191.72C198.72 191.72 191.42 198.08 190.25 206.49C189.07 214.9 194.52 221.27 202.99 221.27C209.71 221.27 215.74 217.18 218.46 211.31L219.25 209.6';
+const MASK_I_STEM = 'M228.95 188.8L223.95 224.2';
+const MASK_I_DOT = 'M226.5 181.2L233.7 180.3';
+const MASK_LL = 'M229.2 221.5C233.2 219.7 236.5 217.6 239.18 215.4L241.67 213.14C247.39 207.21 251.45 199.35 252.56 191.35C253.67 183.43 251.48 178.73 246.75 178.73C242.01 178.73 237.99 183.68 236.6 193.51C235.48 201.33 236.47 208.26 239.2 213.11C241.8 217.6 246 220.55 250.94 220.55C255.2 220.55 258.8 218.5 261.4 215.9L263.89 213.15C269.61 207.21 273.67 199.36 274.78 191.35C275.89 183.44 273.7 178.74 268.97 178.74C264.1 178.73 260.2 183.68 258.81 193.51C257.69 201.33 258.68 208.26 261.41 213.11C263.8 217.2 268.3 220.54 273.56 220.54L277 220.54';
 
 const OscillLoader = ({ size = 'md', label = 'Loading OSCILL', className = '' }) => {
-  const [reducedMotion, setReducedMotion] = useState(getReducedMotion);
-  const [frameIndex, setFrameIndex] = useState(() => (getReducedMotion() ? FINAL_INDEX : 0));
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = (event) => {
-      setReducedMotion(event.matches);
-      if (event.matches) setFrameIndex(FINAL_INDEX);
-    };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setFrameIndex(FINAL_INDEX);
-      return undefined;
-    }
-    const timer = setTimeout(() => {
-      setFrameIndex((prev) => (prev + 1) % FRAMES.length);
-    }, FRAME_MS[frameIndex]);
-    return () => clearTimeout(timer);
-  }, [frameIndex, reducedMotion]);
-
-  const activeIndex = reducedMotion ? FINAL_INDEX : frameIndex;
+  const [uid] = useState(() => `os-loader-${++nextLoaderId}`);
   const classes = ['os-loader', `os-loader--${size}`, className].filter(Boolean).join(' ');
 
   return (
@@ -56,18 +28,47 @@ const OscillLoader = ({ size = 'md', label = 'Loading OSCILL', className = '' })
       aria-label={label || undefined}
       aria-hidden={label ? undefined : true}
     >
-      {FRAMES.map((src, idx) => (
-        <img
-          key={idx}
-          src={src}
-          alt=""
-          width="168"
-          height="148"
-          draggable={false}
-          aria-hidden="true"
-          className={`os-loader-frame${idx === activeIndex ? ' os-loader-frame--active' : ''}`}
-        />
-      ))}
+      <svg
+        className="os-loader-svg"
+        viewBox="116 126 168 148"
+        width="168"
+        height="148"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <defs>
+          <mask id={`${uid}-o`} className="os-loader-mask" maskUnits="userSpaceOnUse" x="116" y="126" width="168" height="148">
+            <path className="os-loader-mask-stroke os-loader-stroke--o" pathLength="1" d={MASK_O} />
+          </mask>
+          <mask id={`${uid}-s`} className="os-loader-mask" maskUnits="userSpaceOnUse" x="116" y="126" width="168" height="148">
+            <path className="os-loader-mask-stroke os-loader-stroke--s" pathLength="1" d={MASK_S} />
+          </mask>
+          <mask id={`${uid}-c`} className="os-loader-mask" maskUnits="userSpaceOnUse" x="116" y="126" width="168" height="148">
+            <path className="os-loader-mask-stroke os-loader-stroke--c" pathLength="1" d={MASK_C} />
+          </mask>
+          <mask id={`${uid}-i`} className="os-loader-mask" maskUnits="userSpaceOnUse" x="116" y="126" width="168" height="148">
+            <path className="os-loader-mask-stroke os-loader-stroke--i-stem" pathLength="1" d={MASK_I_STEM} />
+            <path className="os-loader-mask-stroke os-loader-stroke--i-dot" pathLength="1" d={MASK_I_DOT} />
+          </mask>
+          <mask id={`${uid}-ll`} className="os-loader-mask" maskUnits="userSpaceOnUse" x="116" y="126" width="168" height="148">
+            <path className="os-loader-mask-stroke os-loader-stroke--ll" pathLength="1" d={MASK_LL} />
+          </mask>
+        </defs>
+
+        <circle className="os-loader-ring" cx="200" cy="200" r="66.5" pathLength="1" />
+
+        <g className="os-loader-osci">
+          <path d={GLYPH_O} mask={`url(#${uid}-o)`} />
+          <path d={GLYPH_S} mask={`url(#${uid}-s)`} />
+          <path d={GLYPH_C} mask={`url(#${uid}-c)`} />
+          <path d={GLYPH_I} mask={`url(#${uid}-i)`} />
+        </g>
+
+        <g className="os-loader-ll">
+          <path d={GLYPH_LL} mask={`url(#${uid}-ll)`} />
+        </g>
+      </svg>
     </div>
   );
 };
