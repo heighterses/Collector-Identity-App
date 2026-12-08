@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { auth, identity } from '../api.js';
 import { Button, ChipGroup, SelectRow } from '../components/ui/index.js';
+import { artworkKey } from '../utils/archive.js';
+import { normaliseImageUrl } from '../utils/imageUrl.js';
 import AccountSection from './profile/AccountSection.jsx';
 import PreferencesSection from './profile/PreferencesSection.jsx';
 import PrivacySection from './profile/PrivacySection.jsx';
@@ -98,6 +100,8 @@ const ProfileDetailsSection = ({ currentUser, artworks = [], onUserUpdate }) => 
     setDisplayName(currentUser?.name || '');
   }, [currentUser?.name]);
 
+  const artworksSig = artworkKey(artworks);
+
   useEffect(() => {
     let cancelled = false;
     identity.getProfileData()
@@ -107,11 +111,13 @@ const ProfileDetailsSection = ({ currentUser, artworks = [], onUserUpdate }) => 
           (item.traits || []).some((t) => (t.trait_type || t.type) === 'slider'),
         );
         setIdentities(withSliders);
-        if (withSliders.length) setActiveTemplateId(withSliders[0].id);
+        setActiveTemplateId((prev) =>
+          withSliders.some((item) => item.id === prev) ? prev : (withSliders[0]?.id || ''),
+        );
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, []);
+  }, [artworksSig]);
 
   const flash = (msg, isError = false) => {
     if (isError) { setError(msg); setNotice(''); }
@@ -132,10 +138,15 @@ const ProfileDetailsSection = ({ currentUser, artworks = [], onUserUpdate }) => 
     }
   };
 
+  const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
   const pickAvatar = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) { flash('Please select an image file.', true); return; }
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      flash('Please select a JPG, PNG, WEBP, or GIF image.', true);
+      return;
+    }
     if (file.size > 2 * 1024 * 1024) { flash('Image must be smaller than 2MB.', true); return; }
     setAvatarFile(file);
     const reader = new FileReader();
@@ -192,7 +203,7 @@ const ProfileDetailsSection = ({ currentUser, artworks = [], onUserUpdate }) => 
   };
 
   const activePersona = PERSONAS.find((p) => p.id === currentUser?.user_role) || PERSONAS[1];
-  const avatarSrc = avatarPreview || currentUser?.avatar_url || null;
+  const avatarSrc = avatarPreview || normaliseImageUrl(currentUser?.avatar_url) || null;
   const activeIdentity = identities.find((i) => i.id === activeTemplateId) || identities[0] || null;
   const sliders = (activeIdentity?.traits || [])
     .filter((t) => (t.trait_type || t.type) === 'slider')
@@ -243,7 +254,7 @@ const ProfileDetailsSection = ({ currentUser, artworks = [], onUserUpdate }) => 
           <span className="prof-field-val">{currentUser?.email || '—'}</span>
           <div className="prof-field-actions">
             <span className="prof-status-tag prof-status-tag--muted">
-              {currentUser?.auth_provider === 'google' ? 'Google' : 'Verified'}
+              {currentUser?.auth_provider === 'google' ? 'Google' : 'Email & password'}
             </span>
           </div>
         </div>
@@ -264,7 +275,7 @@ const ProfileDetailsSection = ({ currentUser, artworks = [], onUserUpdate }) => 
             <Button variant="text" onClick={() => fileRef.current?.click()}>
               Change photo
             </Button>
-            <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickAvatar} />
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={pickAvatar} />
           </div>
         </div>
       </div>
@@ -353,13 +364,13 @@ const Profile = ({
           />
         );
       case 'profile-ai':
-        return <AiDataSection onNavigate={onNavigate} onLogout={onLogout} />;
+        return <AiDataSection currentUser={currentUser} onNavigate={onNavigate} onLogout={onLogout} />;
       case 'profile-collections':
         return <CollectionsSection artworks={artworks} currentUser={currentUser} onNavigate={onNavigate} />;
       case 'profile-timeline':
-        return <TimelinePage artworks={artworks} onNavigate={onNavigate} />;
+        return <TimelinePage artworks={artworks} currentUser={currentUser} onNavigate={onNavigate} />;
       case 'profile-compare':
-        return <ComparisonPage artworks={artworks} onNavigate={onNavigate} />;
+        return <ComparisonPage artworks={artworks} currentUser={currentUser} onNavigate={onNavigate} />;
       case 'profile-reflections':
         return (
           <Reflections

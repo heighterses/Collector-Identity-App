@@ -18,9 +18,14 @@ class PatternService:
 
         for identity in identities:
             for t in identity.get("traits", []):
-                label = t.get("label", "")
+                if not t.get("is_confirmed", True):
+                    continue
+                trait_type = t.get("trait_type") or t.get("type")
+                if trait_type == "text":
+                    continue
 
-                if not label:
+                label = (t.get("label") or "").strip()
+                if not label or label == "Core Identity":
                     continue
 
                 label_lower = label.lower()
@@ -120,28 +125,38 @@ class PatternService:
     # 🔥 EXISTING: CLUSTER BY TRAITS (UNCHANGED)
     # ==========================================================
     def cluster_identities(self, identities):
+        # Align numeric trait values across all identities over the sorted union of labels
+        all_labels = sorted({
+            (t.get("label") or "").strip()
+            for identity in identities
+            for t in identity.get("traits", [])
+            if t.get("label") and t.get("is_confirmed", True) and (t.get("trait_type") or t.get("type")) != "text"
+        })
+        if not all_labels:
+            return []
+
         vectors = []
-
         for identity in identities:
-            vec = []
-
+            by_label = {}
             for t in identity.get("traits", []):
-                val = t.get("value")
-
+                if not t.get("is_confirmed", True):
+                    continue
+                lbl = (t.get("label") or "").strip()
+                if not lbl:
+                    continue
                 try:
-                    vec.append(float(val))
-                except:
-                    vec.append(0.0)
-
-            if vec:
-                vectors.append(vec)
+                    by_label[lbl] = float(t.get("value"))
+                except (TypeError, ValueError):
+                    by_label[lbl] = 1.0 if str(t.get("value") or "").lower() == "true" else 0.0
+            vectors.append([by_label.get(lbl, 0.0) for lbl in all_labels])
 
         if len(vectors) < 2:
             return []
 
         try:
-            kmeans = KMeans(n_clusters=2, random_state=42, n_init=10)
-            labels = kmeans.fit_predict(vectors)
+            n_clusters = min(2, len(vectors))
+            kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
+            labels = kmeans.fit_predict(np.array(vectors, dtype=float))
             return labels.tolist()
         except Exception:
             return []

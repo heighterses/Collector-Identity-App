@@ -211,7 +211,7 @@ const App = () => {
   const navigateTo = (pageId, artworkId = null) => {
     const id = canonicalPageId(pageId);
     setCurrentPage(id);
-    if (artworkId) setSelectedArtworkId(artworkId);
+    setSelectedArtworkId(artworkId || null);
     setChatArtworkId(id === 'chat' ? artworkId : null);
     window.history.pushState({}, '', pathForPage(id, artworkId));
     window.scrollTo(0, 0);
@@ -360,6 +360,7 @@ const App = () => {
         return (
           <ChatPage
             artworks={userArtworks}
+            currentUser={currentUser}
             initialArtworkId={chatArtworkId}
             onArtworkCreated={handleArtworkAddedInPlace}
             onNavigate={handleNavigation}

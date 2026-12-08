@@ -85,9 +85,15 @@ def get_my_reflection():
 @jwt_required_custom
 def get_by_artwork(artwork_id):
     try:
+        user_id = request.current_user['user_id']
+        from app.models.artwork import Artwork
         from app.models.reflection import Reflection
 
-        reflection = Reflection.query.filter_by(artwork_id=artwork_id).first()
+        artwork = Artwork.query.filter_by(id=artwork_id, user_id=user_id).first()
+        if not artwork:
+            return jsonify({'error': 'Reflection not found'}), 404
+
+        reflection = Reflection.query.filter_by(artwork_id=artwork.id).first()
 
         if not reflection:
             return jsonify({'error': 'Reflection not found'}), 404
@@ -154,7 +160,8 @@ def generate_reflection_for_artwork(artwork_id):
 @jwt_required_custom
 def refine_reflection():
     try:
-        data = request.get_json()
+        user_id = request.current_user['user_id']
+        data = request.get_json(silent=True) or {}
 
         reflection_id = data.get('reflection_id')
         user_input = data.get('input')
@@ -165,14 +172,14 @@ def refine_reflection():
         from app.models.reflection import Reflection
         from app.models.artwork import Artwork
         from app.services.reflection_service import reflection_service
-        from app.services.identity_service import identity_service  # 🔥 IMPORTANT
+        from app.services.identity_service import identity_service
 
         reflection = Reflection.query.get(reflection_id)
 
         if not reflection:
             return jsonify({'error': 'Reflection not found'}), 404
 
-        artwork = Artwork.query.get(reflection.artwork_id)
+        artwork = Artwork.query.filter_by(id=reflection.artwork_id, user_id=user_id).first()
 
         if not artwork:
             return jsonify({'error': 'Artwork not found'}), 404
@@ -187,12 +194,17 @@ def refine_reflection():
         if not updated_reflection:
             return jsonify({'error': 'Refinement failed'}), 500
 
-        # 🔥🔥🔥 THIS WAS MISSING (MAIN FIX)
-        identity_service.generate_for_reflection(
-            user_id=request.current_user['user_id'],
-            artwork_id=artwork.id,
-            reflection_text=updated_reflection.content
-        )
+        # Keep identity in sync with the refined reflection (non-blocking).
+        try:
+            identity_service.generate_for_reflection(
+                user_id=user_id,
+                artwork_id=artwork.id,
+                reflection_text=updated_reflection.content
+            )
+        except Exception as identity_err:
+            current_app.logger.warning(
+                f"Identity refresh after refine failed (non-blocking): {str(identity_err)}"
+            )
 
         return jsonify({
             'reflection': updated_reflection.to_dict()

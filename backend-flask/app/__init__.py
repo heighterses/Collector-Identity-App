@@ -3,12 +3,24 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_jwt_extended import JWTManager
 from flask_cors import CORS
 from flask_migrate import Migrate
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 from werkzeug.exceptions import HTTPException
 from config import Config
 import logging
 from logging.handlers import RotatingFileHandler
 import os
+import sqlite3
 import uuid
+
+
+@event.listens_for(Engine, "connect")
+def _set_sqlite_pragma(dbapi_connection, connection_record):
+    """Enable SQLite foreign-key enforcement so ON DELETE CASCADE works."""
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 # Initialize extensions
 db = SQLAlchemy()
@@ -86,10 +98,13 @@ def create_app(config_class=Config):
     app.register_blueprint(comparison_bp, url_prefix='/api/comparison')
     app.register_blueprint(analytics_bp, url_prefix='/api/analytics')
      
-    # ✅ FIX: Initialize S3 inside app context
+    # Initialize S3 inside app context (non-fatal if MinIO/S3 is offline)
     from app.services.s3_service import s3_service
     with app.app_context():
-        s3_service.initialize()
+        try:
+            s3_service.initialize()
+        except Exception as s3_err:
+            app.logger.warning(f'S3/MinIO unavailable during startup: {str(s3_err)}')
 
     # Per-request correlation id (available in logs + returned as a header).
     @app.before_request

@@ -55,7 +55,7 @@ const ReflectionCard = ({ artwork, reflectionData, onReview }) => (
   </div>
 );
 
-export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, initialArtworkId = null }) {
+export default function ChatPage({ artworks = [], currentUser, onArtworkCreated, onNavigate, initialArtworkId = null }) {
   const initialId = initialArtworkId || artworks[0]?.id || null;
   const [tab, setTab] = useState(initialId ? 'artwork' : 'general');
   const [activeArtworkId, setActiveArtworkId] = useState(initialId);
@@ -192,10 +192,11 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
     }
   }, [messages, loading]);
 
-  const sendMessage = async (text, { display } = {}) => {
+  const sendMessage = async (text, { display, artworkId: overrideArtworkId } = {}) => {
     const trimmed = (text ?? input).trim();
     if (!trimmed || loading) return;
 
+    const targetArtworkId = overrideArtworkId !== undefined ? overrideArtworkId : activeArtworkId;
     const userMsg = { role: 'user', text: trimmed, ...(display ? { display } : {}) };
     const history = messages
       .filter((m) => m.role === 'user' || m.role === 'assistant')
@@ -207,7 +208,7 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
     setLoading(true);
 
     try {
-      const res = await chat.sendMessage(trimmed, history, activeArtworkId);
+      const res = await chat.sendMessage(trimmed, history, targetArtworkId);
       setMessages((prev) => [...prev, { role: 'assistant', text: res.response }]);
       if (res.suggested_prompts?.length) setSuggestedPrompts(res.suggested_prompts);
     } catch {
@@ -261,7 +262,7 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
       }
       sendMessage(
         `I just added a new artwork called "${art.title}". What do you notice about it?`,
-        { display: 'system' },
+        { display: 'system', artworkId: art.id },
       );
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -433,7 +434,7 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
                   Artwork chat{activeArtwork.artwork_type === 'text' ? ' · Written work' : ''}
                 </p>
                 <h2 className="chat-context-title">{activeArtwork.title || 'Untitled'}</h2>
-                <p className="chat-context-sub">Added {formatDate(activeArtwork.created_at)}</p>
+                <p className="chat-context-sub">Added {formatDate(activeArtwork.created_at, currentUser?.timezone || 'UTC', currentUser?.language || 'en')}</p>
               </div>
             </div>
             <Button variant="text" onClick={() => onNavigate?.('artwork', activeArtwork.id)}>

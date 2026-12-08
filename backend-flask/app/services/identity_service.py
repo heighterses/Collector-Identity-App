@@ -1,3 +1,4 @@
+from datetime import datetime
 import requests
 import logging
 
@@ -206,22 +207,25 @@ class IdentityService:
 
             version = (last.version + 1) if hasattr(last, 'version') and last else 1
 
-            # 🔹 EXISTING DELETE
-            old_template = IdentityTemplate.query.filter_by(artwork_id=artwork_id).first()
+            # 🔹 UPDATE TEMPLATE IN PLACE (preserves IdentityVersion snapshots & IdentityNote rows)
+            old_template = IdentityTemplate.query.filter_by(artwork_id=artwork_id, user_id=user_id).first()
             if old_template:
-                db.session.delete(old_template)
-                db.session.commit()
-
-            # 🔥 ONLY CHANGE: added embedding field
-            template = IdentityTemplate(
-                user_id=user_id,
-                artwork_id=artwork_id,
-                version=version,
-                embedding=embedding
-            )
-
-            db.session.add(template)
-            db.session.flush()
+                template = old_template
+                template.version = version
+                template.embedding = embedding
+                template.updated_at = datetime.utcnow()
+                IdentityTrait.query.filter_by(template_id=template.id).delete()
+                db.session.flush()
+                db.session.expire(template, ['traits'])
+            else:
+                template = IdentityTemplate(
+                    user_id=user_id,
+                    artwork_id=artwork_id,
+                    version=version,
+                    embedding=embedding
+                )
+                db.session.add(template)
+                db.session.flush()
 
             position = 0
 

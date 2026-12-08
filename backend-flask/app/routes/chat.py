@@ -72,7 +72,7 @@ def send_message():
     """
     try:
         user_id = request.current_user['user_id']
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
 
         user_message = (data.get('message') or '').strip()
         history = data.get('history', [])

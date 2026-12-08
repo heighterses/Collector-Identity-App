@@ -1,5 +1,6 @@
 import boto3
-from botocore.exceptions import ClientError
+from botocore.config import Config as BotoConfig
+from botocore.exceptions import ClientError, EndpointConnectionError
 import hashlib
 import time
 import os
@@ -11,6 +12,7 @@ class S3Service:
         self.client = None
         self.bucket_name = None
         self._initialized = False
+        self.available = False
     
     def _initialize_client(self):
         """Initialize S3 client with configuration"""
@@ -23,7 +25,12 @@ class S3Service:
                 endpoint_url=current_app.config['S3_ENDPOINT'],
                 aws_access_key_id=current_app.config['S3_ACCESS_KEY'],
                 aws_secret_access_key=current_app.config['S3_SECRET_KEY'],
-                region_name=current_app.config['S3_REGION']
+                region_name=current_app.config['S3_REGION'],
+                config=BotoConfig(
+                    connect_timeout=3,
+                    read_timeout=10,
+                    retries={'max_attempts': 2},
+                ),
             )
             self.bucket_name = current_app.config['S3_BUCKET_NAME']
             self._initialized = True
@@ -32,14 +39,21 @@ class S3Service:
             raise
     
     def initialize(self):
-        """Initialize the S3 service by ensuring bucket exists"""
+        """Initialize the S3 service by ensuring bucket exists (non-fatal if offline)"""
         if not self._initialized:
-            self._initialize_client()
+            try:
+                self._initialize_client()
+            except Exception as e:
+                current_app.logger.warning(f'S3 client unavailable during startup: {str(e)}')
+                self.available = False
+                return False
             
         try:
             # Check if bucket exists
             self.client.head_bucket(Bucket=self.bucket_name)
             current_app.logger.info(f'S3 bucket is ready: {self.bucket_name}')
+            self.available = True
+            return True
         except ClientError as e:
             error_code = e.response['Error']['Code']
             if error_code == '404':
@@ -47,12 +61,20 @@ class S3Service:
                 try:
                     self.client.create_bucket(Bucket=self.bucket_name)
                     current_app.logger.info(f'S3 bucket created successfully: {self.bucket_name}')
-                except ClientError as create_error:
-                    current_app.logger.error(f'Failed to create S3 bucket: {str(create_error)}')
-                    raise create_error
+                    self.available = True
+                    return True
+                except Exception as create_error:
+                    current_app.logger.warning(f'Failed to create S3 bucket: {str(create_error)}')
+                    self.available = False
+                    return False
             else:
-                current_app.logger.error(f'S3 bucket check failed: {str(e)}')
-                raise e
+                current_app.logger.warning(f'S3 bucket check failed: {str(e)}')
+                self.available = False
+                return False
+        except (EndpointConnectionError, Exception) as e:
+            current_app.logger.warning(f'S3/MinIO unavailable during startup: {str(e)}')
+            self.available = False
+            return False
     
     def generate_object_key(self, original_filename, user_id):
         """Generate a unique object key for uploaded files"""

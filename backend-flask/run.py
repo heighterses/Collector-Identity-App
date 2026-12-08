@@ -56,9 +56,12 @@ def initialize_services():
     s3_status = 'unavailable'
 
     try:
-        s3_service.initialize()
-        s3_status = 'connected'
-        app.logger.info('S3 service initialized successfully')
+        connected = s3_service.initialize()
+        s3_status = 'connected' if connected else 'unavailable'
+        if connected:
+            app.logger.info('S3 service initialized successfully')
+        else:
+            app.logger.warning('S3 service unavailable — image upload/fetch disabled until storage is reachable')
     except Exception as s3_error:
         app.logger.warning(f'S3 service initialization failed: {str(s3_error)}')
         s3_status = 'failed'

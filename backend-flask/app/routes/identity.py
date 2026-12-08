@@ -58,10 +58,10 @@ def get_identity_template(artwork_id):
 def update_trait(trait_id):
     try:
         user_id = request.current_user['user_id']
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
 
-        if 'value' not in data and 'label' not in data:
-            return jsonify({"error": "value or label is required"}), 400
+        if not any(k in data for k in ('value', 'label', 'is_confirmed')):
+            return jsonify({"error": "value, label, or is_confirmed is required"}), 400
 
         trait = IdentityTrait.query.get(trait_id)
         if not trait:
@@ -359,7 +359,7 @@ def delete_identity_note(note_id):
 @jwt_required_custom
 def generate_identity():
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         reflection = data.get("reflection")
         artwork_id = data.get("artwork_id")
 
@@ -389,7 +389,7 @@ def generate_identity():
 @jwt_required_custom
 def refine_identity():
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
 
         identity = data.get("identity")
         user_input = data.get("input")
@@ -427,7 +427,7 @@ def refine_identity():
 @jwt_required_custom
 def get_patterns():
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         identities = data.get("identities", [])
 
         if not identities:
@@ -452,7 +452,12 @@ def get_profile_data():
 
         from app.models.identity import IdentityTemplate
 
-        templates = IdentityTemplate.query.filter_by(user_id=user_id).all()
+        templates = (
+            IdentityTemplate.query
+            .filter_by(user_id=user_id)
+            .order_by(IdentityTemplate.created_at.asc())
+            .all()
+        )
 
         if not templates:
             return jsonify({

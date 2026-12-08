@@ -23,7 +23,10 @@ def get_db_path():
     uri = app.config.get('SQLALCHEMY_DATABASE_URI', '')
     if uri.startswith('sqlite:///'):
         rel = uri[len('sqlite:///'):]
-        return os.path.join('/app/instance', rel) if not os.path.isabs(rel) else rel
+        if os.path.isabs(rel):
+            return rel
+        os.makedirs(app.instance_path, exist_ok=True)
+        return os.path.join(app.instance_path, rel)
     return None
 
 
@@ -118,16 +121,26 @@ with app.app_context():
         # Brand new DB — create all tables from models, then stamp
         print('[startup] Fresh DB detected — running db.create_all() + stamp')
         db.create_all()
-        run(f'flask db stamp {LATEST_REVISION}')
+        run(f'"{sys.executable}" -m flask db stamp {LATEST_REVISION}')
     elif alembic_ver == '' or alembic_ver is None:
         # DB exists but Alembic has no record — stamp at latest then upgrade
         print('[startup] Existing DB with no Alembic stamp — stamping + upgrading')
         ensure_schema()
-        run(f'flask db stamp {LATEST_REVISION}')
+        run(f'"{sys.executable}" -m flask db stamp {LATEST_REVISION}')
     else:
         # Normal case — just run pending migrations
         print(f'[startup] DB at revision {alembic_ver} — running flask db upgrade')
-        run('flask db upgrade')
+        rc = run(f'"{sys.executable}" -m flask db upgrade')
+        if rc != 0:
+            print('[startup] Alembic upgrade failed (stale revision) — syncing schema and stamping head')
+            db.create_all()
+            ensure_schema()
+            if db_path and os.path.exists(db_path):
+                conn = sqlite3.connect(db_path)
+                conn.execute("DELETE FROM alembic_version")
+                conn.commit()
+                conn.close()
+            run(f'"{sys.executable}" -m flask db stamp {LATEST_REVISION}')
 
     # Always patch any missing columns as a safety net
     ensure_schema()

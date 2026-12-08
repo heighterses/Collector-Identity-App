@@ -106,8 +106,9 @@ def create_artwork():
                 current_app.logger.info(f"Image uploaded: {result['object_key']}")
             except Exception as upload_err:
                 current_app.logger.error(
-                    f"Image upload failed (non-blocking): {upload_err}"
+                    f"Image upload failed: {upload_err}"
                 )
+                return jsonify({'error': 'Failed to upload image to storage'}), 500
 
         db.session.add(artwork)
         db.session.commit()
@@ -174,6 +175,21 @@ def delete_artwork(artwork_id):
 
         if not artwork:
             return jsonify({'error': 'Artwork not found'}), 404
+
+        object_key = artwork.s3_object_key
+        if not object_key and artwork.image_url:
+            if artwork.image_url.startswith('/api/images/'):
+                object_key = artwork.image_url.replace('/api/images/', '', 1)
+            else:
+                from app.services.s3_service import s3_service
+                object_key = s3_service.extract_object_key_from_url(artwork.image_url)
+
+        if object_key:
+            try:
+                from app.services.s3_service import s3_service
+                s3_service.delete_file(object_key)
+            except Exception as s3_err:
+                current_app.logger.warning(f'Failed to delete S3 object {object_key}: {s3_err}')
 
         db.session.delete(artwork)
         db.session.commit()

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { identity, comparison } from '../api.js';
 import { Button } from '../components/ui/index.js';
+import { formatDate } from '../utils/dateUtils.js';
 
 const SimilarityRing = ({ score }) => {
   const pct = Math.round(score * 100);
@@ -54,7 +55,10 @@ const TraitColumn = ({ title, traits, prefix = '', accent = false }) => (
   </div>
 );
 
-export default function ComparisonPage({ artworks = [], onNavigate }) {
+export default function ComparisonPage({ artworks = [], currentUser, onNavigate }) {
+  const tz = currentUser?.timezone || 'UTC';
+  const lang = currentUser?.language || 'en';
+  const fmtDate = (val) => formatDate(val, tz, lang);
   const [templates, setTemplates] = useState([]);
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [versions, setVersions] = useState([]);
@@ -125,7 +129,7 @@ export default function ComparisonPage({ artworks = [], onNavigate }) {
                 {templates.map((t, idx) => {
                   const artTitle = artworks.find((a) => a.id === t.artwork_id)?.title || t.title;
                   const ver = t.version != null ? `v${t.version}` : `#${idx + 1}`;
-                  const datePart = t.created_at ? ` — ${new Date(t.created_at).toLocaleDateString()}` : '';
+                  const datePart = t.created_at ? ` — ${fmtDate(t.created_at)}` : '';
                   return (
                     <option key={t.id} value={t.id}>
                       {artTitle ? `${artTitle} · ` : ''}Identity {ver}{datePart}
@@ -145,7 +149,7 @@ export default function ComparisonPage({ artworks = [], onNavigate }) {
                     <option value="">— Pick version —</option>
                     {versions.map((v) => (
                       <option key={v.id} value={v.id}>
-                        Version {v.version_number} — {new Date(v.created_at).toLocaleDateString()}
+                        Version {v.version_number} — {fmtDate(v.created_at)}
                       </option>
                     ))}
                   </select>
@@ -157,7 +161,7 @@ export default function ComparisonPage({ artworks = [], onNavigate }) {
                     <option value="">— Pick version —</option>
                     {versions.filter((v) => v.id !== versionA).map((v) => (
                       <option key={v.id} value={v.id}>
-                        Version {v.version_number} — {new Date(v.created_at).toLocaleDateString()}
+                        Version {v.version_number} — {fmtDate(v.created_at)}
                       </option>
                     ))}
                   </select>

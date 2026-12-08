@@ -222,8 +222,11 @@ export const reflection = {
       body: JSON.stringify({ reflection_id, input }),
     }),
 
-  regenerate: async () =>
-    apiRequest('/reflection/regenerate', { method: 'POST' }),
+  regenerate: async (artworkId = null) =>
+    apiRequest('/reflection/regenerate', {
+      method: 'POST',
+      ...(artworkId ? { body: JSON.stringify({ artwork_id: artworkId }) } : {}),
+    }),
 
   generateForArtwork: async (artworkId) =>
     apiRequest(`/reflection/generate/${artworkId}`, { method: 'POST' }),
