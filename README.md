@@ -28,44 +28,53 @@
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/collector-identity.git
-   cd collector-identity
+   git clone https://github.com/heighterses/Collector-Identity-App.git
+   cd Collector-Identity-App
+   git checkout test
    ```
 
-2. **Run setup script**
+2. **Configure environment variables**
+   - Copy `env.example` to `backend-flask/.env` and update secrets (`JWT_SECRET`, `GOOGLE_CLIENT_ID`, `SENDGRID_API_KEY`, `S3_*`, `OLLAMA_*`, or `OPENAI_*` when `AI_PROVIDER=openai`).
+   - Optionally set `VITE_GOOGLE_CLIENT_ID` in `frontend/.env`.
+
+3. **Install dependencies**
    ```bash
-   python setup.py
+   # Backend (Python 3.8+)
+   cd backend-flask
+   pip install -r requirements.txt
+
+   # Frontend (Node.js 16+)
+   cd ../frontend
+   npm install
    ```
 
-3. **Start services**
+4. **Start services**
    ```bash
-   # Start MinIO (file storage)
+   # Start MinIO (optional — file storage for artwork/avatar images)
    docker-compose up minio -d
-   
+
    # Start Flask backend
    cd backend-flask
    python run.py
-   
+
    # Start React frontend (new terminal)
    cd frontend
-   npm install chart.js react-chartjs-2
    npm run dev
    ```
-   sentence-transformers
-   scikit-learn
-   numpy
 
-4. **Open your browser**
-   - Frontend: http://localhost:3003
+   > **Offline / degraded mode:** Flask boots cleanly even when MinIO or Ollama are not running. Check `GET /health/ready` to inspect live `database`, `storage`, and `llm` status (image upload/fetch endpoints return `503` while MinIO is unreachable).
+
+5. **Open your browser**
+   - Frontend: http://localhost:3000
    - Backend API: http://localhost:3001
-   - MinIO Console: http://localhost:9001
+   - MinIO Console: http://localhost:9003 (S3 API: http://localhost:9002)
 
 ## 🏗️ Architecture
 
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   React Frontend │    │   Flask Backend │    │   MinIO Storage │
-│   (Port 3003)   │◄──►│   (Port 3001)   │◄──►│   (Port 9000)   │
+│  React Frontend │    │  Flask Backend  │    │  MinIO Storage  │
+│   (Port 3000)   │◄──►│   (Port 3001)   │◄──►│  (Port 9002)    │
 └─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
 
@@ -133,13 +142,21 @@ docker-compose up -d
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/health` | Health check |
+| `GET` | `/health` | Liveness check |
+| `GET` | `/health/ready` | Readiness check (`database`, `storage`, `llm`) |
 | `POST` | `/api/auth/signup` | User registration |
 | `POST` | `/api/auth/login` | User login |
-| `POST` | `/api/artwork` | Upload artwork |
+| `POST` | `/api/auth/google` | Google OAuth sign-in |
+| `PUT` | `/api/auth/preferences` | Update privacy & notification settings |
+| `GET` | `/api/auth/export-data` | Export account, archive, identity, collections & chat JSON |
+| `POST` | `/api/artwork/` | Upload artwork (image or text) |
 | `GET` | `/api/artwork/mine` | Get user's artwork |
-| `POST` | `/api/reflection` | Create reflection |
-| `GET` | `/api/reflection/mine` | Get user's reflection |
+| `GET` / `POST` | `/api/artwork/collections` | List or create private artwork collections |
+| `GET` / `POST` | `/api/reflection/*` | Get, generate, refine, or regenerate reflections |
+| `GET` / `PATCH` / `POST` | `/api/identity/*` | Identity templates, traits, versions, notes & export |
+| `GET` / `POST` | `/api/chat/*` | Identity & artwork chat, history & conversations |
+| `GET` | `/api/timeline/` | Identity evolution timeline & trait changes |
+| `POST` | `/api/comparison/versions` | Compare saved identity versions |
 
 ## 🚢 Deployment
 
@@ -149,18 +166,21 @@ docker-compose up -d
 ```
 
 ### Manual Deployment
-1. Set production environment variables
+1. Set production environment variables (see `env.example`)
 2. Build frontend: `cd frontend && npm run build`
 3. Configure reverse proxy (nginx)
-4. Start Flask with production WSGI server
+4. Start Flask with a production WSGI server
 
+## 🤖 AI Setup
 
-   ## AI Setup
-Install Ollama:
-https://ollama.com
+By default (`AI_PROVIDER=ollama`), the app uses local Ollama with `gemma3:4b` for both text and multimodal vision reflections:
 
-Pull model:
-ollama pull gemma:2b
+1. Install Ollama: https://ollama.com
+2. Pull the default model:
+   ```bash
+   ollama pull gemma3:4b
+   ```
+3. To use OpenAI instead, set `AI_PROVIDER=openai` and `OPENAI_API_KEY` (plus optional `OPENAI_MODEL` / `OPENAI_VISION_MODEL`) in `backend-flask/.env`.
 
 
 ## 🤝 Contributing

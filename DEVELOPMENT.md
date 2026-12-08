@@ -24,9 +24,9 @@
    ```
 
 3. **Access Application**
-   - Frontend: http://localhost:3003 (or next available port)
-   - Backend API: http://localhost:3001
-   - MinIO Console: http://localhost:9001
+   - Frontend: http://localhost:3000
+   - Backend API: http://localhost:3001 (liveness: `/health`, readiness: `/health/ready`)
+   - MinIO Console: http://localhost:9003 (S3 API: http://localhost:9002)
 
 ## Project Structure
 
@@ -78,10 +78,24 @@ collector-identity/
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` in backend-flask/ and update:
-- `JWT_SECRET`: Change for production
-- `S3_*`: MinIO/S3 configuration
-- `DATABASE_URL`: Database connection
+Copy `env.example` (at repo root) to `backend-flask/.env` and update:
+- `JWT_SECRET`: Replace placeholder with a strong secret
+- `S3_*`: MinIO/S3 configuration (`http://localhost:9002` locally, `http://minio:9000` in Docker)
+- `DATABASE_URL`: Database connection (default `sqlite:///dev.db`)
+- `FRONTEND_URL`: Frontend origin for CORS (`http://localhost:3000`)
+- `AI_PROVIDER`: `ollama` (default, using `OLLAMA_MODEL=gemma3:4b` and `OLLAMA_VISION_MODEL=gemma3:4b`) or `openai` (`OPENAI_API_KEY`)
+
+## Testing
+
+```bash
+# Backend unit & integration tests
+cd backend-flask
+python -m pytest -v
+
+# Frontend production build check
+cd frontend
+npm run build
+```
 
 ## Deployment
 
@@ -100,14 +114,15 @@ docker-compose up -d
 ## Troubleshooting
 
 ### Port Conflicts
-- Frontend auto-selects next available port
-- Backend uses port 3001 (configurable)
-- MinIO uses ports 9000/9001
+- Frontend runs on port 3000 (auto-selects next available port if busy)
+- Backend uses port 3001 (configurable via `PORT`)
+- MinIO uses host ports 9002 (S3 API) and 9003 (Console) via `docker-compose.yml`
 
 ### Database Issues
-- Delete `instance/dev.db` to reset
+- Delete `backend-flask/instance/dev.db` to reset
 - Check logs in `backend-flask/logs/`
 
-### File Upload Issues
-- Ensure MinIO is running
-- Check S3 configuration in `.env`
+### File Upload & Offline Storage Issues
+- Flask starts cleanly even when MinIO or Ollama are stopped; check `GET /health/ready` for dependency status
+- Ensure MinIO is running (`docker-compose up minio -d`) for image uploads and fetches (otherwise `/api/auth/avatar` and `/api/images/*` return `503`)
+- Check `S3_*` configuration in `backend-flask/.env`
