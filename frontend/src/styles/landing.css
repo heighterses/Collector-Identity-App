@@ -18,27 +18,34 @@
 .lp p.lp-kicker { font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--accent); line-height: var(--leading-normal); }
 
 /* ── Hero ───────────────────────────────────────────────────── */
-/* Fills the first screen: the photograph takes whatever the words leave. */
+/* Full-bleed gallery corridor spans behind the headline and CTA, fading into canvas at the bottom edge. */
 .lp-hero {
-  display: flex; flex-direction: column; align-items: center;
-  min-height: max(28rem, calc(100vh - var(--public-header-h)));
-  min-height: max(28rem, calc(100svh - var(--public-header-h)));
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; overflow: hidden;
+  min-height: max(34rem, calc(100vh - var(--public-header-h)));
+  min-height: max(34rem, calc(100svh - var(--public-header-h)));
 }
-.lp-hero-photo { position: relative; display: block; flex: 1 1 0; min-height: 7rem; width: 100%; max-width: var(--page-max); overflow: hidden; }
+.lp-hero-photo { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .lp-hero-photo img {
-  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-  object-fit: cover; object-position: 50% 18%;
-  /* Fades the photograph into the page at the top and bottom. */
-  -webkit-mask-image: linear-gradient(to bottom, var(--scrim-clear) 0, var(--bg-main) 14%, var(--bg-main) 76%, var(--scrim-clear) 100%);
-  mask-image: linear-gradient(to bottom, var(--scrim-clear) 0, var(--bg-main) 14%, var(--bg-main) 76%, var(--scrim-clear) 100%);
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 42%;
 }
 .lp-hero-photo::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(to bottom, var(--scrim-soft) 0%, var(--scrim-hero) 36%, var(--scrim-medium) 72%, var(--bg-main) 100%);
+  background: linear-gradient(
+    to bottom,
+    var(--bg-main) 0%,
+    var(--scrim-hero) 16%,
+    var(--scrim-hero) 50%,
+    var(--scrim-medium) 68%,
+    var(--scrim-strong) 84%,
+    var(--scrim-deep) 93%,
+    var(--bg-main) 100%
+  );
 }
 .lp-hero-copy {
-  position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; align-items: center; text-align: center;
-  margin-top: calc(var(--fs-hero) * -0.12); padding: 0 var(--public-gutter) clamp(1rem, 5svh, 4.5rem);
+  position: relative; z-index: 1; width: 100%; max-width: var(--page-max);
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: clamp(3rem, 12svh, 8rem) var(--public-gutter) clamp(1.5rem, 5svh, 4.5rem);
 }
 .lp .lp-hero-title { display: flex; flex-direction: column; font-size: var(--fs-hero); line-height: var(--leading-display); text-transform: uppercase; margin-bottom: clamp(0.75rem, 3svh, 2rem); }
 .lp p.lp-hero-text { display: none; }
@@ -117,7 +124,7 @@
 .lp-begin::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
-    linear-gradient(to bottom, var(--scrim-soft) 0%, var(--scrim-medium) 42%, var(--scrim-strong) 74%, var(--bg-main) 98%),
+    linear-gradient(to bottom, var(--scrim-soft) 0%, var(--scrim-medium) 42%, var(--scrim-strong) 74%, var(--bg-main) 100%),
     radial-gradient(75% 85% at 24% 72%, var(--scrim-strong) 0%, var(--scrim-clear) 75%);
 }
 .lp-begin-copy { position: relative; z-index: 1; width: 100%; max-width: var(--page-max); margin: 0 auto; padding: var(--sp-12) var(--public-gutter); }
@@ -134,11 +141,24 @@
 
 /* ── Phone (390 frames) ─────────────────────────────────────── */
 @media (max-width: 900px) {
-  .lp-hero-photo img { object-position: 50% 22%; }
-  .lp-hero-photo::after {
-    background: linear-gradient(to bottom, var(--scrim-soft) 0%, var(--scrim-hero) 32%, var(--scrim-strong) 74%, var(--bg-main) 96%);
+  .lp-hero {
+    min-height: max(32rem, calc(100vh - var(--public-header-h)));
+    min-height: max(32rem, calc(100svh - var(--public-header-h)));
   }
-  .lp-hero-copy { align-items: flex-start; align-self: stretch; text-align: left; margin-top: calc(var(--fs-hero) * -0.9); padding-bottom: clamp(1rem, 6svh, 3.5rem); }
+  .lp-hero-photo img { object-position: 50% 32%; }
+  .lp-hero-photo::after {
+    background: linear-gradient(
+      to bottom,
+      var(--bg-main) 0%,
+      var(--scrim-hero) 16%,
+      var(--scrim-hero) 48%,
+      var(--scrim-medium) 66%,
+      var(--scrim-strong) 82%,
+      var(--scrim-deep) 92%,
+      var(--bg-main) 100%
+    );
+  }
+  .lp-hero-copy { align-items: flex-start; text-align: left; padding-bottom: clamp(1.5rem, 6svh, 3.5rem); }
   .lp .lp-hero-title { margin-bottom: clamp(0.75rem, 2.4svh, 1.25rem); line-height: 0.92; }
   .lp .lp-hero-title > span:first-child { display: block; max-width: 5.5em; }
   .lp .lp-hero-title > span:first-child em { font-style: normal; } /* upright in the phone frame */
@@ -174,14 +194,16 @@
   .lp-audience { background: var(--surface-hover); padding-bottom: var(--sp-2); }
 
   .lp-begin { min-height: max(34rem, 70svh); }
-  .lp-begin-photo { bottom: auto; height: 58%; }
-  .lp-begin-photo img {
-    object-position: 50% 18%;
-    -webkit-mask-image: linear-gradient(to bottom, var(--bg-main) 60%, var(--scrim-clear) 100%);
-    mask-image: linear-gradient(to bottom, var(--bg-main) 60%, var(--scrim-clear) 100%);
-  }
+  .lp-begin-photo img { object-position: 50% 18%; }
   .lp-begin::after {
-    background: linear-gradient(to bottom, var(--scrim-hero) 0%, var(--scrim-medium) 34%, var(--scrim-deep) 54%, var(--bg-main) 72%);
+    background: linear-gradient(
+      to bottom,
+      var(--scrim-clear) 0%,
+      var(--scrim-hero) 38%,
+      var(--scrim-strong) 68%,
+      var(--scrim-deep) 86%,
+      var(--bg-main) 100%
+    );
   }
   .lp-begin-copy { padding-top: var(--sp-5); padding-bottom: var(--sp-5); }
   .lp-begin-actions { flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
@@ -195,9 +217,25 @@
   .lp-for, .lp-mosaic { background: var(--mobile-section-fill); }
   .lp-audience { background: var(--mobile-signal-surface); }
   .lp-hero-photo::after {
-    background: linear-gradient(to bottom, var(--scrim-soft) 0%, var(--scrim-hero) 32%, var(--scrim-strong) 74%, var(--mobile-landing-canvas) 96%);
+    background: linear-gradient(
+      to bottom,
+      var(--bg-main) 0%,
+      var(--scrim-hero) 16%,
+      var(--scrim-hero) 48%,
+      var(--scrim-medium) 66%,
+      var(--scrim-strong) 82%,
+      var(--scrim-deep) 92%,
+      var(--mobile-landing-canvas) 100%
+    );
   }
   .lp-begin::after {
-    background: linear-gradient(to bottom, var(--scrim-hero) 0%, var(--scrim-medium) 34%, var(--scrim-deep) 54%, var(--mobile-landing-canvas) 72%);
+    background: linear-gradient(
+      to bottom,
+      var(--scrim-clear) 0%,
+      var(--scrim-hero) 38%,
+      var(--scrim-strong) 68%,
+      var(--scrim-deep) 86%,
+      var(--mobile-landing-canvas) 100%
+    );
   }
 }
