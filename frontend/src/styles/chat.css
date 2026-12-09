@@ -638,3 +638,29 @@
   .chat-suggestions { padding: var(--sp-2) var(--page-gutter) 0; }
   .chat-foot { padding: var(--sp-3) var(--page-gutter); }
 }
+
+/* ── Mobile Chat measured screen tokens (<= 767px) ─────────── */
+@media (max-width: 767px) {
+  .chat-context {
+    background: var(--mobile-chat-context-bg);
+  }
+  .chat-feed {
+    padding: var(--mobile-chat-thread-pad);
+    gap: var(--mobile-chat-msg-gap);
+  }
+  .chat-msg,
+  .chat-msg--user {
+    padding: var(--mobile-chat-msg-pad);
+  }
+  .chat-msg--user {
+    background: var(--mobile-chat-user-bg);
+    border-color: var(--mobile-chat-user-bg);
+  }
+  .chat-msg--oscill {
+    border-color: var(--mobile-chat-reply-border);
+  }
+  .chat-composer {
+    background: var(--mobile-chat-user-bg);
+    border-color: var(--mobile-chat-composer-border);
+  }
+}

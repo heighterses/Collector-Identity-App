@@ -31,7 +31,7 @@ const ProfilePieCharts = ({ patterns }) => {
     palette: readSegmentPalette(),
     textSecondary: readToken('--text-secondary'),
     surface: readToken('--surface'),
-    fontBody: readToken('--font-body') || 'Inter, sans-serif',
+    fontBody: readToken('--font-body') || "'PP Neue Montreal', sans-serif",
   }), [mode]);
 
   const donutOptions = useMemo(() => ({

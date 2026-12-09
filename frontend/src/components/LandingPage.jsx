@@ -29,7 +29,10 @@ const LandingPage = ({ onAuthSuccess }) => {
 
   const openAuth = (mode) => {
     const method = view === 'landing' ? 'pushState' : 'replaceState';
-    window.history[method]({ publicView: mode }, '');
+    const nextDepth = method === 'pushState'
+      ? (window.history.state?.oscillDepth || 0) + 1
+      : (window.history.state?.oscillDepth || 0);
+    window.history[method]({ publicView: mode, oscillDepth: nextDepth }, '');
     setView(mode);
     window.scrollTo(0, 0);
   };

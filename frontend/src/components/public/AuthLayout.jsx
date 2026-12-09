@@ -1,3 +1,5 @@
+import authPoster from '../../assets/images/auth-poster.png';
+
 /**
  * Two-column sign-up layout: form on the left, framed OSCILL poster panel on
  * the right (hidden on phones). Used by sign up, sign in and password reset.
@@ -13,7 +15,7 @@ const AuthLayout = ({ kicker, title, lead, children }) => (
       </div>
     </section>
     <div className="auth-art" aria-hidden="true">
-      <img src="/images/placeholders/auth-poster.jpg" alt="" />
+      <img src={authPoster} alt="" />
     </div>
   </main>
 );

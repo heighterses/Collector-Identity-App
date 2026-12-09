@@ -160,13 +160,16 @@ const App = () => {
   // Keep currentPage/selectedArtworkId in sync with browser back/forward.
   useEffect(() => {
     const onPopState = () => {
+      if (isAuthenticated && window.location.pathname === '/') {
+        window.history.replaceState(window.history.state, '', '/dashboard');
+      }
       const { page, artworkId } = pageFromPath(window.location.pathname);
       setCurrentPage(page);
       setSelectedArtworkId(artworkId);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [isAuthenticated]);
 
   // ── Load everything from the server ─────────────────────────
   const checkAuthAndLoad = async () => {
@@ -213,7 +216,8 @@ const App = () => {
     setCurrentPage(id);
     setSelectedArtworkId(artworkId || null);
     setChatArtworkId(id === 'chat' ? artworkId : null);
-    window.history.pushState({}, '', pathForPage(id, artworkId));
+    const nextDepth = (window.history.state?.oscillDepth || 0) + 1;
+    window.history.pushState({ page: id, artworkId, oscillDepth: nextDepth }, '', pathForPage(id, artworkId));
     window.scrollTo(0, 0);
   };
 
@@ -251,6 +255,16 @@ const App = () => {
     await handleArtworkAddedInPlace();
     setOnboarding(false);
     navigateTo(pageId);
+  };
+
+  const handleOnboardingBack = () => {
+    if (currentUser?.id) clearProgress(currentUser.id);
+    setOnboarding(false);
+    if ((window.history.state?.oscillDepth || 0) > 0) {
+      window.history.go(-1);
+    } else {
+      navigateTo('dashboard');
+    }
   };
 
   const handleArtworkDeleted = async () => {
@@ -410,6 +424,7 @@ const App = () => {
         onUserChange={(changes) => setCurrentUser(prev => ({ ...prev, ...changes }))}
         onArtworkCreated={handleArtworkAddedInPlace}
         onRefresh={handleArtworkAddedInPlace}
+        onBack={handleOnboardingBack}
         onFinish={finishOnboarding}
         onLogout={handleLogout}
       />

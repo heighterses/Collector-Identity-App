@@ -5,11 +5,11 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* The display face ships in one weight: never synthesize bold. */
+/* Self-hosted fonts ship exact weights and italic: never synthesize bold or oblique. */
 html {
   font-size: 16px;
   scroll-behavior: smooth;
-  font-synthesis: style;
+  font-synthesis: none;
 }
 
 /* Lining figures prevent old-style "1" from reading as "I"; clip avoids breaking sticky headers. */
@@ -25,13 +25,30 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1, h2, h3, h4, h5 {
   font-family: var(--font-display);
   font-weight: var(--heading-weight);
   line-height: var(--heading-leading);
   letter-spacing: var(--heading-tracking);
   color: var(--text-primary);
 }
+h1 { font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: var(--ls-h1); }
+h2 { font-size: var(--fs-h2); line-height: var(--lh-h2); letter-spacing: var(--ls-h2); }
+h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); letter-spacing: var(--ls-h3); }
+h4 { font-size: var(--fs-h4); line-height: var(--lh-h4); letter-spacing: var(--ls-h4); }
+h5 { font-size: var(--fs-h5); line-height: var(--lh-h5); letter-spacing: var(--ls-h5); }
+h6 {
+  font-family: var(--font-body);
+  font-weight: var(--weight-regular);
+  font-size: var(--fs-h6);
+  line-height: var(--lh-h6);
+  letter-spacing: var(--ls-h6);
+  color: var(--text-primary);
+}
+.type-monumental { font-family: var(--font-display); font-weight: var(--heading-weight); font-size: var(--fs-monumental); line-height: var(--lh-monumental); letter-spacing: var(--ls-monumental); }
+.type-display { font-family: var(--font-display); font-weight: var(--heading-weight); font-size: var(--fs-display); line-height: var(--lh-display); letter-spacing: var(--ls-display); }
+.type-editorial-italic { font-family: var(--font-display); font-weight: var(--heading-weight); font-style: italic; font-size: var(--fs-editorial-italic); line-height: var(--lh-editorial-italic); letter-spacing: var(--ls-editorial-italic); }
+.type-accent { font-family: var(--font-display); font-weight: var(--heading-weight); font-style: italic; font-size: var(--fs-accent); line-height: var(--lh-accent); }
 
 p { line-height: var(--leading-copy); color: var(--text-secondary); }
 img { display: block; max-width: 100%; }

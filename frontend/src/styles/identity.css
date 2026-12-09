@@ -504,7 +504,7 @@
 .idh-hero {
   background:
     linear-gradient(to bottom, var(--scrim-clear) 0%, var(--scrim-soft) 58%, var(--bg-main) 100%),
-    url('/images/placeholders/identity-history-hero.jpg') center top / cover no-repeat,
+    url('../assets/images/history-hero.png') center top / cover no-repeat,
     var(--photo-fallback-low);
   border-bottom: var(--border-hairline);
 }

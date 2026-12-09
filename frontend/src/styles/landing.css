@@ -53,12 +53,13 @@
 .lp p.lp-about-text { grid-area: text; margin-top: var(--sp-8); font-size: var(--fs-body-lg); line-height: var(--leading-normal); }
 
 /* ── Identity Expressions ───────────────────────────────────── */
-.lp-mosaic { position: relative; max-width: var(--page-max); margin: 0 auto; padding: var(--sp-32) var(--public-gutter) var(--sp-16); }
-.lp-mosaic-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
-.lp-tile { aspect-ratio: 327 / 286; overflow: hidden; background: var(--photo-fallback); }
+.lp-mosaic { position: relative; max-width: var(--page-max); margin: 0 auto; padding: var(--section-py) var(--public-gutter) var(--sp-16); }
+.lp-mosaic-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--artwork-gap); }
+.lp-tile { position: relative; aspect-ratio: 327 / 286; overflow: hidden; background: var(--photo-fallback); border-radius: var(--artwork-radius); }
+.lp-tile::after { content: ''; position: absolute; inset: 0; background: var(--mosaic-scrim); pointer-events: none; }
 .lp-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .lp-mosaic-copy {
-  position: absolute; inset: var(--sp-32) var(--public-gutter) var(--sp-16); pointer-events: none;
+  position: absolute; inset: var(--section-py) var(--public-gutter) var(--sp-16); pointer-events: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-6);
 }
 .lp .lp-mosaic-title { display: flex; flex-direction: column; align-items: center; font-size: var(--fs-mosaic); line-height: var(--leading-display); }
@@ -73,7 +74,7 @@
 .lp-lead .lp-kicker { padding-bottom: var(--sp-3); }
 
 /* ── How it works ───────────────────────────────────────────── */
-.lp-how { padding-top: var(--sp-20); padding-bottom: var(--sp-24); }
+.lp-how { padding-top: var(--section-py); padding-bottom: var(--section-py); }
 .lp .lp-how-title { font-size: var(--fs-statement); line-height: var(--leading-display); }
 .lp-steps { margin-top: var(--sp-12); list-style: none; border-top: var(--border-hairline); }
 .lp-step {
@@ -86,11 +87,16 @@
 .lp p.lp-how-foot { margin-top: var(--sp-6); font-size: var(--fs-body); }
 
 /* ── Who it's for ───────────────────────────────────────────── */
-.lp-for { max-width: none; background: var(--surface); padding-top: var(--sp-24); padding-bottom: var(--sp-24); }
+.lp-for { max-width: none; background: var(--surface); padding-top: var(--section-py); padding-bottom: var(--section-py); }
 .lp-for > * { max-width: calc(var(--page-max) - var(--public-gutter) * 2); margin-left: auto; margin-right: auto; }
 .lp .lp-for-title { font-size: var(--fs-audience); line-height: var(--leading-display); }
-.lp-audiences { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); margin-top: var(--sp-12); }
-.lp-audience img { display: block; width: 100%; aspect-ratio: 11 / 10; object-fit: cover; }
+.lp-audiences { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--artwork-gap); margin-top: var(--sp-12); }
+.lp-audience { outline: none; }
+.lp-audience-media { position: relative; overflow: hidden; border-radius: var(--artwork-radius); }
+.lp-audience-img { display: block; width: 100%; aspect-ratio: 11 / 10; object-fit: cover; }
+.lp-audience-img--color { position: absolute; inset: 0; height: 100%; opacity: 0; transition: opacity var(--t-normal) var(--ease); }
+.lp-audience:hover .lp-audience-img--color,
+.lp-audience:focus-within .lp-audience-img--color { opacity: 1; }
 .lp .lp-audience-title { margin-top: var(--sp-5); font-size: var(--fs-title); text-transform: uppercase; color: var(--accent); }
 .lp p.lp-audience-text { margin-top: var(--sp-1); font-size: var(--fs-body); color: var(--text-primary); }
 
@@ -135,7 +141,7 @@
   .lp p.lp-about-note { order: 1; margin-top: var(--sp-5); font-size: var(--fs-small); }
 
   .lp-mosaic { padding-top: var(--sp-5); padding-bottom: var(--sp-5); background: var(--surface); }
-  .lp-mosaic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+  .lp-mosaic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--artwork-gap); }
   .lp-tile { aspect-ratio: 171 / 150; }
   .lp-tile:nth-child(n + 7) { display: none; }
   .lp-mosaic-copy { inset: var(--sp-5) var(--public-gutter); gap: var(--sp-3); }
@@ -144,7 +150,7 @@
   .lp-lead { display: block; }
   .lp-lead .lp-kicker { padding-bottom: var(--sp-5); }
 
-  .lp-how { padding-top: var(--sp-16); padding-bottom: var(--sp-12); }
+  .lp-how { padding-top: var(--section-py); padding-bottom: var(--sp-12); }
   .lp-steps { margin-top: var(--sp-5); border-top: 0; }
   .lp-step { grid-template-columns: 34px minmax(0, 1fr); grid-template-areas: "num title" "text text"; row-gap: var(--sp-3); padding: var(--sp-4) 0 var(--sp-6); }
   .lp-step-num { grid-area: num; }
@@ -152,7 +158,7 @@
   .lp p.lp-step-text { grid-area: text; }
   .lp p.lp-how-foot { font-size: var(--fs-small); }
 
-  .lp-for { padding-top: var(--sp-16); padding-bottom: var(--sp-16); }
+  .lp-for { padding-top: var(--section-py); padding-bottom: var(--section-py); }
   .lp-audiences { grid-template-columns: 1fr; gap: var(--sp-8); margin-top: var(--sp-6); }
   .lp .lp-audience-title { margin-top: var(--sp-4); text-transform: none; }
   .lp-audience { background: var(--surface-hover); padding-bottom: var(--sp-2); }
@@ -163,4 +169,12 @@
   .lp-begin-copy { padding-top: var(--sp-5); padding-bottom: var(--sp-5); }
   .lp-begin-actions { flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
   .lp-begin-actions .os-btn { min-width: 206px; }
+}
+
+/* ── Mobile measured screen tokens (<= 767px) ───────────────── */
+@media (max-width: 767px) {
+  .lp { background: var(--mobile-landing-canvas); }
+  .lp p { color: var(--mobile-supporting-text); }
+  .lp-for, .lp-mosaic { background: var(--mobile-section-fill); }
+  .lp-audience { background: var(--mobile-signal-surface); }
 }

@@ -1,12 +1,41 @@
 import { Button } from '../ui/index.js';
+import llLogo from '../../assets/ll.svg';
+import heroImg from '../../assets/images/hero.png';
+import aboutImg from '../../assets/images/section-2-landing.png';
+import beginImg from '../../assets/images/immersive-background.png';
+import art1 from '../../assets/images/art-1.png';
+import art2 from '../../assets/images/art-2.png';
+import art3 from '../../assets/images/art-3.png';
+import art4 from '../../assets/images/art-4.png';
+import art5 from '../../assets/images/art-5.png';
+import art6 from '../../assets/images/art-6.png';
+import art7 from '../../assets/images/art-7.png';
+import art8 from '../../assets/images/art-8.png';
+import art9 from '../../assets/images/art-9.png';
+import art10 from '../../assets/images/art-10.png';
+import art11 from '../../assets/images/art-11.png';
+import art12 from '../../assets/images/art-12.png';
+import forArtist from '../../assets/images/for-artist.png';
+import forArtistColor from '../../assets/images/for-artist-color.png';
+import forCollector from '../../assets/images/for-collector.png';
+import forCollectorColor from '../../assets/images/for-collector-color.png';
+import forEnthusiast from '../../assets/images/for-enthusiast.png';
+import forEnthusiastColor from '../../assets/images/for-enthusiast-color.png';
 
-// Placeholder photography cut from the design exports (design/ASSETS.md).
-const IMG = '/images/placeholders';
-
-// All 12 mosaic tiles cut from the design exports (the first six are the phone layout).
+// All 12 hi-res mosaic tiles (the first six are the phone layout).
 const MOSAIC = [
-  '01-windows', '02-orchestra', '03-roses', '04-figure', '05-crossroads', '06-blossom',
-  '07-amber', '08-sea', '09-couple', '10-butterfly', '11-lily', '12-candle',
+  ['art-1', art1],
+  ['art-2', art2],
+  ['art-3', art3],
+  ['art-4', art4],
+  ['art-5', art5],
+  ['art-6', art6],
+  ['art-7', art7],
+  ['art-8', art8],
+  ['art-9', art9],
+  ['art-10', art10],
+  ['art-11', art11],
+  ['art-12', art12],
 ];
 
 const STEPS = [
@@ -17,17 +46,16 @@ const STEPS = [
 ];
 
 const AUDIENCES = [
-  ['artist', 'Artist', 'What is my work revealing about my creative identity?'],
-  ['collector', 'Collector', 'What does my collection say about me?'],
-  ['enthusiast', 'Enthusiast', 'Why do I like what I like?'],
+  ['artist', 'Artist', 'What is my work revealing about my creative identity?', forArtist, forArtistColor],
+  ['collector', 'Collector', 'What does my collection say about me?', forCollector, forCollectorColor],
+  ['enthusiast', 'Enthusiast', 'Why do I like what I like?', forEnthusiast, forEnthusiastColor],
 ];
 
 export const Hero = ({ onBegin }) => (
   <section className="lp-hero">
-    <picture className="lp-hero-photo">
-      <source media="(max-width: 900px)" srcSet={`${IMG}/landing-hero-gallery-mobile.jpg`} />
-      <img src={`${IMG}/landing-hero-gallery.jpg`} alt="" />
-    </picture>
+    <div className="lp-hero-photo">
+      <img src={heroImg} alt="" />
+    </div>
     <div className="lp-hero-copy">
       <h1 className="lp-hero-title">
         <span>The <em>Art</em> of </span>
@@ -46,7 +74,7 @@ export const About = () => (
     <p className="lp-about-note">Not a questionnaire. Not a personality test.</p>
     <img
       className="lp-about-photo"
-      src={`${IMG}/landing-about-silhouettes.jpg`}
+      src={aboutImg}
       alt="Visitors looking at framed photographs in a gallery"
       loading="lazy"
     />
@@ -61,16 +89,16 @@ export const About = () => (
 export const Mosaic = () => (
   <section className="lp-mosaic" aria-labelledby="lp-mosaic-title">
     <div className="lp-mosaic-grid" aria-hidden="true">
-      {MOSAIC.map((name, i) => (
-        <div className="lp-tile" key={name || `fallback-${i}`}>
-          {name && <img src={`${IMG}/landing-mosaic-${name}.jpg`} alt="" loading="lazy" />}
+      {MOSAIC.map(([id, src]) => (
+        <div className="lp-tile" key={id}>
+          <img src={src} alt="" loading="lazy" />
         </div>
       ))}
     </div>
     <div className="lp-mosaic-copy">
       <h2 id="lp-mosaic-title" className="lp-mosaic-title"><span>Identity </span><span>Expressions</span></h2>
       <span className="lp-mosaic-badge" aria-hidden="true">
-        <img src={`${IMG}/wordmark-ll.png`} alt="" />
+        <img src={llLogo} alt="" />
       </span>
     </div>
   </section>
@@ -105,9 +133,12 @@ export const ForCreatives = () => (
       <h2 className="lp-for-title">Different relationships with art. The same instinct to look closer.</h2>
     </div>
     <div className="lp-audiences">
-      {AUDIENCES.map(([id, title, question]) => (
-        <article className="lp-audience" key={id}>
-          <img src={`${IMG}/landing-for-${id}.jpg`} alt="" loading="lazy" />
+      {AUDIENCES.map(([id, title, question, defaultSrc, colorSrc]) => (
+        <article className="lp-audience" key={id} tabIndex={0}>
+          <div className="lp-audience-media">
+            <img className="lp-audience-img" src={defaultSrc} alt="" loading="lazy" />
+            <img className="lp-audience-img lp-audience-img--color" src={colorSrc} alt="" loading="lazy" aria-hidden="true" />
+          </div>
           <h3 className="lp-audience-title">{title}</h3>
           <p className="lp-audience-text">{question}</p>
         </article>
@@ -118,10 +149,9 @@ export const ForCreatives = () => (
 
 export const BeginClosing = ({ onBegin, onHow }) => (
   <section className="lp-begin">
-    <picture className="lp-begin-photo">
-      <source media="(max-width: 900px)" srcSet={`${IMG}/landing-begin-curtain-mobile.jpg`} />
-      <img src={`${IMG}/landing-begin-curtain.jpg`} alt="" loading="lazy" />
-    </picture>
+    <div className="lp-begin-photo">
+      <img src={beginImg} alt="" loading="lazy" />
+    </div>
     <div className="lp-begin-copy">
       <p className="lp-kicker">The pattern beneath your attention</p>
       <h2 className="lp-begin-title"><span>Begin with </span><span>one <em>Artwork</em></span></h2>

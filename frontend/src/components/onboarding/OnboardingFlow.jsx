@@ -8,7 +8,7 @@ import { readProgress, saveProgress } from './progress.js';
  * First-run flow: welcome → persona → intent → first artwork (Step X of 4),
  * then the add-artwork flow (Step X of 3). Progress survives a refresh.
  */
-const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefresh, onFinish, onLogout }) => {
+const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefresh, onBack, onFinish, onLogout }) => {
   const [progress] = useState(() => readProgress(user.id));
   const [step, setStep] = useState(() => {
     const saved = progress?.step || 'welcome';
@@ -99,7 +99,7 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
         />
       );
     default:
-      return <WelcomeStep menuItems={menuItems} onNext={() => setStep('persona')} onLogout={onLogout} />;
+      return <WelcomeStep menuItems={menuItems} onBack={onBack} onNext={() => setStep('persona')} />;
   }
 };
 

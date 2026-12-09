@@ -1,75 +1,156 @@
 /* ============================================================
    OSCILL DESIGN TOKENS — the only place colour, type, spacing,
    radius and border values are defined.
-
-   KNOWN      = taken from the design file.
-   estimated  = measured or sampled from the PNG exports. Replace
-                with the exact value when it is available.
+   Official OSCILL Figma style-sheet tokens & self-hosted fonts.
    ============================================================ */
 
-/* ── Colour: dark (default) ─────────────────────────────────── */
+/* ── Self-hosted fonts ──────────────────────────────────────── */
+@font-face {
+  font-family: 'IvyPresto Display';
+  src: url('../assets/fonts/IvyPresto Display Thin-normal-100-100.ttf') format('truetype');
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IvyPresto Display';
+  src: url('../assets/fonts/IvyPresto Display Thin-italic-100-100.ttf') format('truetype');
+  font-weight: 100;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'PP Neue Montreal';
+  src: url('../assets/fonts/PP Neue Montreal Book-normal-300-100.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'PP Neue Montreal';
+  src: url('../assets/fonts/PP Neue Montreal-normal-400-100.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Colour: Gallery Dark (default) ─────────────────────────── */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Text */
-  --text-primary:    #FFFFFF;                 /* KNOWN  text/primary */
-  --text-secondary:  #CCCCCC;                 /* estimated */
-  --text-muted:      #9A9A9A;                 /* estimated */
-  --text-faint:      #808080;                 /* estimated */
+  /* Core Gallery Dark palette */
+  --color-canvas:    #020202;
+  --bg-main:         #020202;
+  --text-primary:    #FFFFFF;
+  --text-secondary:  #CCCCCC;
+  --text-muted:      #9A9A9A;
+  --text-faint:      #808080;
+  --warm-white:      #EFEEEC;
 
   /* Surfaces */
-  --bg-main:         #020202;                 /* estimated */
-  --surface:         #0A0A0A;                 /* estimated: cards, inputs */
-  --surface-hover:   #111111;                 /* estimated: inactive tabs */
-  --surface-raised:  #1E1E1E;                 /* estimated: search, own chat bubble */
-  --overlay:         rgba(0, 0, 0, 0.72);     /* estimated */
+  --surface:         #0A0A0A;
+  --surface-hover:   #111111;
+  --control-surface: #1E1E1E;
+  --surface-raised:  var(--control-surface);
+  --overlay:         rgba(0, 0, 0, 0.72);
 
-  /* Lines */
-  --border-subtle:   #1B1B1B;                 /* estimated: hairlines */
-  --border-strong:   #3B3B3B;                 /* estimated: outline buttons */
-  --border-inverse:  #CCCCCC;                 /* estimated: back button outline */
+  /* Borders (white alpha) */
+  --border-subtle:   #FFFFFF1A;   /* 10% white */
+  --border-standard: #FFFFFF33;   /* 20% white */
+  --border-strong:   #FFFFFF66;   /* 40% white */
+  --border-inverse:  #CCCCCC;
 
   /* Gold accent */
-  --accent:          #C9B46D;                 /* estimated */
-  --accent-hover:    #D8C687;                 /* estimated */
-  --accent-muted:    #695F3B;                 /* estimated: selected underline */
-  --accent-subtle:   rgba(201, 180, 109, 0.14); /* estimated */
-  --on-accent:       #020202;                 /* estimated */
+  --accent:          #C9B46D;
+  --accent-hover:    #D8C687;
+  --accent-muted:    #695F3B;
+  --accent-subtle:   rgba(201, 180, 109, 0.14);
+  --on-accent:       #020202;
 
   /* Primary (solid white) button */
-  --button-primary-bg:       #FFFFFF;         /* estimated */
-  --button-primary-bg-hover: #E6E6E6;         /* estimated */
-  --button-primary-text:     #020202;         /* estimated */
+  --button-primary-bg:       #FFFFFF;
+  --button-primary-bg-hover: #EFEEEC;
+  --button-primary-text:     #020202;
 
   /* Status */
-  --danger:          #EB8C7A;                 /* estimated */
-  --danger-bg:       rgba(235, 140, 122, 0.12); /* estimated */
-  --success:         #7FB894;                 /* estimated: not in design */
-  --success-bg:      rgba(127, 184, 148, 0.12); /* estimated */
+  --settings-destructive: #EB8C7A;
+  --settings-active:      #C9B46D;
+  --danger:               var(--settings-destructive);
+  --danger-bg:            rgba(235, 140, 122, 0.12);
+  --success:              #7FB894;
+  --success-bg:           rgba(127, 184, 148, 0.12);
+
+  /* Measured screen tokens: Desktop nav */
+  --nav-desktop-bg:       #020202;
+  --nav-desktop-link:     #CCCCCC;
+  --nav-desktop-divider:  #FFFFFF1A;
+  --nav-desktop-h:        84px;
+  --nav-desktop-px:       64px;
+  --nav-desktop-fs:       11px;
+  --nav-desktop-tracking: 0.12em;
+
+  /* Measured screen tokens: Desktop Privacy / AI & Data */
+  --settings-title-fs:     48px;
+  --settings-title-lh:     1.1;
+  --settings-title-ls:     -0.03em;
+  --settings-row-title-fs: 32px;
+  --settings-row-title-lh: 1.3;
+  --settings-intro-fs:     14px;
+  --settings-intro-lh:     1.55;
+  --settings-desktop-px:   64px;
+
+  /* Measured screen tokens: Mobile Settings (Preferences / Privacy / AI & Data) */
+  --mobile-settings-canvas:      #050505;
+  --mobile-settings-tab-bg:      #111110;
+  --mobile-settings-heading:     #F3F0E8;
+  --mobile-settings-secondary:   #AAA9A3;
+  --mobile-settings-border:      #30302D;
+  --mobile-settings-destructive: #D3482F;
+  --mobile-settings-px:          20px;
+  --mobile-settings-gap:         20px;
+  --mobile-settings-tab-h:       48px;
+
+  /* Measured screen tokens: Mobile Chat */
+  --mobile-chat-user-bg:         #1C1C1C;
+  --mobile-chat-reply-border:    #292929;
+  --mobile-chat-composer-border: #383838;
+  --mobile-chat-context-bg:      #0E0E0E;
+  --mobile-chat-thread-pad:      20px 16px;
+  --mobile-chat-msg-gap:         14px;
+  --mobile-chat-msg-pad:         12px 14px;
+
+  /* Measured screen tokens: Mobile Landing / Home */
+  --mobile-landing-canvas:  #060606;
+  --mobile-section-fill:    #0E0E0E;
+  --mobile-home-canvas:     #050505;
+  --mobile-signal-surface:  #111111;
+  --mobile-supporting-text: #A6A6A0;
 
   /* Chart segments — OSCILL dark/gold/ivory/stone/neutral palette */
   --seg-1: #C9B46D; --seg-2: #E2DAC2; --seg-3: #8F8779; --seg-4: #9E8C52; --seg-5: #45423C;
 
-  --shimmer: rgba(255, 255, 255, 0.06);       /* estimated */
+  --shimmer: rgba(255, 255, 255, 0.06);
 
-  /* Home hero: stands in for the gallery wall and floor photograph. */
-  --frame:       #4B4E52;                     /* estimated: picture frame */
+  /* Home hero frame & gallery room fallback */
+  --frame: #4B4E52;
   --gallery-room:
-    linear-gradient(to bottom, #020202 0%, #121110 24%, #23201D 66%, #0B0A09 78%, #3A342C 79%, #17140F 100%); /* estimated */
+    linear-gradient(to bottom, #020202 0%, #121110 24%, #23201D 66%, #0B0A09 78%, #3A342C 79%, #17140F 100%);
 
-  /* Photography */
-  --scrim-clear: rgba(2, 2, 2, 0);            /* estimated */
-  --scrim-soft:  rgba(2, 2, 2, 0.55);         /* estimated */
-  --wordmark-faint: 0.09;                     /* estimated: footer wordmark opacity */
-  /* Stands in for photographs that cannot be cut cleanly from the exports. */
+  /* Photography & overlays */
+  --scrim-clear:    rgba(2, 2, 2, 0);
+  --scrim-soft:     rgba(2, 2, 2, 0.55);
+  --mosaic-scrim:   rgba(2, 2, 2, 0.42);
+  --wordmark-faint: 0.09;
   --photo-fallback:
     radial-gradient(70% 55% at 62% 38%, rgba(201, 180, 109, 0.16), transparent 70%),
-    radial-gradient(120% 100% at 80% 20%, #2A261F 0%, #0F0E0C 52%, #020202 100%); /* estimated */
-  /* Same, lit from below: for panels that sit under the header. */
+    radial-gradient(120% 100% at 80% 20%, #2A261F 0%, #0F0E0C 52%, #020202 100%);
   --photo-fallback-low:
     radial-gradient(65% 50% at 50% 72%, rgba(201, 180, 109, 0.13), transparent 70%),
-    radial-gradient(120% 100% at 50% 90%, #1C1A15 0%, #0B0A09 55%, #020202 100%); /* estimated */
+    radial-gradient(120% 100% at 50% 90%, #1C1A15 0%, #0B0A09 55%, #020202 100%);
 }
 
 /* ── Colour: light ──────────────────────────────────────────────
@@ -81,81 +162,106 @@
 
 :root {
   /* ── Type families ────────────────────────────────────────── */
-  /* The design uses IvyPresto Display (KNOWN). "ivypresto-display" is a guess
-     at the Adobe family name; Cormorant Garamond 300 renders until the kit
-     is added in index.html. */
-  --font-display: "ivypresto-display", "Cormorant Garamond", Georgia, serif;
-  /* TODO: confirm the body typeface with the designer. */
-  --font-body:    "Inter", -apple-system, "Segoe UI", Arial, sans-serif;  /* estimated */
+  --font-display: 'IvyPresto Display', Georgia, 'Times New Roman', serif;
+  --font-body:    'PP Neue Montreal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
 
   /* Legacy names */
   --font-serif: var(--font-display);
   --font-sans:  var(--font-body);
 
-  /* ── Headings ─────────────────────────────────────────────── */
-  --heading-weight:   100;                    /* KNOWN  Thin */
-  --heading-leading:  1.1;                    /* KNOWN  110% */
-  --heading-tracking: -0.03em;                /* KNOWN  -3% */
+  /* ── Heading defaults ─────────────────────────────────────── */
+  --heading-weight:   100;
+  --heading-leading:  1.1;
+  --heading-tracking: -0.03em;
 
-  /* ── Display type scale (desktop) ─────────────────────────── */
-  --fs-display-xl: 84px;                      /* estimated: onboarding titles */
-  --fs-display-lg: 48px;                      /* estimated: page titles */
-  --fs-display-md: 40px;                      /* estimated: section titles */
-  --fs-display-sm: 30px;                      /* estimated: artwork titles */
-  --fs-title:      24px;                      /* estimated: row titles */
+  /* ── Exact Responsive Type Scale (Desktop >= 992px) ───────── */
+  --fs-monumental:       266px;  --lh-monumental:       1;    --ls-monumental:       -0.03em;
+  --fs-display:          144px;  --lh-display:          1;    --ls-display:          -0.03em;
+  --fs-h1:               80px;   --lh-h1:               1;    --ls-h1:               -0.03em;
+  --fs-h2:               88px;   --lh-h2:               1;    --ls-h2:               -0.03em;
+  --fs-h3:               48px;   --lh-h3:               1.1;  --ls-h3:               -0.03em;
+  --fs-h4:               32px;   --lh-h4:               1.3;  --ls-h4:               0em;
+  --fs-h5:               24px;   --lh-h5:               1.3;  --ls-h5:               0em;
+  --fs-h6:               16px;   --lh-h6:               1.3;  --ls-h6:               0em;
+  --fs-body-large:       20px;   --lh-body-large:       1.5;
+  --fs-body-base:        16px;   --lh-body-base:        1.5;
+  --fs-body-small:       14px;   --lh-body-small:       1.5;
+  --fs-label:            12px;   --lh-label:            1.2;
+  --fs-accent:           48px;   --lh-accent:           1;
+  --fs-editorial-italic: 88px;   --lh-editorial-italic: 1;    --ls-editorial-italic: -0.03em;
 
-  /* ── Body type scale ──────────────────────────────────────── */
-  --fs-lead:       20px;                      /* estimated */
-  --fs-body-lg:    17px;                      /* estimated */
-  --fs-body:       14px;                      /* estimated */
-  --fs-small:      13px;                      /* estimated */
-  --fs-button:     13px;                      /* estimated */
-  --fs-kicker:     11px;                      /* estimated: uppercase labels, nav */
+  /* Artwork captions */
+  --caption-gap:      16px;
+  --fs-caption-title: var(--fs-h4);
+  --fs-caption-meta:  14px;
+  --lh-caption-meta:  21px;
 
-  --tracking-kicker: 0.14em;                  /* estimated */
-  --tracking-nav:    0.08em;                  /* estimated */
-  --tracking-button: 0.05em;                  /* estimated */
+  /* ── Semantic component type scale ────────────────────────── */
+  --fs-display-xl: var(--fs-h1);
+  --fs-display-lg: var(--fs-h3);
+  --fs-display-md: var(--fs-accent);
+  --fs-display-sm: var(--fs-h4);
+  --fs-title:      var(--fs-h5);
+
+  --fs-lead:       var(--fs-body-large);
+  --fs-body-lg:    var(--fs-body-base);
+  --fs-body:       var(--fs-body-small);
+  --fs-small:      var(--fs-label);
+  --fs-button:     var(--fs-label);
+  --fs-kicker:     var(--nav-desktop-fs);
+
+  --tracking-kicker: 0.14em;
+  --tracking-nav:    var(--nav-desktop-tracking);
+  --tracking-button: 0.05em;
 
   /* ── Public and onboarding display sizes ──────────────────── */
-  --fs-hero:     clamp(40px, min(8.9vw, 14svh), 128px); /* estimated: landing hero */
-  --fs-cta:      clamp(52px, 11vw, 160px);    /* estimated: landing closing */
-  --fs-mosaic:   clamp(52px, 9vw, 130px);     /* estimated */
-  --fs-statement: clamp(40px, 5.6vw, 80px);   /* estimated */
-  --fs-audience: clamp(40px, 4.4vw, 64px);    /* estimated */
-  --fs-auth:     clamp(52px, 6.7vw, 96px);    /* estimated */
-  --leading-display: 0.96;                    /* estimated: very large capitals */
-  --leading-copy:    1.55;                    /* estimated: body copy */
+  --fs-hero:      clamp(50px, min(8.9vw, 14svh), var(--fs-display));
+  --fs-cta:       clamp(52px, 10vw, var(--fs-display));
+  --fs-mosaic:    clamp(52px, 8.5vw, 130px);
+  --fs-statement: clamp(42px, 5.6vw, var(--fs-h2));
+  --fs-audience:  clamp(37px, 4.4vw, 64px);
+  --fs-auth:      clamp(50px, 6.2vw, var(--fs-h1));
+  --leading-display: 1;
+  --leading-copy:    1.5;
 
-  /* ── Spacing ──────────────────────────────────────────────── */
-  --sp-1:  4px;   --sp-2:  8px;   --sp-3:  12px;  --sp-4:  16px;   /* estimated */
-  --sp-5:  20px;  --sp-6:  24px;  --sp-8:  32px;  --sp-10: 40px;   /* estimated */
-  --sp-12: 48px;  --sp-16: 64px;  --sp-20: 80px;  --sp-24: 96px;   /* estimated */
-  --sp-32: 128px;                                                  /* estimated */
+  /* ── Spacing & Layout (Desktop >= 992px) ──────────────────── */
+  --sp-1:  4px;   --sp-2:  8px;   --sp-3:  12px;  --sp-4:  16px;
+  --sp-5:  20px;  --sp-6:  24px;  --sp-8:  32px;  --sp-10: 40px;
+  --sp-12: 48px;  --sp-16: 64px;  --sp-20: 80px;  --sp-24: 96px;
+  --sp-32: 128px;
 
-  --page-gutter: 64px;                        /* estimated: 1440 frames */
-  --page-max:    1440px;                      /* estimated */
-  --public-gutter:   48px;                    /* estimated: public frames */
-  --public-header-h: 72px;                    /* estimated */
+  --layout-max:        1440px;
+  --outer-margin:      48px;
+  --structural-gutter: 32px;
+  --artwork-gap:       16px;
+  --section-py:        112px;
+
+  --page-max:        var(--layout-max);
+  --page-gutter:     var(--outer-margin);
+  --public-gutter:   var(--outer-margin);
+  --public-header-h: 72px;
 
   /* ── Control sizes ────────────────────────────────────────── */
-  --control-h:    46px;                       /* estimated: buttons */
-  --control-h-sm: 34px;                       /* estimated: header button, chips */
-  --field-h:      48px;                       /* estimated */
-  --header-h:     80px;                       /* estimated (PNG shows ~84; ChatPage assumes 80) */
-  --step-line-h:  1px;                        /* estimated */
+  --control-h:    46px;
+  --control-h-sm: 34px;
+  --field-h:      48px;
+  --header-h:     var(--nav-desktop-h);
+  --step-line-h:  1px;
 
-  /* ── Radius: the design is square-cornered ────────────────── */
-  --radius-none: 0;                           /* estimated */
-  --r-xs:  0;  --r-sm: 0;  --r-md: 0;  --r-lg: 0;  --r-xl: 0;      /* estimated */
-  --r-full: 9999px;                           /* toggle and dots only */
+  /* ── Radius: square-cornered gallery aesthetic ────────────── */
+  --artwork-radius: 0px;
+  --radius-none:    0px;
+  --r-xs: 0; --r-sm: 0; --r-md: 0; --r-lg: 0; --r-xl: 0;
+  --r-full: 9999px;
 
   /* ── Borders ──────────────────────────────────────────────── */
-  --border-width:    1px;                     /* estimated */
+  --border-width:    1px;
   --border-hairline: var(--border-width) solid var(--border-subtle);
+  --border-default:  var(--border-width) solid var(--border-standard);
   --border-outline:  var(--border-width) solid var(--border-strong);
 
-  /* ── Shadows: the design is flat ──────────────────────────── */
-  --shadow-xs:  0 0 0 0 transparent;          /* estimated */
+  /* ── Shadows: flat gallery surfaces ───────────────────────── */
+  --shadow-xs:  0 0 0 0 transparent;
   --shadow-sm:  0 0 0 0 transparent;
   --shadow-md:  0 0 0 0 transparent;
   --shadow-lg:  0 16px 40px rgba(0, 0, 0, 0.6);
@@ -175,22 +281,48 @@
   --z-menu:   300;
 }
 
-@media (max-width: 900px) {
+/* ── Tablet (768px – 991px) ─────────────────────────────────── */
+@media (max-width: 991px) {
   :root {
-    --page-gutter: 20px;                      /* estimated: 390 frames */
-    --public-gutter:   20px;                  /* estimated */
-    --public-header-h: 60px;                  /* estimated */
-    --step-line-h: 2px;                       /* estimated */
-    --fs-body:    13px;                       /* estimated: phone frames */
-    --fs-kicker:  10px;                       /* estimated */
-    --fs-button:  12px;                       /* estimated */
-    --tracking-kicker: 0.1em;                 /* estimated */
-    --tracking-button: 0.01em;                /* estimated */
-    --fs-hero: clamp(36px, min(13.3vw, 8.4svh), 52px); /* estimated */
-    --header-h:    64px;                      /* estimated */
-    --fs-display-xl: 46px;                    /* estimated */
-    --fs-display-lg: 40px;                    /* estimated */
-    --fs-display-md: 32px;                    /* estimated */
+    --fs-monumental:       153px;
+    --fs-display:          109px;
+    --fs-h1:               63px;
+    --fs-h2:               69px;
+    --fs-h3:               42px;
+    --fs-h4:               30px;
+    --fs-accent:           40px;
+    --fs-editorial-italic: 69px;
+
+    --outer-margin: 31px;
+    --artwork-gap:  16px;
+    --section-py:   82px;
+  }
+}
+
+/* ── Mobile (<= 767px) ──────────────────────────────────────── */
+@media (max-width: 767px) {
+  :root {
+    --fs-monumental:       103px;
+    --fs-display:          84px;
+    --fs-h1:               50px;
+    --fs-h2:               48px;
+    --fs-h3:               37px;
+    --fs-h4:               28px;
+    --fs-accent:           32px;
+    --fs-editorial-italic: 48px;
+
+    --caption-gap:  12px;
+    --outer-margin: 18px;
+    --artwork-gap:  8px;
+    --section-py:   64px;
+
+    --public-header-h: 60px;
+    --header-h:        64px;
+    --step-line-h:     2px;
+    --fs-kicker:       10px;
+    --tracking-kicker: 0.1em;
+    --tracking-button: 0.01em;
+    --fs-hero:         clamp(36px, min(13.3vw, 8.4svh), 52px);
   }
 }
 
@@ -198,14 +330,13 @@
    LEGACY ALIASES
    Names used by pages that have not been rebuilt yet. They point
    at the tokens above so the old theme is fully replaced.
-   Remove each group as Phase 2 retires its last user.
    ============================================================ */
 :root,
 [data-theme] {
   --paper:     var(--bg-main);
   --paper-2:   var(--surface);
   --paper-3:   var(--surface-raised);
-  --white:     var(--surface);        /* legacy "card surface", not literal white */
+  --white:     var(--surface);
   --card-bg:   var(--surface);
   --line:      var(--border-subtle);
   --line-soft: var(--border-subtle);
@@ -232,7 +363,7 @@
   --warning:    var(--accent);
   --warning-bg: var(--accent-subtle);
 
-  --nav-bg:        var(--bg-main);
+  --nav-bg:        var(--nav-desktop-bg);
   --nav-active-bg: var(--accent-subtle);
 
   --color-white:        var(--white);
@@ -260,20 +391,20 @@
 
 :root {
   /* Legacy type scale */
-  --text-2xs: 10px;  --text-xs: 11px;  --text-sm: 13px;  --text-base: 15px;
-  --text-md:  17px;  --text-lg: 20px;  --text-xl: 24px;  --text-2xl: 30px;
-  --text-3xl: 40px;  --text-4xl: 52px; --text-5xl: 68px;
+  --text-2xs: 10px;  --text-xs: 12px;  --text-sm: 14px;  --text-base: 16px;
+  --text-md:  16px;  --text-lg: 20px;  --text-xl: 24px;  --text-2xl: 32px;
+  --text-3xl: 48px;  --text-4xl: 80px; --text-5xl: 88px;
 
-  --leading-tight: 1.15;  --leading-snug: 1.35;  --leading-normal: 1.6;
-  --leading-relaxed: 1.85;  --leading-loose: 2.1;
+  --leading-tight: 1.1;  --leading-snug: 1.3;  --leading-normal: 1.5;
+  --leading-relaxed: 1.55;  --leading-loose: 1.8;
 
-  --weight-light: 300;  --weight-regular: 400;  --weight-medium: 500;  --weight-semibold: 600;
+  --weight-book: 300;  --weight-light: 300;  --weight-regular: 400;  --weight-medium: 400;  --weight-semibold: 400;
 
   --max-w: 1200px;  --max-w-art: 800px;  --max-w-read: 640px;  --max-w-form: 560px;
 
   --gap-sm: 8px;  --gap-md: 16px;  --gap-lg: 24px;  --gap-xl: 32px;  --gap-2xl: 40px;
 
-  --card-radius:  var(--radius-none);
+  --card-radius:  var(--artwork-radius);
   --card-shadow:  var(--shadow-sm);
   --card-padding: 24px;
   --btn-radius:   var(--radius-none);

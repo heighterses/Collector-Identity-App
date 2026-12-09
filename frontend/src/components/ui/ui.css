@@ -120,34 +120,41 @@ button.os-card-media:focus-visible {
 .os-setting { padding: var(--sp-6) 0; border-bottom: var(--border-hairline); }
 .os-setting-main { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-6); }
 .os-setting-title {
-  font-family: var(--font-display); font-weight: var(--heading-weight); font-size: var(--fs-display-sm);
-  line-height: var(--heading-leading); letter-spacing: var(--heading-tracking); color: var(--text-primary);
+  font-family: var(--font-display); font-weight: var(--heading-weight); font-size: var(--settings-row-title-fs);
+  line-height: var(--settings-row-title-lh); letter-spacing: 0; color: var(--text-primary);
   text-transform: none;
 }
 .os-setting-text { margin-top: var(--sp-2); font-size: var(--fs-body); line-height: var(--leading-normal); color: var(--text-secondary); }
 .os-setting-action { flex-shrink: 0; }
 .os-setting-extra { margin-top: var(--sp-5); }
-.os-setting--danger .os-setting-title, .os-setting--danger .os-btn--text { color: var(--danger); }
+.os-setting--danger .os-setting-title, .os-setting--danger .os-btn--text { color: var(--settings-destructive); }
 
-/* ── Artwork card ───────────────────────────────────────────── */
-.os-card { display: flex; flex-direction: column; gap: var(--sp-2); }
-.os-card-media { display: block; width: 100%; padding: 0; background: var(--surface); border: 0; text-align: center; }
+/* ── Artwork card (desktop/web layout preserved on mobile) ──── */
+.os-card { display: flex; flex-direction: column; gap: var(--caption-gap); }
+.os-card-media { display: block; width: 100%; padding: 0; background: var(--surface); border: 0; border-radius: var(--artwork-radius); text-align: center; }
 button.os-card-media { cursor: pointer; }
-.os-card-img { display: block; width: 100%; height: auto; }
+.os-card-img { display: block; width: 100%; height: auto; border-radius: var(--artwork-radius); }
 .os-card-placeholder {
   display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 5;
   font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-faint);
 }
 .os-card-body { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); }
+.os-card-body > div:first-child { min-width: 0; }
 .os-card-title {
-  font-family: var(--font-display); font-weight: var(--heading-weight); font-size: var(--fs-display-sm);
-  line-height: var(--heading-leading); letter-spacing: var(--heading-tracking); color: var(--text-primary);
+  font-family: var(--font-display); font-weight: var(--heading-weight); font-size: var(--fs-caption-title);
+  line-height: var(--lh-h4); letter-spacing: var(--ls-h4); color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
-.os-card-byline, .os-card-meta {
+.os-card-byline {
+  margin-top: var(--sp-1); font-family: var(--font-body); font-weight: var(--weight-regular);
+  font-size: var(--fs-caption-meta); line-height: var(--lh-caption-meta);
+  letter-spacing: 0; text-transform: none; color: var(--text-secondary);
+}
+.os-card-meta {
+  display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; text-align: right;
   margin-top: var(--sp-1); font-size: var(--fs-kicker); line-height: var(--leading-normal);
-  letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-muted);
+  letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--accent);
 }
-.os-card-meta { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; color: var(--accent); }
 .os-card-actions { display: flex; gap: var(--sp-4); }
 
 /* ── Headers ────────────────────────────────────────────────── */
@@ -158,18 +165,19 @@ button.os-card-media { cursor: pointer; }
 .os-header--public:not(:has(.os-header-section)) .os-menu-btn span:last-child { width: 100%; }
 .os-header {
   position: sticky; top: 0; z-index: var(--z-header);
-  height: var(--header-h); background: var(--bg-main); border-bottom: var(--border-hairline);
+  height: var(--header-h); background: var(--nav-desktop-bg);
+  border-bottom: var(--border-width) solid var(--nav-desktop-divider);
 }
 .os-header-inner {
   display: flex; align-items: center; gap: var(--sp-8); height: 100%;
-  max-width: var(--page-max); margin: 0 auto; padding: 0 var(--page-gutter);
+  max-width: var(--page-max); margin: 0 auto; padding: 0 var(--nav-desktop-px);
 }
 .os-header-end { display: flex; align-items: center; gap: var(--sp-6); margin-left: auto; }
 .os-nav { display: flex; align-items: center; gap: var(--sp-6); }
 .os-nav-link {
   padding: var(--sp-2) 0; background: none; border: 0; cursor: pointer;
-  font-family: var(--font-body); font-size: var(--fs-kicker); letter-spacing: var(--tracking-nav);
-  text-transform: uppercase; color: var(--text-secondary); white-space: nowrap;
+  font-family: var(--font-body); font-size: var(--nav-desktop-fs); letter-spacing: var(--nav-desktop-tracking);
+  text-transform: uppercase; color: var(--nav-desktop-link); white-space: nowrap;
   user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .os-nav-link:focus { outline: none; }
@@ -273,8 +281,8 @@ button.os-card-media { cursor: pointer; }
 .os-footer-wordmark {
   aspect-ratio: 3.35; margin: var(--sp-20) var(--public-gutter) var(--sp-5);
   background: var(--accent); opacity: var(--wordmark-faint);
-  -webkit-mask: url('/images/placeholders/wordmark-large.png') center / contain no-repeat;
-  mask: url('/images/placeholders/wordmark-large.png') center / contain no-repeat;
+  -webkit-mask: url('../../assets/Wordmark Gold.svg') center / contain no-repeat;
+  mask: url('../../assets/Wordmark Gold.svg') center / contain no-repeat;
 }
 .os-footer-base {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-4);
@@ -472,6 +480,10 @@ button.os-card-media { cursor: pointer; }
 @media (max-width: 900px) {
   .only-wide { display: none !important; }
   .only-phone { display: inline; }
+}
+
+@media (max-width: 991px) {
+  .os-header-inner { padding: 0 var(--page-gutter); }
 }
 
 @media (max-width: 900px) {
