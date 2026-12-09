@@ -279,10 +279,14 @@ button.os-card-media { cursor: pointer; }
 .os-footer-link--idle, .os-footer-link--idle:hover { color: var(--text-muted); cursor: default; }
 .os-footer-dash { width: var(--sp-8); height: var(--border-width); background: var(--accent-muted); }
 .os-footer-wordmark {
-  aspect-ratio: 3.35; margin: var(--sp-20) var(--public-gutter) var(--sp-5);
-  background: var(--accent); opacity: var(--wordmark-faint);
-  -webkit-mask: url('../../assets/Wordmark Gold.svg') center / contain no-repeat;
-  mask: url('../../assets/Wordmark Gold.svg') center / contain no-repeat;
+  display: block;
+  width: calc(100% - var(--public-gutter) * 2);
+  max-width: calc(var(--page-max) - var(--public-gutter) * 2);
+  height: auto;
+  margin: var(--sp-20) auto var(--sp-5);
+  opacity: var(--wordmark-faint);
+  pointer-events: none;
+  user-select: none;
 }
 .os-footer-base {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-4);
@@ -303,6 +307,7 @@ button.os-card-media { cursor: pointer; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-6);
   background: var(--bg-main);
 }
+.os-splash--pure { background: var(--pure-black); }
 .os-loader {
   display: grid; align-items: center; justify-items: center;
   aspect-ratio: 168 / 148; flex-shrink: 0;

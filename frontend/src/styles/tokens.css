@@ -141,8 +141,13 @@
     linear-gradient(to bottom, #020202 0%, #121110 24%, #23201D 66%, #0B0A09 78%, #3A342C 79%, #17140F 100%);
 
   /* Photography & overlays */
+  --pure-black:     #000000;
   --scrim-clear:    rgba(2, 2, 2, 0);
+  --scrim-hero:     rgba(2, 2, 2, 0.34);
+  --scrim-medium:   rgba(2, 2, 2, 0.50);
   --scrim-soft:     rgba(2, 2, 2, 0.55);
+  --scrim-strong:   rgba(2, 2, 2, 0.74);
+  --scrim-deep:     rgba(2, 2, 2, 0.88);
   --mosaic-scrim:   rgba(2, 2, 2, 0.42);
   --wordmark-faint: 0.09;
   --photo-fallback:

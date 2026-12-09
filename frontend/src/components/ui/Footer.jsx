@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import Logo from './Logo.jsx';
+import wordmarkGold from '../../assets/Wordmark Gold.svg';
 
 /**
  * Compact footer by default. `wordmark` gives the landing treatment: link row,
@@ -22,7 +23,14 @@ const Footer = ({ links, wordmark = false }) => (
         ))}
       </nav>
     )}
-    {wordmark && <div className="os-footer-wordmark" aria-hidden="true" />}
+    {wordmark && (
+      <img
+        className="os-footer-wordmark"
+        src={wordmarkGold}
+        alt=""
+        aria-hidden="true"
+      />
+    )}
     <div className="os-footer-base">
       {!wordmark && <Logo />}
       <span className="os-footer-copy">© {new Date().getFullYear()} OSCILL</span>

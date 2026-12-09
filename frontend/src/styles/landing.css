@@ -24,13 +24,17 @@
   min-height: max(28rem, calc(100vh - var(--public-header-h)));
   min-height: max(28rem, calc(100svh - var(--public-header-h)));
 }
-.lp-hero-photo { position: relative; display: block; flex: 1 1 0; min-height: 7rem; width: 100%; max-width: var(--page-max); }
+.lp-hero-photo { position: relative; display: block; flex: 1 1 0; min-height: 7rem; width: 100%; max-width: var(--page-max); overflow: hidden; }
 .lp-hero-photo img {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-  object-fit: cover; object-position: 50% 82%;
+  object-fit: cover; object-position: 50% 18%;
   /* Fades the photograph into the page at the top and bottom. */
-  -webkit-mask-image: linear-gradient(to bottom, var(--scrim-clear) 0, var(--bg-main) 16%, var(--bg-main) 76%, var(--scrim-clear) 100%);
-  mask-image: linear-gradient(to bottom, var(--scrim-clear) 0, var(--bg-main) 16%, var(--bg-main) 76%, var(--scrim-clear) 100%);
+  -webkit-mask-image: linear-gradient(to bottom, var(--scrim-clear) 0, var(--bg-main) 14%, var(--bg-main) 76%, var(--scrim-clear) 100%);
+  mask-image: linear-gradient(to bottom, var(--scrim-clear) 0, var(--bg-main) 14%, var(--bg-main) 76%, var(--scrim-clear) 100%);
+}
+.lp-hero-photo::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom, var(--scrim-soft) 0%, var(--scrim-hero) 36%, var(--scrim-medium) 72%, var(--bg-main) 100%);
 }
 .lp-hero-copy {
   position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; align-items: center; text-align: center;
@@ -106,13 +110,16 @@
   min-height: clamp(32rem, 62.5vw, calc(100vh - var(--public-header-h)));
   min-height: clamp(32rem, 62.5vw, calc(100svh - var(--public-header-h)));
 }
-.lp-begin-photo { position: absolute; top: 0; left: 0; right: 0; height: 66%; }
+.lp-begin-photo { position: absolute; inset: 0; height: 100%; }
 .lp-begin-photo img {
-  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0;
-  -webkit-mask-image: linear-gradient(to bottom, var(--bg-main) 64%, var(--scrim-clear) 100%);
-  mask-image: linear-gradient(to bottom, var(--bg-main) 64%, var(--scrim-clear) 100%);
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%;
 }
-.lp-begin::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, var(--scrim-clear) 48%, var(--scrim-soft) 76%, var(--bg-main) 98%); }
+.lp-begin::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(to bottom, var(--scrim-soft) 0%, var(--scrim-medium) 42%, var(--scrim-strong) 74%, var(--bg-main) 98%),
+    radial-gradient(75% 85% at 24% 72%, var(--scrim-strong) 0%, var(--scrim-clear) 75%);
+}
 .lp-begin-copy { position: relative; z-index: 1; width: 100%; max-width: var(--page-max); margin: 0 auto; padding: var(--sp-12) var(--public-gutter); }
 .lp .lp-begin-title { display: flex; flex-direction: column; margin-top: var(--sp-4); font-size: var(--fs-cta); line-height: var(--leading-display); text-transform: uppercase; }
 .lp p.lp-begin-text { margin-top: var(--sp-6); font-size: var(--fs-body); }
@@ -127,7 +134,10 @@
 
 /* ── Phone (390 frames) ─────────────────────────────────────── */
 @media (max-width: 900px) {
-  .lp-hero-photo img { object-position: 50% 40%; }
+  .lp-hero-photo img { object-position: 50% 22%; }
+  .lp-hero-photo::after {
+    background: linear-gradient(to bottom, var(--scrim-soft) 0%, var(--scrim-hero) 32%, var(--scrim-strong) 74%, var(--bg-main) 96%);
+  }
   .lp-hero-copy { align-items: flex-start; align-self: stretch; text-align: left; margin-top: calc(var(--fs-hero) * -0.9); padding-bottom: clamp(1rem, 6svh, 3.5rem); }
   .lp .lp-hero-title { margin-bottom: clamp(0.75rem, 2.4svh, 1.25rem); line-height: 0.92; }
   .lp .lp-hero-title > span:first-child { display: block; max-width: 5.5em; }
@@ -136,7 +146,7 @@
 
   .lp-about { display: flex; flex-direction: column; padding-top: 0; padding-bottom: var(--sp-12); }
   .lp .lp-about-title { font-size: var(--fs-display-lg); margin-bottom: var(--sp-5); }
-  .lp-about-photo { aspect-ratio: 350 / 230; }
+  .lp-about-photo { aspect-ratio: 350 / 230; object-position: 40% 50%; }
   .lp p.lp-about-text { margin-top: var(--sp-6); font-size: var(--fs-body); }
   .lp p.lp-about-note { order: 1; margin-top: var(--sp-5); font-size: var(--fs-small); }
 
@@ -164,8 +174,15 @@
   .lp-audience { background: var(--surface-hover); padding-bottom: var(--sp-2); }
 
   .lp-begin { min-height: max(34rem, 70svh); }
-  .lp-begin-photo { height: 54%; }
-  .lp-begin::after { background: linear-gradient(to bottom, var(--scrim-clear) 36%, var(--scrim-soft) 52%, var(--bg-main) 74%); }
+  .lp-begin-photo { bottom: auto; height: 58%; }
+  .lp-begin-photo img {
+    object-position: 50% 18%;
+    -webkit-mask-image: linear-gradient(to bottom, var(--bg-main) 60%, var(--scrim-clear) 100%);
+    mask-image: linear-gradient(to bottom, var(--bg-main) 60%, var(--scrim-clear) 100%);
+  }
+  .lp-begin::after {
+    background: linear-gradient(to bottom, var(--scrim-hero) 0%, var(--scrim-medium) 34%, var(--scrim-deep) 54%, var(--bg-main) 72%);
+  }
   .lp-begin-copy { padding-top: var(--sp-5); padding-bottom: var(--sp-5); }
   .lp-begin-actions { flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
   .lp-begin-actions .os-btn { min-width: 206px; }
@@ -177,4 +194,10 @@
   .lp p { color: var(--mobile-supporting-text); }
   .lp-for, .lp-mosaic { background: var(--mobile-section-fill); }
   .lp-audience { background: var(--mobile-signal-surface); }
+  .lp-hero-photo::after {
+    background: linear-gradient(to bottom, var(--scrim-soft) 0%, var(--scrim-hero) 32%, var(--scrim-strong) 74%, var(--mobile-landing-canvas) 96%);
+  }
+  .lp-begin::after {
+    background: linear-gradient(to bottom, var(--scrim-hero) 0%, var(--scrim-medium) 34%, var(--scrim-deep) 54%, var(--mobile-landing-canvas) 72%);
+  }
 }

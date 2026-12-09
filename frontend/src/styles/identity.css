@@ -405,8 +405,10 @@
 .id-shift-art .os-card-img,
 .id-shift-art .os-card-placeholder {
   width: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
+  height: auto;
+  max-height: 24rem;
+  object-fit: contain;
+  background: var(--surface);
 }
 .id-shift-art:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
 .os-page .id-shift-copy h2 {
@@ -458,8 +460,10 @@
 .id-work-img .os-card-img,
 .id-work-img .os-card-placeholder {
   width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  height: auto;
+  max-height: 28rem;
+  object-fit: contain;
+  background: var(--surface);
 }
 .id-work-body {
   display: flex;
@@ -503,19 +507,24 @@
    ============================================================ */
 .idh-hero {
   background:
-    linear-gradient(to bottom, var(--scrim-clear) 0%, var(--scrim-soft) 58%, var(--bg-main) 100%),
-    url('../assets/images/history-hero.png') center top / cover no-repeat,
+    linear-gradient(to bottom, var(--scrim-medium) 0%, var(--scrim-strong) 58%, var(--bg-main) 100%),
+    url('../assets/images/history-hero.png') center 52% / cover no-repeat,
     var(--photo-fallback-low);
   border-bottom: var(--border-hairline);
 }
 .idh-mobile-photo { display: none; }
 .idh-hero-inner {
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(26rem, 45vw, 39rem);
   padding-top: clamp(2rem, 7svh, 4.5rem);
   padding-bottom: clamp(2.5rem, 8svh, 5rem);
 }
 .idh-back {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
+  margin-bottom: auto;
   gap: var(--sp-2);
   padding: 0;
   background: none;
@@ -788,6 +797,8 @@
   .id-works-grid { grid-template-columns: 1fr; }
 
   .idh-hero { background: var(--bg-main); }
+  .idh-hero-inner { display: block; min-height: 0; }
+  .idh-back { margin-bottom: 0; }
   .idh-mobile-photo {
     display: block;
     margin-top: var(--sp-6);
@@ -799,6 +810,7 @@
     width: 100%;
     aspect-ratio: 350 / 320;
     object-fit: cover;
+    object-position: center 55%;
   }
   .os-page .idh-title {
     text-transform: none;

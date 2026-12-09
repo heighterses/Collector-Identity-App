@@ -402,6 +402,14 @@ const App = () => {
     }
   };
 
+  if (import.meta.env.DEV && window.location.pathname === '/dev/loader') {
+    return (
+      <div className="os-splash os-splash--pure">
+        <OscillLoader size="lg" label="Loading OSCILL" />
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="os-splash">
