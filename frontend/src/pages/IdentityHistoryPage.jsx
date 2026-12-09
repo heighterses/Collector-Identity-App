@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { identity as identityApi, timeline as timelineApi } from '../api.js';
 import { ArtworkImage, Button, OscillLoader } from '../components/ui/index.js';
 import { formatDate } from '../utils/dateUtils.js';
-import historyHero from '../assets/images/history-hero.png';
+import historyHero from '../assets/images/history-hero.webp';
 
 function eventYear(iso) {
   if (!iso) return null;

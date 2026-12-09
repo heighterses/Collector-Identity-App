@@ -9,7 +9,7 @@
   padding: clamp(1.5rem, 6svh, 4rem) var(--page-gutter);
   background:
     linear-gradient(to bottom, var(--scrim-soft), var(--scrim-clear) 45%, var(--scrim-soft)),
-    url('../assets/images/home-gallery-room.png') center bottom / cover no-repeat,
+    url('../assets/images/home-gallery-room.webp') center bottom / cover no-repeat,
     var(--gallery-room);
 }
 .home-empty-inner {
@@ -41,7 +41,7 @@
   min-height: min(26rem, calc(100svh - var(--header-h))); max-height: 64rem;
   padding: clamp(0.75rem, 5.4svh, 3.5rem) var(--page-gutter) clamp(0.75rem, 4svh, 2.75rem);
   background:
-    url('../assets/images/home-gallery-room.png') center bottom / cover no-repeat,
+    url('../assets/images/home-gallery-room.webp') center bottom / cover no-repeat,
     var(--gallery-room);
 }
 .home-hero-head { flex: none; text-align: center; }

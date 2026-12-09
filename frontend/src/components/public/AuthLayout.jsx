@@ -1,4 +1,4 @@
-import authPoster from '../../assets/images/auth-poster.png';
+import authPoster from '../../assets/images/auth-poster.webp';
 
 /**
  * Two-column sign-up layout: form on the left, framed OSCILL poster panel on
