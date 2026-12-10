@@ -57,7 +57,7 @@ const Layout = ({ children, currentUser, onLogout, currentPage, onNavigate, user
   ];
 
   return (
-    <div className={`app-layout${isOsPage ? ' os-page' : ''}`}>
+    <div className={`app-layout${isOsPage ? ' os-page' : ''}${currentPage === 'chat' ? ' app-layout--chat' : ''}`}>
       <AppHeader
         user={currentUser}
         navItems={navItems}
