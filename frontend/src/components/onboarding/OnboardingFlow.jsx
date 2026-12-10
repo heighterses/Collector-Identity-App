@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { auth } from '../../api.js';
 import AddArtworkFlow from './AddArtworkFlow.jsx';
+import FirstIdentityReveal from './FirstIdentityReveal.jsx';
 import { FirstArtworkStep, IntentStep, PersonaStep, WelcomeStep } from './IntroSteps.jsx';
 import { readProgress, saveProgress } from './progress.js';
 
 /**
  * First-run flow: welcome → persona → intent → first artwork (Step X of 4),
- * then the add-artwork flow (Step X of 3). Progress survives a refresh.
+ * then the add-artwork flow (Step X of 3), ending with First Identity Reveal.
+ * Progress survives a refresh.
  */
 const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefresh, onBack, onFinish, onLogout }) => {
   const [progress] = useState(() => readProgress(user.id));
@@ -16,6 +18,7 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
     return !user.user_role && !['welcome', 'persona'].includes(saved) ? 'welcome' : saved;
   });
   const [artworkId, setArtworkId] = useState(progress?.artworkId || null);
+  const [createdArtwork, setCreatedArtwork] = useState(null);
   const [persona, setPersona] = useState(user.user_role || null);
   // No backend for intent yet: kept in memory only (design/QUESTIONS.md).
   const [intents, setIntents] = useState([]);
@@ -93,9 +96,31 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
           resumeId={artworkId}
           menuItems={menuItems}
           onBackFromStart={() => setStep('intro')}
-          onCreated={(created) => { setArtworkId(created.id); return onArtworkCreated(created); }}
+          onCreated={(created) => {
+            setCreatedArtwork(created);
+            setArtworkId(created.id);
+            return onArtworkCreated(created);
+          }}
           onRefresh={onRefresh}
-          onDone={() => finish('my-artwork')}
+          onDone={(doneId) => {
+            if (doneId && (typeof doneId === 'string' || typeof doneId === 'number')) {
+              setArtworkId(String(doneId));
+            }
+            onRefresh?.();
+            setStep('reveal');
+          }}
+        />
+      );
+    case 'reveal':
+      return (
+        <FirstIdentityReveal
+          user={user}
+          artworks={artworks}
+          artworkId={artworkId}
+          fallbackArtwork={createdArtwork}
+          onRefresh={onRefresh}
+          onFinish={finish}
+          onLogout={onLogout}
         />
       );
     default:
