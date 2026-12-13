@@ -1,5 +1,6 @@
 import ArtworkMissing from './ArtworkMissing.jsx';
 import useArtworkReading from './useArtworkReading.js';
+import ReflectionHeadline from '../components/ReflectionHeadline.jsx';
 import { ArtworkImage, Button } from '../components/ui/index.js';
 import { chipTraits, isIncluded, paragraphs } from '../utils/archive.js';
 
@@ -33,6 +34,15 @@ const ArtworkReflectionPage = ({ artworks, artworkId, onNavigate }) => {
           <p className="art-quiet">
             {art.status === 'processing' ? 'OSCILL is still looking.' : 'There is no reflection for this work yet.'}
           </p>
+        )}
+        {reading.reflection && (
+          <ReflectionHeadline
+            variant="seen"
+            reflection={reading.reflection}
+            artworkTitle={art.title}
+            onSave={reading.updateHeadline}
+            disabled={reading.action !== ''}
+          />
         )}
         {text.length > 0 && (
           <>

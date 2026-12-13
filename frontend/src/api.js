@@ -238,6 +238,12 @@ export const reflection = {
 
   generateForArtwork: async (artworkId) =>
     apiRequest(`/reflection/generate/${artworkId}`, { method: 'POST' }),
+
+  updateHeadline: async (artworkId, headline) =>
+    apiRequest(`/reflection/artwork/${artworkId}/headline`, {
+      method: 'PATCH',
+      body: JSON.stringify({ headline }),
+    }),
 };
 
 // ─────────────────────────────────────────

@@ -119,8 +119,15 @@ def create_app(config_class=Config):
                             conn.execute(sa_text(f'ALTER TABLE artworks ADD COLUMN {col_name} {col_def}'))
                         conn.commit()
                     app.logger.info(f'Added missing artworks columns: {[m[0] for m in missing]}')
+            if 'reflections' in inspector.get_table_names():
+                existing_ref_cols = {c['name'] for c in inspector.get_columns('reflections')}
+                if 'headline' not in existing_ref_cols:
+                    with db.engine.connect() as conn:
+                        conn.execute(sa_text('ALTER TABLE reflections ADD COLUMN headline VARCHAR(255)'))
+                        conn.commit()
+                    app.logger.info("Added missing reflections column: ['headline']")
         except Exception as schema_err:
-            app.logger.warning(f'Optional artworks column check skipped: {str(schema_err)}')
+            app.logger.warning(f'Optional schema column check skipped: {str(schema_err)}')
 
         try:
             s3_service.initialize()

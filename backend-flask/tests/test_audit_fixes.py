@@ -325,3 +325,100 @@ def test_avatar_and_image_proxy_return_503_when_storage_offline(app_and_client):
          patch('app.services.s3_service.s3_service.get_file', side_effect=Exception('Could not connect to endpoint')):
         r_img = client.get('/api/images/avatars/user-1/me.png')
     assert r_img.status_code == 503
+
+
+def test_reflection_headline_generation_fallback_edit_and_export(app_and_client):
+    app, client = app_and_client
+    uid_a, tok_a = _signup_and_login(client, 'headline_a@example.com', name='Headline A')
+    _, tok_b = _signup_and_login(client, 'headline_b@example.com', name='Headline B')
+
+    with app.app_context():
+        art = Artwork(user_id=uid_a, title='Amber Horizon', description='Warm evening study', artwork_type='text', status='completed')
+        db.session.add(art)
+        db.session.commit()
+        art_id = art.id
+
+    # 1. Explicit HEADLINE: line is extracted, stripped of quotes/period, and omitted from body
+    llm_with_headline = 'HEADLINE: "Quiet tension between amber light and dusk."\n\nThe warm tones suggest a moment of pause before nightfall.'
+    with patch('app.services.reflection_service.reflection_service.pipeline.load_image_b64', return_value=None), \
+         patch('app.services.reflection_service.reflection_service.pipeline.generate', return_value=llm_with_headline), \
+         patch('app.services.identity_service.identity_service.generate_for_reflection', return_value=None):
+        r_gen = client.post(
+            f'/api/reflection/generate/{art_id}',
+            headers={'Authorization': f'Bearer {tok_a}'},
+        )
+    assert r_gen.status_code == 200
+    ref_data = r_gen.get_json()['reflection']
+    assert ref_data['headline'] == 'Quiet tension between amber light and dusk'
+    assert ref_data['reflection_headline'] == 'Quiet tension between amber light and dusk'
+    assert 'HEADLINE:' not in ref_data['content']
+    assert ref_data['content'].startswith('The warm tones suggest')
+
+    # 2. Deterministic fallback when model omits HEADLINE:
+    llm_no_headline = 'In this piece, weathered stone meets soft silver light across a quiet threshold.'
+    with patch('app.services.reflection_service.reflection_service.pipeline.load_image_b64', return_value=None), \
+         patch('app.services.reflection_service.reflection_service.pipeline.generate', return_value=llm_no_headline), \
+         patch('app.services.identity_service.identity_service.generate_for_reflection', return_value=None):
+        r_fb = client.post(
+            f'/api/reflection/generate/{art_id}',
+            headers={'Authorization': f'Bearer {tok_a}'},
+        )
+    assert r_fb.status_code == 200
+    fb_headline = r_fb.get_json()['reflection']['headline']
+    assert fb_headline and not fb_headline.endswith('.')
+    assert not fb_headline.startswith('"') and not fb_headline.endswith('"')
+    assert 4 <= len(fb_headline.split()) <= 9
+
+    # 3. Validation errors (empty / too short / too long) and IDOR protection
+    r_empty = client.patch(
+        f'/api/reflection/artwork/{art_id}/headline',
+        json={'headline': '   '},
+        headers={'Authorization': f'Bearer {tok_a}'},
+    )
+    assert r_empty.status_code == 400
+
+    r_long = client.patch(
+        f'/api/reflection/artwork/{art_id}/headline',
+        json={'headline': 'A' * 161},
+        headers={'Authorization': f'Bearer {tok_a}'},
+    )
+    assert r_long.status_code == 400
+
+    r_idor = client.patch(
+        f'/api/reflection/artwork/{art_id}/headline',
+        json={'headline': 'Unauthorized edit'},
+        headers={'Authorization': f'Bearer {tok_b}'},
+    )
+    assert r_idor.status_code == 404
+
+    # 4. Successful edit via reflection endpoint + artwork PATCH endpoint
+    r_edit = client.patch(
+        f'/api/reflection/artwork/{art_id}/headline',
+        json={'headline': 'Stillness held in late afternoon light'},
+        headers={'Authorization': f'Bearer {tok_a}'},
+    )
+    assert r_edit.status_code == 200
+    assert r_edit.get_json()['reflection']['headline'] == 'Stillness held in late afternoon light'
+
+    r_art_patch = client.patch(
+        f'/api/artwork/{art_id}',
+        json={'reflection_headline': 'A threshold of quiet amber light'},
+        headers={'Authorization': f'Bearer {tok_a}'},
+    )
+    assert r_art_patch.status_code == 200
+    assert r_art_patch.get_json()['artwork']['reflection_headline'] == 'A threshold of quiet amber light'
+
+    # 5. GET reflection, GET artwork, and GET /api/auth/export-data all include the headline
+    r_get_ref = client.get(f'/api/reflection/artwork/{art_id}', headers={'Authorization': f'Bearer {tok_a}'})
+    assert r_get_ref.status_code == 200
+    assert r_get_ref.get_json()['reflection']['headline'] == 'A threshold of quiet amber light'
+
+    r_get_art = client.get(f'/api/artwork/{art_id}', headers={'Authorization': f'Bearer {tok_a}'})
+    assert r_get_art.status_code == 200
+    assert r_get_art.get_json()['artwork']['reflection_headline'] == 'A threshold of quiet amber light'
+
+    r_export = client.get('/api/auth/export-data', headers={'Authorization': f'Bearer {tok_a}'})
+    assert r_export.status_code == 200
+    exported_art = r_export.get_json()['artworks'][0]
+    assert exported_art['reflection_headline'] == 'A threshold of quiet amber light'
+    assert exported_art['reflections'][0]['headline'] == 'A threshold of quiet amber light'

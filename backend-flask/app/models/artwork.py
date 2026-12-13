@@ -39,6 +39,7 @@ class Artwork(db.Model):
             'year': self.year,
             'where_encountered': self.where_encountered,
             'relationship': self.relationship,
+            'reflection_headline': self.reflection.headline if self.reflection else None,
             'status': self.status,
             'created_at': self.created_at.isoformat() if self.created_at else None
         }

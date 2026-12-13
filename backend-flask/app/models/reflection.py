@@ -7,6 +7,7 @@ class Reflection(db.Model):
     
     id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     artwork_id = db.Column(db.String(36), db.ForeignKey('artworks.id', ondelete='CASCADE'), nullable=False, unique=True)
+    headline = db.Column(db.String(255), nullable=True)
     content = db.Column(db.Text, nullable=False)
     type = db.Column(db.String(100), default='initial_interpretation', nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
@@ -16,6 +17,8 @@ class Reflection(db.Model):
         data = {
             'id': self.id,
             'artwork_id': self.artwork_id,
+            'headline': self.headline,
+            'reflection_headline': self.headline,
             'content': self.content,
             'type': self.type,
             'created_at': self.created_at.isoformat() if self.created_at else None,

@@ -48,10 +48,19 @@ export default function useArtworkReading(artwork) {
     }
   };
 
+  const updateHeadline = async (headline) => {
+    if (!id) throw new Error('Artwork not found');
+    const result = await reflectionApi.updateHeadline(id, headline);
+    if (!result?.reflection) throw new Error('Could not save headline');
+    setState((s) => ({ ...s, reflection: result.reflection }));
+    return result.reflection;
+  };
+
   return {
     ...state,
     action,
     generate: () => run('generate', () => reflectionApi.generateForArtwork(id), 'Reflection generation failed'),
     refine: (words) => run('refine', () => reflectionApi.refine(state.reflection.id, words), 'Refinement failed'),
+    updateHeadline,
   };
 }

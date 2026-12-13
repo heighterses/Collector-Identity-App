@@ -1,10 +1,28 @@
 import logging
+import re
 from datetime import datetime
-from app.services.reflection_pipeline import ReflectionPipeline
+from app.services.reflection_pipeline import ReflectionPipeline, _HEADLINE_LINE_RE
 from app.models.reflection import Reflection
 from app import db
 
 logger = logging.getLogger(__name__)
+
+MIN_HEADLINE_LEN = 2
+MAX_HEADLINE_LEN = 160
+
+
+def validate_headline_input(raw_value):
+    """Validate and normalize a user-supplied reflection headline."""
+    if raw_value is None or not isinstance(raw_value, str):
+        return None, 'Headline is required'
+    cleaned = re.sub(r'\s+', ' ', raw_value).strip()
+    if not cleaned:
+        return None, 'Headline cannot be empty'
+    if len(cleaned) < MIN_HEADLINE_LEN:
+        return None, f'Headline must be at least {MIN_HEADLINE_LEN} characters'
+    if len(cleaned) > MAX_HEADLINE_LEN:
+        return None, f'Headline must be {MAX_HEADLINE_LEN} characters or fewer'
+    return cleaned, None
 
 
 class ReflectionService:
@@ -25,16 +43,22 @@ class ReflectionService:
             if not result:
                 raise ValueError("Empty response")
 
+            headline, body = self.pipeline.extract_headline_and_body(result, artwork=artwork)
+            if not body:
+                raise ValueError("Empty response")
+
             reflection = Reflection.query.filter_by(artwork_id=artwork.id).first()
 
             if reflection:
-                reflection.content = result
+                reflection.content = body
+                reflection.headline = headline
                 reflection.type = "regenerated"
                 reflection.updated_at = datetime.utcnow()
             else:
                 reflection = Reflection(
                     artwork_id=artwork.id,
-                    content=result,
+                    content=body,
+                    headline=headline,
                     type="initial"
                 )
                 db.session.add(reflection)
@@ -64,8 +88,19 @@ class ReflectionService:
             if not result:
                 raise ValueError("Empty response")
 
-            # ✅ UPDATE EXISTING REFLECTION
-            reflection.content = result
+            # Strip accidental HEADLINE: prefix if the model emitted one; otherwise
+            # keep refined content verbatim and preserve any existing headline.
+            lines = result.strip().splitlines()
+            if lines and _HEADLINE_LINE_RE.match(lines[0]) and len(lines) > 1:
+                parsed_headline, body = self.pipeline.extract_headline_and_body(result, artwork=artwork)
+                reflection.content = body or result
+                if not reflection.headline:
+                    reflection.headline = parsed_headline
+            else:
+                reflection.content = result
+                if not reflection.headline:
+                    reflection.headline = self.pipeline.derive_fallback_headline(reflection.content, artwork=artwork)
+
             reflection.type = "refined"
             reflection.updated_at = datetime.utcnow()
 

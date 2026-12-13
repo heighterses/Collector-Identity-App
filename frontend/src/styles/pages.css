@@ -104,6 +104,76 @@
 .art-lower { background: var(--surface); }
 .art-body { display: grid; grid-template-columns: minmax(0, 574fr) minmax(0, 426fr); column-gap: clamp(1.5rem, 6.4vw, 5.75rem); padding-top: clamp(1.5rem, 7svh, 4rem); padding-bottom: clamp(2rem, 9svh, 5rem); }
 .os-page .art-reading h2 { margin-top: var(--sp-5); font-size: clamp(1.625rem, 3vw, 2.5rem); }
+.rf-headline { width: 100%; }
+.rf-headline--detail { margin-top: var(--sp-5); }
+.rf-headline--seen {
+  margin-top: clamp(1rem, 3.6svh, var(--sp-6));
+  padding-top: var(--sp-5);
+  border-top: var(--border-hairline);
+}
+.rf-headline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+}
+.os-page .rf-headline .rf-headline-text {
+  margin-top: 0;
+  flex: 1 1 14rem;
+  font-family: var(--font-display);
+  font-weight: var(--heading-weight);
+  font-style: italic;
+  line-height: var(--lh-h4);
+  letter-spacing: var(--heading-tracking);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.os-page .rf-headline--detail .rf-headline-text { font-size: clamp(1.625rem, 3vw, 2.5rem); }
+.os-page .rf-headline--seen .rf-headline-text { font-size: clamp(1.5rem, 2.6vw, var(--fs-h4)); }
+.rf-headline-edit {
+  flex-shrink: 0;
+  padding: var(--sp-1) 0;
+  background: none;
+  border: 0;
+  border-bottom: var(--border-width) solid transparent;
+  font-family: var(--font-body);
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.rf-headline-edit:hover:not(:disabled),
+.rf-headline-edit:focus-visible {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  outline: none;
+}
+.rf-headline-edit:disabled { opacity: 0.45; cursor: not-allowed; }
+.rf-headline-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+}
+.rf-headline-input {
+  font-family: var(--font-display);
+  font-weight: var(--heading-weight);
+  font-style: italic;
+  font-size: clamp(1.25rem, 2.2vw, var(--fs-h5));
+  line-height: var(--lh-h5);
+  background: var(--bg-main);
+  border-color: var(--border-standard);
+  color: var(--text-primary);
+}
+.rf-headline-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.os-page p.rf-headline-error { margin-top: 0; }
 .art-text { display: flex; flex-direction: column; gap: var(--sp-5); margin-top: var(--sp-5); overflow-wrap: anywhere; }
 .os-page .art-text p { font-size: var(--fs-body-lg); }
 .os-page p.art-note { margin: var(--sp-6) 0 var(--sp-4); font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-muted); }

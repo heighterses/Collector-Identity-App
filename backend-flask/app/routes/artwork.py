@@ -266,6 +266,23 @@ def update_artwork(artwork_id):
                 return jsonify({'error': rel_err}), 400
             artwork.relationship = rel_val
 
+        if 'reflection_headline' in payload or 'headline' in payload:
+            from datetime import datetime
+            from app.services.reflection_service import validate_headline_input
+
+            raw_headline = (
+                payload.get('reflection_headline')
+                if 'reflection_headline' in payload
+                else payload.get('headline')
+            )
+            cleaned_headline, hl_err = validate_headline_input(raw_headline)
+            if hl_err:
+                return jsonify({'error': hl_err}), 400
+            if not artwork.reflection:
+                return jsonify({'error': 'No reflection found for this artwork'}), 404
+            artwork.reflection.headline = cleaned_headline
+            artwork.reflection.updated_at = datetime.utcnow()
+
         db.session.commit()
 
         return jsonify({

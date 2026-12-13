@@ -272,3 +272,71 @@ def regenerate_reflection():
     except Exception as e:
         current_app.logger.error(f'Regenerate reflection failed: {str(e)}')
         return jsonify({'error': 'Failed to regenerate reflection'}), 500
+
+
+# ==========================================================
+# ✅ UPDATE REFLECTION HEADLINE (BY ARTWORK ID OR REFLECTION ID)
+# ==========================================================
+def _save_reflection_headline(reflection):
+    from datetime import datetime
+    from app.services.reflection_service import validate_headline_input
+
+    data = request.get_json(silent=True) or {}
+    raw = data.get('headline') if 'headline' in data else data.get('reflection_headline')
+    cleaned, err = validate_headline_input(raw)
+    if err:
+        return jsonify({'error': err}), 400
+
+    reflection.headline = cleaned
+    reflection.updated_at = datetime.utcnow()
+    db.session.commit()
+
+    return jsonify({'reflection': reflection.to_dict()}), 200
+
+
+@bp.route('/artwork/<artwork_id>/headline', methods=['PUT', 'PATCH'])
+@jwt_required_custom
+def update_headline_by_artwork(artwork_id):
+    try:
+        user_id = request.current_user['user_id']
+        from app.models.artwork import Artwork
+        from app.models.reflection import Reflection
+
+        artwork = Artwork.query.filter_by(id=artwork_id, user_id=user_id).first()
+        if not artwork:
+            return jsonify({'error': 'Reflection not found'}), 404
+
+        reflection = Reflection.query.filter_by(artwork_id=artwork.id).first()
+        if not reflection:
+            return jsonify({'error': 'Reflection not found'}), 404
+
+        return _save_reflection_headline(reflection)
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f'Update reflection headline failed: {str(e)}')
+        return jsonify({'error': 'Failed to update reflection headline'}), 500
+
+
+@bp.route('/<reflection_id>/headline', methods=['PUT', 'PATCH'])
+@jwt_required_custom
+def update_headline_by_reflection(reflection_id):
+    try:
+        user_id = request.current_user['user_id']
+        from app.models.artwork import Artwork
+        from app.models.reflection import Reflection
+
+        reflection = Reflection.query.get(reflection_id)
+        if not reflection:
+            return jsonify({'error': 'Reflection not found'}), 404
+
+        artwork = Artwork.query.filter_by(id=reflection.artwork_id, user_id=user_id).first()
+        if not artwork:
+            return jsonify({'error': 'Reflection not found'}), 404
+
+        return _save_reflection_headline(reflection)
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f'Update reflection headline failed: {str(e)}')
+        return jsonify({'error': 'Failed to update reflection headline'}), 500

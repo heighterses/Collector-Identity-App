@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { artwork as artworkApi } from '../api.js';
 import ConfirmModal from '../components/ConfirmModal.jsx';
+import ReflectionHeadline from '../components/ReflectionHeadline.jsx';
 import ArtworkMissing from './ArtworkMissing.jsx';
 import useArtworkReading from './useArtworkReading.js';
 import { ArtworkImage, Button, TextareaField } from '../components/ui/index.js';
@@ -125,7 +126,13 @@ const ArtworkDetailPage = ({ artworks, artworkId, currentUser, onNavigate, onDel
             )}
             {reading.reflection && (
               <>
-                <h2>What OSCILL noticed.</h2>
+                <ReflectionHeadline
+                  variant="detail"
+                  reflection={reading.reflection}
+                  artworkTitle={art.title}
+                  onSave={reading.updateHeadline}
+                  disabled={reading.action !== ''}
+                />
                 <div className="art-text">
                   {paragraphs(reading.reflection.content).map((p, i) => <p key={i}>{p}</p>)}
                 </div>

@@ -28,6 +28,9 @@ def ensure_schema():
             ('where_encountered', 'VARCHAR(255)'),
             ('relationship',      'VARCHAR(20)'),
         ],
+        'reflections': [
+            ('headline',          'VARCHAR(255)'),
+        ],
         'identity_templates': [
             ('version',   'INTEGER DEFAULT 1 NOT NULL'),
             ('embedding', 'TEXT'),

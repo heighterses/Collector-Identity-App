@@ -660,6 +660,8 @@ def export_data():
         artwork_data = []
         
         for artwork in artworks:
+            # Get reflections for this artwork
+            reflections = Reflection.query.filter_by(artwork_id=artwork.id).all()
             artwork_dict = {
                 'id': artwork.id,
                 'title': artwork.title,
@@ -668,15 +670,15 @@ def export_data():
                 'year': artwork.year,
                 'where_encountered': artwork.where_encountered,
                 'relationship': artwork.relationship,
+                'reflection_headline': reflections[0].headline if reflections else None,
                 'image_url': artwork.image_url,
                 'created_at': artwork.created_at.isoformat() if artwork.created_at else None
             }
             
-            # Get reflections for this artwork
-            reflections = Reflection.query.filter_by(artwork_id=artwork.id).all()
             artwork_dict['reflections'] = [
                 {
                     'id': reflection.id,
+                    'headline': reflection.headline,
                     'content': reflection.content,
                     'created_at': reflection.created_at.isoformat() if reflection.created_at else None
                 }

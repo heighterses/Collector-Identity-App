@@ -16,7 +16,7 @@ from app import create_app, db
 
 app = create_app()
 
-LATEST_REVISION = 'a8b9c0d1e2f3'
+LATEST_REVISION = 'b9c0d1e2f3a4'
 
 
 def get_db_path():
@@ -84,6 +84,9 @@ def ensure_schema():
             ('year',              'VARCHAR(50)'),
             ('where_encountered', 'VARCHAR(255)'),
             ('relationship',      'VARCHAR(20)'),
+        ],
+        'reflections': [
+            ('headline',          'VARCHAR(255)'),
         ],
         'identity_templates': [
             ('version',   'INTEGER DEFAULT 1 NOT NULL'),
