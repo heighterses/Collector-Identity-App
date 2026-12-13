@@ -184,16 +184,17 @@ const App = () => {
 
     try {
       const profileData = await auth.getProfile();
-      setIsAuthenticated(true);
-      setCurrentUser(profileData.user);
-      setOnboarding(needsOnboarding(profileData.user));
-
+      let loadedArtworks = [];
       try {
         const artworksResponse = await artwork.getMine();
-        setUserArtworks(artworksResponse.artworks || []);
+        loadedArtworks = artworksResponse.artworks || [];
       } catch {
-        setUserArtworks([]);
+        loadedArtworks = [];
       }
+      setIsAuthenticated(true);
+      setCurrentUser(profileData.user);
+      setUserArtworks(loadedArtworks);
+      setOnboarding(needsOnboarding(profileData.user, loadedArtworks));
     } catch {
       auth.logout();
       resetState();
@@ -258,6 +259,15 @@ const App = () => {
   };
 
   const handleOnboardingBack = () => {
+    if (!hasArtwork) {
+      auth.logout();
+      resetState();
+      setCurrentPage('dashboard');
+      setSelectedArtworkId(null);
+      window.history.pushState({ publicView: 'landing' }, '', '/');
+      window.scrollTo(0, 0);
+      return;
+    }
     if (currentUser?.id) clearProgress(currentUser.id);
     setOnboarding(false);
     if ((window.history.state?.oscillDepth || 0) > 0) {
@@ -273,9 +283,12 @@ const App = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('authToken');
+    auth.logout();
     resetState();
-    navigateTo('dashboard');
+    setCurrentPage('dashboard');
+    setSelectedArtworkId(null);
+    window.history.pushState({ publicView: 'landing' }, '', '/');
+    window.scrollTo(0, 0);
   };
 
   // Navigation accepts an optional artworkId for per-artwork pages

@@ -140,7 +140,7 @@ export const IntentStep = ({ menuItems, values, onToggle, onBack, onNext }) => (
   </OnboardingShell>
 );
 
-export const FirstArtworkStep = ({ menuItems, onBack, onNext, onSkip }) => (
+export const FirstArtworkStep = ({ menuItems, onBack, onNext }) => (
   <OnboardingShell
     step={4}
     total={4}
@@ -149,10 +149,7 @@ export const FirstArtworkStep = ({ menuItems, onBack, onNext, onSkip }) => (
     className="ob-split ob-split--photo"
     actions={(
       <BackForward onBack={onBack}>
-        <span className="ob-actions-end">
-          <Button variant="text" className="ob-quiet" onClick={onSkip}>Skip for now</Button>
-          <Button onClick={onNext}>Add your first artwork</Button>
-        </span>
+        <Button onClick={onNext}>Add your first artwork</Button>
       </BackForward>
     )}
   >

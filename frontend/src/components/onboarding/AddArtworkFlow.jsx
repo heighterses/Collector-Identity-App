@@ -52,7 +52,6 @@ const AddArtworkFlow = ({
     setStep('details');
   };
 
-  const describeInstead = () => { setFile(null); setError(''); setStep('details'); };
   const replace = () => { setError(''); setStep('choose'); };
   const openPicker = () => inputRef.current?.click();
 
@@ -65,15 +64,15 @@ const AddArtworkFlow = ({
     e.preventDefault();
     if (saving) return;
     if (!navigator.onLine) { setError('You appear to be offline.'); return; }
-    if (!file && !note.trim()) { setError('Please upload an image or write a description'); return; }
+    if (!file) { setError('Please upload an image file (JPG or PNG)'); setStep('choose'); return; }
 
     setSaving(true);
     setError('');
     try {
       const data = new FormData();
       data.append('title', title.trim() || 'Untitled'); // the API requires a title
-      data.append('artwork_type', file ? 'image' : 'text');
-      if (file) data.append('imageFile', file);
+      data.append('artwork_type', 'image');
+      data.append('imageFile', file);
       if (note.trim()) data.append('description', note.trim());
       const result = await artworkApi.createWithFile(data);
       setCreatedId(result.artwork.id);
@@ -99,22 +98,18 @@ const AddArtworkFlow = ({
     );
   }
 
-  if (step === 'details') {
+  if (step === 'details' && file) {
     return (
       <OnboardingShell step={2} total={3} onBack={replace} menuItems={menuItems} className="ob-media">
         <div className="ob-frame">
-          {preview
-            ? <img src={preview} alt="Your chosen artwork" />
-            : <span className="ob-frame-empty">Text artwork</span>}
+          {preview && <img src={preview} alt="Your chosen artwork" />}
         </div>
         <form className="ob-form" onSubmit={submit}>
           <h1 className="ob-form-title">Artwork details</h1>
           <Field title="Artwork title" optional placeholder="Untitled" maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} />
           <div className="ob-note-block">
-            <h2 id="ob-note-title">{file ? 'What made you save this?' : 'Describe the work.'}</h2>
-            <p>{file
-              ? 'Optional · A sentence is enough—or leave this for later.'
-              : 'Without an image, your words are the artwork. A few sentences work well.'}</p>
+            <h2 id="ob-note-title">What made you save this?</h2>
+            <p>Optional · A sentence is enough—or leave this for later.</p>
             <TextareaField
               aria-labelledby="ob-note-title"
               rows={4}
@@ -126,9 +121,9 @@ const AddArtworkFlow = ({
           {error && <p className="ob-error" role="alert">{error}</p>}
           <div className="ob-form-actions">
             <Button variant="outline" className="ob-replace" onClick={replace}>
-              <span aria-hidden="true">← </span>{file ? 'Replace artwork' : 'Choose an image'}
+              <span aria-hidden="true">← </span>Replace artwork
             </Button>
-            <Button type="submit" disabled={saving || (!file && !note.trim())}>
+            <Button type="submit" disabled={saving || !file}>
               {saving ? 'Adding…' : (
                 <>
                   <span className="only-wide">Reflect on this artwork</span>
@@ -185,9 +180,8 @@ const AddArtworkFlow = ({
         onChange={(e) => { choose(e.target.files[0]); e.target.value = ''; }}
       />
       <div className="ob-next">
-        <p className="ob-note">JPG or PNG, up to 10MB.</p>
+        <p className="ob-note">An image is required to continue. JPG or PNG, up to 10MB.</p>
         {error && <p className="ob-error" role="alert">{error}</p>}
-        <Button variant="text" className="ob-quiet" onClick={describeInstead}>No image? Describe the work instead</Button>
         <div className="ob-desktop">
           <Button variant="outline" onClick={onBackFromStart}>Back</Button>
         </div>

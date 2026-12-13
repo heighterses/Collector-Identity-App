@@ -44,8 +44,8 @@ const AddArtworkPage = ({ onArtworkCreated }) => {
     setLoading(true);
     setError('');
 
-    if (!formData.imageFile && !formData.description.trim()) {
-      setError('Please upload an image or write a description.');
+    if (!formData.imageFile) {
+      setError('Please upload an image file (JPG or PNG).');
       setLoading(false);
       return;
     }
@@ -58,8 +58,8 @@ const AddArtworkPage = ({ onArtworkCreated }) => {
     try {
       const uploadData = new FormData();
       uploadData.append('title', formData.title.trim());
-      uploadData.append('artwork_type', formData.imageFile ? 'image' : 'text');
-      if (formData.imageFile) uploadData.append('imageFile', formData.imageFile);
+      uploadData.append('artwork_type', 'image');
+      uploadData.append('imageFile', formData.imageFile);
       if (formData.description.trim()) uploadData.append('description', formData.description.trim());
 
       const result = await artwork.createWithFile(uploadData);
@@ -112,8 +112,7 @@ const AddArtworkPage = ({ onArtworkCreated }) => {
   };
 
   const hasImage = Boolean(formData.imageFile);
-  const hasDescription = formData.description.trim().length > 0;
-  const isFormValid = Boolean(formData.title.trim() && (hasImage || hasDescription));
+  const isFormValid = Boolean(formData.title.trim() && hasImage);
   const pieceNumber = artworks.length + 1;
 
   if (checkingExisting) {
@@ -147,9 +146,7 @@ const AddArtworkPage = ({ onArtworkCreated }) => {
               aria-label="Upload artwork image"
             >
               <span className="chat-up-plus" aria-hidden="true">+</span>
-              <span className="chat-up-drop-title">
-                {hasDescription ? 'Add an image (optional)' : 'Drop an artwork image'}
-              </span>
+              <span className="chat-up-drop-title">Drop an artwork image</span>
               <span className="chat-up-drop-sub">JPG or PNG, up to 10MB</span>
             </button>
           ) : (
@@ -178,8 +175,8 @@ const AddArtworkPage = ({ onArtworkCreated }) => {
             required
           />
           <TextareaField
-            title={hasImage ? 'Note' : 'Description'}
-            optional={hasImage}
+            title="Note"
+            optional
             name="description"
             value={formData.description}
             onChange={handleChange}

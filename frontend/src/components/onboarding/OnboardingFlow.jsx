@@ -52,9 +52,8 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
     }
   };
 
-  const skipItem = { id: 'skip', label: 'Skip for now', onSelect: () => finish('dashboard') };
   const logoutItem = { id: 'logout', label: 'Log out', onSelect: onLogout };
-  const menuItems = user.user_role ? [skipItem, logoutItem] : [logoutItem];
+  const menuItems = [logoutItem];
 
   switch (step) {
     case 'persona':
@@ -84,8 +83,7 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
         <FirstArtworkStep
           menuItems={menuItems}
           onBack={() => setStep('intent')}
-          onNext={() => { markComplete(); setStep('artwork'); }}
-          onSkip={() => finish('dashboard')}
+          onNext={() => setStep('artwork')}
         />
       );
     case 'artwork':
@@ -97,6 +95,7 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
           menuItems={menuItems}
           onBackFromStart={() => setStep('intro')}
           onCreated={(created) => {
+            markComplete();
             setCreatedArtwork(created);
             setArtworkId(created.id);
             return onArtworkCreated(created);

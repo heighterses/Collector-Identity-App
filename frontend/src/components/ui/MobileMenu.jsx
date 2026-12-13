@@ -40,7 +40,7 @@ const MobileMenu = ({ open, onClose, items, children, ariaLabel = 'Menu' }) => {
       document.removeEventListener('keydown', onKey);
       wide.removeEventListener('change', onWide);
       document.body.style.overflow = previousOverflow;
-      opener?.focus?.();
+      opener?.focus?.({ preventScroll: true });
     };
   }, [open]);
 

@@ -5,7 +5,7 @@ import wordmarkGold from '../../assets/Wordmark Gold.svg';
 /**
  * Compact footer by default. `wordmark` gives the landing treatment: link row,
  * very large faded wordmark, then the base line.
- * links: [{ id, label, onSelect }] — a link without onSelect renders as text.
+ * links: [{ id, label, href, onSelect }] — a link without href/onSelect renders as text.
  */
 const Footer = ({ links, wordmark = false }) => (
   <footer className={`os-footer${wordmark ? ' os-footer--wordmark' : ''}`}>
@@ -14,7 +14,26 @@ const Footer = ({ links, wordmark = false }) => (
         {links.map((link, i) => (
           <Fragment key={link.id}>
             {i > 0 && <span className="os-footer-dash" aria-hidden="true" />}
-            {link.onSelect ? (
+            {link.href ? (
+              <a
+                href={link.href}
+                className="os-footer-link"
+                onClick={(e) => {
+                  if (link.onSelect) {
+                    e.preventDefault();
+                    link.onSelect();
+                  } else if (link.href.startsWith('#')) {
+                    const el = document.getElementById(link.href.slice(1));
+                    if (el) {
+                      e.preventDefault();
+                      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  }
+                }}
+              >
+                {link.label}
+              </a>
+            ) : link.onSelect ? (
               <button type="button" className="os-footer-link" onClick={link.onSelect}>{link.label}</button>
             ) : (
               <span className="os-footer-link os-footer-link--idle">{link.label}</span>

@@ -5,11 +5,16 @@ import { Footer, PublicHeader } from './ui/index.js';
 
 // Signed-out area: the landing page and the sign-up / sign-in screen. They
 // share one URL; history state lets the browser Back button move between them.
-const viewFromHistory = () => window.history.state?.publicView || 'landing';
+const viewFromHistory = () => {
+  if (window.history.state?.publicView) return window.history.state.publicView;
+  if (window.location.pathname === '/login') return 'login';
+  if (window.location.pathname === '/signup') return 'signup';
+  return 'landing';
+};
 
 const LandingPage = ({ onAuthSuccess }) => {
   const [view, setView] = useState(viewFromHistory);
-  const [section, setSection] = useState(null); // landing section to scroll to
+  const [section, setSection] = useState(() => (window.location.hash ? window.location.hash.slice(1) : null)); // landing section to scroll to
 
   useEffect(() => {
     const onPopState = () => { setView(viewFromHistory()); window.scrollTo(0, 0); };
@@ -21,7 +26,7 @@ const LandingPage = ({ onAuthSuccess }) => {
     if (view !== 'landing' || !section) return undefined;
     // Deferred a tick so the mobile menu has released its scroll lock.
     const timer = setTimeout(() => {
-      document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       setSection(null);
     });
     return () => clearTimeout(timer);
@@ -38,19 +43,22 @@ const LandingPage = ({ onAuthSuccess }) => {
   };
 
   const openLanding = (target = null) => {
+    const nextUrl = target ? `/#${target}` : '/';
     if (view !== 'landing') {
-      window.history.replaceState({}, '');
+      window.history.replaceState({}, '', nextUrl);
       setView('landing');
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    } else {
+      window.history.replaceState(window.history.state, '', nextUrl);
     }
     if (target) setSection(target);
     else window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const links = [
-    { id: 'about', label: 'About', onSelect: () => openLanding('about') },
-    { id: 'how-it-works', label: 'How It Works', onSelect: () => openLanding('how-it-works') },
-    { id: 'for-creatives', label: 'For Creatives', onSelect: () => openLanding('for-creatives') },
+    { id: 'about', label: 'About', href: '#about', onSelect: () => openLanding('about') },
+    { id: 'how-it-works', label: 'How It Works', href: '#how-it-works', onSelect: () => openLanding('how-it-works') },
+    { id: 'for-creatives', label: 'For Creatives', href: '#for-creatives', onSelect: () => openLanding('for-creatives') },
   ];
   const begin = () => openAuth('signup');
 
