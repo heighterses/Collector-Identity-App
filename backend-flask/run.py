@@ -22,7 +22,11 @@ def ensure_schema():
             ('updated_at',            'DATETIME'),
         ],
         'artworks': [
-            ('status', 'VARCHAR(20) DEFAULT "completed" NOT NULL'),
+            ('status',            'VARCHAR(20) DEFAULT "completed" NOT NULL'),
+            ('artist',            'VARCHAR(255)'),
+            ('year',              'VARCHAR(50)'),
+            ('where_encountered', 'VARCHAR(255)'),
+            ('relationship',      'VARCHAR(20)'),
         ],
         'identity_templates': [
             ('version',   'INTEGER DEFAULT 1 NOT NULL'),

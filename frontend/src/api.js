@@ -168,6 +168,14 @@ export const artwork = {
 
   getMine: async () => apiRequest('/artwork/mine'),
 
+  getOne: async (id) => apiRequest(`/artwork/${id}`),
+
+  updateMine: async (id, data) =>
+    apiRequest(`/artwork/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
   deleteMine: async (id) =>
     apiRequest(`/artwork/${id}`, { method: 'DELETE' }),
 };

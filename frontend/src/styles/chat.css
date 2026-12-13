@@ -526,8 +526,9 @@
 .chat-up-preview { display: flex; flex-direction: column; gap: var(--sp-3); align-items: flex-start; }
 .chat-up-preview img { width: 100%; max-height: 14rem; object-fit: contain; background: var(--bg-main); border: var(--border-hairline); }
 .chat-up-fields { display: flex; flex-direction: column; gap: var(--sp-4); }
+.chat-up-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); }
 .chat-up-actions { display: flex; justify-content: flex-end; }
-@media (max-width: 900px) { .chat-up-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .chat-up-grid, .chat-up-row { grid-template-columns: 1fr; } }
 
 .chat-dots {
   display: inline-flex;

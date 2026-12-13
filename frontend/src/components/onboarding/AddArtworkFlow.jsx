@@ -2,9 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { artwork as artworkApi } from '../../api.js';
 import OnboardingShell from './OnboardingShell.jsx';
 import ProcessingStep from './ProcessingStep.jsx';
-import { Button, Field, TextareaField } from '../ui/index.js';
+import { Button, Chip, Field, TextareaField } from '../ui/index.js';
 
 const MAX_BYTES = 10 * 1024 * 1024;
+const RELATIONSHIPS = [
+  { value: 'created', label: 'Created' },
+  { value: 'collected', label: 'Collected' },
+  { value: 'discovered', label: 'Discovered' },
+];
 
 const UploadIcon = () => (
   <svg className="ob-drop-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -29,6 +34,10 @@ const AddArtworkFlow = ({
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [title, setTitle] = useState('');
+  const [artist, setArtist] = useState('');
+  const [year, setYear] = useState('');
+  const [whereEncountered, setWhereEncountered] = useState('');
+  const [relationship, setRelationship] = useState('');
   const [note, setNote] = useState('');
   const [createdId, setCreatedId] = useState(resumeId);
   const [dragging, setDragging] = useState(false);
@@ -73,6 +82,10 @@ const AddArtworkFlow = ({
       data.append('title', title.trim() || 'Untitled'); // the API requires a title
       data.append('artwork_type', 'image');
       data.append('imageFile', file);
+      if (artist.trim()) data.append('artist', artist.trim());
+      if (year.trim()) data.append('year', year.trim());
+      if (whereEncountered.trim()) data.append('where_encountered', whereEncountered.trim());
+      if (relationship) data.append('relationship', relationship);
       if (note.trim()) data.append('description', note.trim());
       const result = await artworkApi.createWithFile(data);
       setCreatedId(result.artwork.id);
@@ -106,7 +119,28 @@ const AddArtworkFlow = ({
         </div>
         <form className="ob-form" onSubmit={submit}>
           <h1 className="ob-form-title">Artwork details</h1>
-          <Field title="Artwork title" optional placeholder="Untitled" maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <div className="ob-form-row">
+            <Field title="Artwork title" optional placeholder="Untitled" maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Field title="Artist" optional placeholder="Unknown artist" maxLength={255} value={artist} onChange={(e) => setArtist(e.target.value)} />
+          </div>
+          <div className="ob-form-row ob-form-row--year">
+            <Field title="Year" optional placeholder="Year, if known" maxLength={50} value={year} onChange={(e) => setYear(e.target.value)} />
+            <Field title="Where encountered" optional placeholder="Gallery, studio, book, online…" maxLength={255} value={whereEncountered} onChange={(e) => setWhereEncountered(e.target.value)} />
+          </div>
+          <div className="os-field">
+            <span className="os-field-title" id="ob-rel-title">Relationship to artwork · Optional</span>
+            <div className="os-chip-group ob-rel-group" role="group" aria-labelledby="ob-rel-title">
+              {RELATIONSHIPS.map((r) => (
+                <Chip
+                  key={r.value}
+                  selected={relationship === r.value}
+                  onClick={() => setRelationship((prev) => (prev === r.value ? '' : r.value))}
+                >
+                  {r.label}
+                </Chip>
+              ))}
+            </div>
+          </div>
           <div className="ob-note-block">
             <h2 id="ob-note-title">What made you save this?</h2>
             <p>Optional · A sentence is enough—or leave this for later.</p>

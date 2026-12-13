@@ -98,9 +98,30 @@ def create_app(config_class=Config):
     app.register_blueprint(comparison_bp, url_prefix='/api/comparison')
     app.register_blueprint(analytics_bp, url_prefix='/api/analytics')
      
-    # Initialize S3 inside app context (non-fatal if MinIO/S3 is offline)
+    # Initialize S3 and safely ensure optional artwork columns exist on older DBs
     from app.services.s3_service import s3_service
+    from sqlalchemy import inspect as sa_inspect, text as sa_text
     with app.app_context():
+        try:
+            inspector = sa_inspect(db.engine)
+            if 'artworks' in inspector.get_table_names():
+                existing_cols = {c['name'] for c in inspector.get_columns('artworks')}
+                artwork_patches = (
+                    ('artist', 'VARCHAR(255)'),
+                    ('year', 'VARCHAR(50)'),
+                    ('where_encountered', 'VARCHAR(255)'),
+                    ('relationship', 'VARCHAR(20)'),
+                )
+                missing = [(name, col_def) for name, col_def in artwork_patches if name not in existing_cols]
+                if missing:
+                    with db.engine.connect() as conn:
+                        for col_name, col_def in missing:
+                            conn.execute(sa_text(f'ALTER TABLE artworks ADD COLUMN {col_name} {col_def}'))
+                        conn.commit()
+                    app.logger.info(f'Added missing artworks columns: {[m[0] for m in missing]}')
+        except Exception as schema_err:
+            app.logger.warning(f'Optional artworks column check skipped: {str(schema_err)}')
+
         try:
             s3_service.initialize()
         except Exception as s3_err:

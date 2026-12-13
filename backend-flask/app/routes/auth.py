@@ -664,6 +664,10 @@ def export_data():
                 'id': artwork.id,
                 'title': artwork.title,
                 'description': artwork.description,
+                'artist': artwork.artist,
+                'year': artwork.year,
+                'where_encountered': artwork.where_encountered,
+                'relationship': artwork.relationship,
                 'image_url': artwork.image_url,
                 'created_at': artwork.created_at.isoformat() if artwork.created_at else None
             }

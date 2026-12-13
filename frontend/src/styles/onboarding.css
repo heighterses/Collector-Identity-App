@@ -97,11 +97,13 @@
 .ob-frame-empty { font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-faint); }
 
 .ob-form, .ob-processing { display: flex; flex-direction: column; min-height: 0; }
-.ob-form { gap: clamp(0.5rem, 2.6svh, 1.5rem); }
+.ob-form { gap: clamp(0.5rem, 1.8svh, 1.125rem); }
+.ob-form-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--sp-4); }
+.ob-form-row--year { grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.35fr); }
 .ob .ob-form-title { font-size: clamp(1.625rem, min(3.4vw, 7svh), 3rem); }
 .ob .ob-note-block h2 { font-size: clamp(1.25rem, 3.8svh, 1.875rem); }
 .ob .ob-note-block p { margin: clamp(0.125rem, 0.9svh, 0.5rem) 0 clamp(0.375rem, 1.4svh, 0.75rem); font-size: var(--fs-small); line-height: 1.4; }
-.ob-note-block .os-input--area { height: clamp(4rem, 14svh, 7.5rem); min-height: 0; font-size: clamp(0.875rem, 2.4svh, 1.0625rem); }
+.ob-note-block .os-input--area { height: clamp(3.5rem, 10.5svh, 6rem); min-height: 0; font-size: clamp(0.875rem, 2.4svh, 1.0625rem); }
 .ob .os-field { gap: clamp(0.25rem, 0.9svh, 0.5rem); }
 .ob .ob-form .ob-error { margin-top: 0; }
 .ob-form-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); margin-top: auto; }
@@ -178,6 +180,8 @@
   .ob-frame { flex: 1 1 0; min-height: 4.5rem; }
   .ob-form, .ob-processing { flex: none; padding: 0; }
   .ob-form { gap: clamp(0.5rem, 2svh, 1.25rem); }
+  .ob-form-row, .ob-form-row--year { grid-template-columns: 1fr; gap: clamp(0.5rem, 2svh, 1.25rem); }
+  .ob-rel-group > .os-chip { flex: 1; }
   .ob .ob-form-title { font-size: clamp(1.625rem, 4.8svh, 2.5rem); }
   .ob .ob-note-block h2 { font-size: clamp(1.25rem, 3.6svh, 1.875rem); }
   .ob-note-block .os-input--area { height: clamp(3.5rem, 12svh, 6.375rem); }

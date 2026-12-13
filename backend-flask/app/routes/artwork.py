@@ -5,6 +5,30 @@ import threading
 
 bp = Blueprint('artwork', __name__, url_prefix='/api/artwork')
 
+ALLOWED_RELATIONSHIPS = {'created', 'collected', 'discovered'}
+
+
+def _clean_optional_str(value, max_len=255):
+    """Normalize optional string/int metadata to a trimmed string or None."""
+    if value is None:
+        return None
+    cleaned = str(value).strip()
+    if not cleaned:
+        return None
+    return cleaned[:max_len]
+
+
+def _clean_relationship(value):
+    """Validate optional relationship value against allowed enum values."""
+    if value is None:
+        return None, None
+    cleaned = str(value).strip().lower()
+    if not cleaned:
+        return None, None
+    if cleaned not in ALLOWED_RELATIONSHIPS:
+        return None, 'Invalid relationship. Allowed values: created, collected, discovered'
+    return cleaned, None
+
 
 def _run_reflection_and_identity(app, artwork_id, user_id, user_role):
     """
@@ -72,19 +96,33 @@ def create_artwork():
         from app.models.artwork import Artwork
         from app.models.user import User as UserModel
 
-        title = request.form.get('title')
-        description = request.form.get('description')
-        artwork_type = request.form.get('artwork_type', 'image')
+        payload = request.get_json(silent=True) or {} if request.is_json else request.form
 
-        if not title or not title.strip():
+        title = payload.get('title')
+        description_raw = payload.get('description')
+        description = str(description_raw).strip() or None if description_raw is not None else None
+        artwork_type = _clean_optional_str(payload.get('artwork_type'), 20) or 'image'
+
+        artist = _clean_optional_str(payload.get('artist'), 255)
+        year = _clean_optional_str(payload.get('year'), 50)
+        where_encountered = _clean_optional_str(payload.get('where_encountered'), 255)
+        relationship, rel_err = _clean_relationship(payload.get('relationship'))
+        if rel_err:
+            return jsonify({'error': rel_err}), 400
+
+        if not title or not str(title).strip():
             return jsonify({'error': 'Title is required'}), 400
 
         # Create artwork immediately with status='processing'
         artwork = Artwork(
             user_id=user_id,
-            title=title.strip(),
+            title=str(title).strip(),
             description=description,
             artwork_type=artwork_type,
+            artist=artist,
+            year=year,
+            where_encountered=where_encountered,
+            relationship=relationship,
             status='processing',
         )
 
@@ -158,6 +196,86 @@ def get_my_artworks():
     except Exception as e:
         current_app.logger.error(f'Fetch artworks failed: {str(e)}')
         return jsonify({'error': 'Failed to fetch artworks'}), 500
+
+
+# ==========================================================
+# ✅ GET SINGLE ARTWORK
+# ==========================================================
+@bp.route('/<artwork_id>', methods=['GET'])
+@jwt_required_custom
+def get_artwork(artwork_id):
+    try:
+        user_id = request.current_user['user_id']
+
+        from app.models.artwork import Artwork
+
+        artwork = Artwork.query.filter_by(id=artwork_id, user_id=user_id).first()
+        if not artwork:
+            return jsonify({'error': 'Artwork not found'}), 404
+
+        return jsonify({
+            "artwork": artwork.to_dict()
+        }), 200
+
+    except Exception as e:
+        current_app.logger.error(f'Fetch artwork failed: {str(e)}')
+        return jsonify({'error': 'Failed to fetch artwork'}), 500
+
+
+# ==========================================================
+# ✅ UPDATE SINGLE ARTWORK (PUT / PATCH)
+# ==========================================================
+@bp.route('/<artwork_id>', methods=['PUT', 'PATCH'])
+@jwt_required_custom
+def update_artwork(artwork_id):
+    try:
+        user_id = request.current_user['user_id']
+
+        from app.models.artwork import Artwork
+
+        artwork = Artwork.query.filter_by(id=artwork_id, user_id=user_id).first()
+        if not artwork:
+            return jsonify({'error': 'Artwork not found'}), 404
+
+        payload = request.get_json(silent=True) if request.is_json else request.form.to_dict()
+        if payload is None:
+            payload = {}
+
+        if 'title' in payload:
+            new_title = payload.get('title')
+            if not new_title or not str(new_title).strip():
+                return jsonify({'error': 'Title is required'}), 400
+            artwork.title = str(new_title).strip()
+
+        if 'description' in payload:
+            desc_val = payload.get('description')
+            artwork.description = str(desc_val).strip() or None if desc_val is not None else None
+
+        if 'artist' in payload:
+            artwork.artist = _clean_optional_str(payload.get('artist'), 255)
+
+        if 'year' in payload:
+            artwork.year = _clean_optional_str(payload.get('year'), 50)
+
+        if 'where_encountered' in payload:
+            artwork.where_encountered = _clean_optional_str(payload.get('where_encountered'), 255)
+
+        if 'relationship' in payload:
+            rel_val, rel_err = _clean_relationship(payload.get('relationship'))
+            if rel_err:
+                return jsonify({'error': rel_err}), 400
+            artwork.relationship = rel_val
+
+        db.session.commit()
+
+        return jsonify({
+            "artwork": artwork.to_dict()
+        }), 200
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f'Update artwork failed: {str(e)}')
+        return jsonify({'error': 'Failed to update artwork'}), 500
 
 
 # ==========================================================
