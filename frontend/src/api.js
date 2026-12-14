@@ -179,6 +179,14 @@ export const artwork = {
 
   getMine: async () => apiRequest('/artwork/mine'),
 
+  getOne: async (id) => apiRequest(`/artwork/${id}`),
+
+  updateMine: async (id, data) =>
+    apiRequest(`/artwork/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
   deleteMine: async (id) =>
     apiRequest(`/artwork/${id}`, { method: 'DELETE' }),
 };
@@ -233,13 +241,22 @@ export const reflection = {
       body: JSON.stringify({ reflection_id, input }),
     }),
 
-  regenerate: async () =>
-    apiRequest('/reflection/regenerate', { method: 'POST' }),
+  regenerate: async (artworkId = null) =>
+    apiRequest('/reflection/regenerate', {
+      method: 'POST',
+      ...(artworkId ? { body: JSON.stringify({ artwork_id: artworkId }) } : {}),
+    }),
 
   generateForArtwork: async (artworkId, conversationTranscript = null) =>
     apiRequest(`/reflection/generate/${artworkId}`, {
       method: 'POST',
       ...(conversationTranscript ? { body: JSON.stringify({ conversation_transcript: conversationTranscript }) } : {}),
+    }),
+
+  updateHeadline: async (artworkId, headline) =>
+    apiRequest(`/reflection/artwork/${artworkId}/headline`, {
+      method: 'PATCH',
+      body: JSON.stringify({ headline }),
     }),
 };
 

@@ -620,7 +620,7 @@ def delete_identity_note(note_id):
 @jwt_required_custom
 def generate_identity():
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         reflection = data.get("reflection")
         artwork_id = data.get("artwork_id")
 
@@ -650,7 +650,7 @@ def generate_identity():
 @jwt_required_custom
 def refine_identity():
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
 
         identity = data.get("identity")
         user_input = data.get("input")
@@ -688,7 +688,7 @@ def refine_identity():
 @jwt_required_custom
 def get_patterns():
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         identities = data.get("identities", [])
 
         if not identities:

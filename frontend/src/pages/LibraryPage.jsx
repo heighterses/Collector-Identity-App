@@ -4,10 +4,15 @@ import { ArtworkCard, Button, ChipGroup } from '../components/ui/index.js';
 import { chipTraits, isIncluded, statusOf, useProfileData, useReflections } from '../utils/archive.js';
 import { formatDate } from '../utils/dateUtils.js';
 
-// The design filters by Created / Collected / Discovered, which the backend
-// does not store yet. These are the existing reflection filters.
-const FILTERS = [
+const RELATIONSHIP_FILTERS = [
   { value: 'all', label: 'All' },
+  { value: 'created', label: 'Created' },
+  { value: 'collected', label: 'Collected' },
+  { value: 'discovered', label: 'Discovered' },
+];
+
+const STATUS_FILTERS = [
+  { value: 'all', label: 'All statuses' },
   { value: 'reflected', label: 'Reflected' },
   { value: 'awaiting', label: 'Awaiting' },
 ];
@@ -33,7 +38,8 @@ const LibraryPage = ({ artworks, currentUser, onNavigate }) => {
   const reflections = useReflections(artworks);
   const profile = useProfileData(artworks);
 
-  const [filter, setFilter] = useState('all');
+  const [relationshipFilter, setRelationshipFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('date-desc');
 
@@ -46,12 +52,21 @@ const LibraryPage = ({ artworks, currentUser, onNavigate }) => {
   const needle = query.trim().toLowerCase();
 
   const visible = artworks
+    .filter((a) => relationshipFilter === 'all' || (a.relationship || '').toLowerCase() === relationshipFilter)
     .filter((a) => {
       // While reflections load, show everything rather than an empty grid.
-      if (filter === 'all' || reflections.loading) return true;
-      return Boolean(reflections.byArtwork[a.id]) === (filter === 'reflected');
+      if (statusFilter === 'all' || reflections.loading) return true;
+      return Boolean(reflections.byArtwork[a.id]) === (statusFilter === 'reflected');
     })
-    .filter((a) => !needle || [a.title, a.description, traitText[a.id]].join(' ').toLowerCase().includes(needle))
+    .filter((a) => !needle || [
+      a.title,
+      a.description,
+      a.artist,
+      a.year,
+      a.where_encountered,
+      a.relationship,
+      traitText[a.id],
+    ].filter(Boolean).join(' ').toLowerCase().includes(needle))
     .sort((a, b) => {
       if (sort === 'date-asc') return -byNewest(a, b);
       if (sort === 'title-asc') return (a.title || '').localeCompare(b.title || '');
@@ -65,14 +80,15 @@ const LibraryPage = ({ artworks, currentUser, onNavigate }) => {
       return byNewest(a, b);
     });
 
-  const filtered = filter !== 'all' || needle !== '';
-  const clear = () => { setFilter('all'); setQuery(''); };
+  const filtered = relationshipFilter !== 'all' || statusFilter !== 'all' || needle !== '';
+  const clear = () => { setRelationshipFilter('all'); setStatusFilter('all'); setQuery(''); };
   const count = filtered ? visible.length : artworks.length;
   const noun = filtered ? (count === 1 ? 'match' : 'matches') : (count === 1 ? 'work' : 'works');
 
   const summary = [
     needle && `for “${query.trim()}”`,
-    filter !== 'all' && FILTERS.find((f) => f.value === filter).label,
+    relationshipFilter !== 'all' && RELATIONSHIP_FILTERS.find((f) => f.value === relationshipFilter).label,
+    statusFilter !== 'all' && STATUS_FILTERS.find((f) => f.value === statusFilter).label,
   ].filter(Boolean);
 
   return (
@@ -87,7 +103,7 @@ const LibraryPage = ({ artworks, currentUser, onNavigate }) => {
       </header>
 
       <div className="lib-tools">
-        <ChipGroup ariaLabel="Reflection status" options={FILTERS} value={filter} onChange={setFilter} />
+        <ChipGroup ariaLabel="Filter by relationship" options={RELATIONSHIP_FILTERS} value={relationshipFilter} onChange={setRelationshipFilter} />
         <div className="lib-find">
           <div className="lib-search-wrap">
             <SearchIcon />
@@ -100,6 +116,13 @@ const LibraryPage = ({ artworks, currentUser, onNavigate }) => {
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
+          <label className="lib-sort">
+            <span aria-hidden="true" className="lib-sort-icon">◇</span>
+            <span aria-hidden="true" className="lib-sort-text">{STATUS_FILTERS.find((s) => s.value === statusFilter).label}</span>
+            <select aria-label="Filter by reflection status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              {STATUS_FILTERS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
+          </label>
           <label className="lib-sort">
             <span aria-hidden="true" className="lib-sort-icon">↑</span>
             <span aria-hidden="true" className="lib-sort-text">{SORTS.find((s) => s.value === sort).label}</span>
@@ -131,7 +154,10 @@ const LibraryPage = ({ artworks, currentUser, onNavigate }) => {
             <li key={art.id}>
               <ArtworkCard
                 artwork={art}
-                byline={`Added ${formatDate(art.created_at, currentUser?.timezone || 'UTC', currentUser?.language || 'en')}`}
+                artist={art.artist}
+                year={art.year}
+                relationship={art.relationship}
+                byline={art.artist || art.year ? undefined : `Added ${formatDate(art.created_at, currentUser?.timezone || 'UTC', currentUser?.language || 'en')}`}
                 status={statusOf(art, Boolean(reflections.byArtwork[art.id]), reflections.loading)}
                 openLabel={`Open ${art.title}`}
                 onOpen={() => onNavigate('artwork', art.id)}

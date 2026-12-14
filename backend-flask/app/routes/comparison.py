@@ -19,7 +19,7 @@ def compare_versions():
     """
     try:
         user_id = request.current_user['user_id']
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
 
         id_a = data.get("version_a_id")
         id_b = data.get("version_b_id")

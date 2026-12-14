@@ -15,6 +15,12 @@ class Artwork(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
     
+    # Optional additional artwork details (Feature #23)
+    artist = db.Column(db.String(255), nullable=True)
+    year = db.Column(db.String(50), nullable=True)
+    where_encountered = db.Column(db.String(255), nullable=True)
+    relationship = db.Column(db.String(20), nullable=True)  # 'created', 'collected', 'discovered', or None
+
     # Processing status: 'processing' while reflection is being generated, 'completed' when done
     status = db.Column(db.String(20), default='completed', nullable=False)
     
@@ -29,6 +35,11 @@ class Artwork(db.Model):
             'description': self.description,
             'artwork_type': self.artwork_type,
             'image_url': self.image_url,
+            'artist': self.artist,
+            'year': self.year,
+            'where_encountered': self.where_encountered,
+            'relationship': self.relationship,
+            'reflection_headline': self.reflection.headline if self.reflection else None,
             'status': self.status,
             'created_at': self.created_at.isoformat() if self.created_at else None
         }

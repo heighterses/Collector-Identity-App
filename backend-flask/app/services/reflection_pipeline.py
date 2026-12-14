@@ -35,16 +35,47 @@ _PREAMBLE_RE = re.compile(
     flags=re.IGNORECASE,
 )
 
+_HEADLINE_LINE_RE = re.compile(
+    r'^\s*(?:\*\*|#+\s*)?HEADLINE\s*:\s*(.+?)(?:\*\*)?\s*$',
+    re.IGNORECASE,
+)
+_BOILERPLATE_OPENING_RE = re.compile(
+    r'^(?:'
+    r'in this (?:piece|work|artwork|image),?\s*|'
+    r'looking at this (?:piece|work|artwork|image),?\s*|'
+    r'this (?:piece|work|artwork|image|reflection)\s+'
+    r'(?:captures|explores|presents|offers|reveals|suggests|holds)\s+|'
+    r'there (?:is|appears to be|seems to be)\s+'
+    r')',
+    re.IGNORECASE,
+)
+_TRAILING_STOPWORDS = frozenset({
+    'a', 'an', 'the', 'and', 'or', 'but', 'of', 'in', 'on', 'at', 'to', 'for',
+    'with', 'by', 'from', 'that', 'which', 'as', 'is', 'are', 'was', 'were',
+    'be', 'may', 'might',
+})
+_QUOTE_CHARS = '"\'“”‘’`*_ '
+
 
 def clean_reflection_text(text: str) -> str:
     """
     Strip stray LLM preambles, markdown headings/bold labels, and excessive
-    whitespace while preserving natural paragraph breaks.
+    whitespace while preserving natural paragraph breaks and any leading
+    HEADLINE: line for downstream extraction.
     """
     if not text:
         return ""
     cleaned = text.strip()
-    cleaned = _PREAMBLE_RE.sub("", cleaned)
+    cleaned = _PREAMBLE_RE.sub("", cleaned).strip()
+
+    # Preserve an explicit leading HEADLINE: line so extract_headline_and_body
+    # always receives it cleanly, even if the model prefixed it with # or **.
+    headline_prefix = ""
+    lines = cleaned.splitlines()
+    if lines and _HEADLINE_LINE_RE.match(lines[0]):
+        headline_prefix = lines[0].strip()
+        cleaned = "\n".join(lines[1:]).strip()
+
     # Remove markdown heading prefixes like "## Reflection" or "**Observation:**"
     cleaned = re.sub(r"(?m)^\s*#{1,6}\s+.*\n+", "", cleaned)
     cleaned = re.sub(
@@ -54,8 +85,80 @@ def clean_reflection_text(text: str) -> str:
         flags=re.IGNORECASE,
     )
     cleaned = re.sub(r"\*\*(.*?)\*\*", r"\1", cleaned)
-    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
-    return cleaned.strip()
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+
+    if headline_prefix:
+        return f"{headline_prefix}\n\n{cleaned}" if cleaned else headline_prefix
+    return cleaned
+
+
+def clean_generated_headline(raw, max_len=160):
+    """Normalize an AI-generated headline: strip quotes, markdown, and trailing period."""
+    if not raw:
+        return None
+    text = re.sub(r'\s+', ' ', str(raw)).strip()
+    text = re.sub(r'^(?:\*\*|#+\s*)?HEADLINE\s*:\s*', '', text, flags=re.IGNORECASE).strip()
+    text = text.lstrip('#').strip()
+
+    prev = None
+    while text and text != prev:
+        prev = text
+        text = text.strip(_QUOTE_CHARS)
+        text = text.rstrip('.;:,').strip()
+        text = text.strip(_QUOTE_CHARS)
+
+    if len(text) > max_len:
+        cut = text[:max_len].rsplit(' ', 1)[0]
+        text = (cut if len(cut) >= 12 else text[:max_len]).rstrip('.;:,').strip(_QUOTE_CHARS)
+
+    return text or None
+
+
+def derive_fallback_headline(content, artwork=None):
+    """Produce a deterministic 4-9 word editorial headline with no quotes or trailing period."""
+    text = (content or '').strip()
+    if text:
+        first_para = next((line.strip() for line in text.splitlines() if line.strip()), '')
+        first_para = _BOILERPLATE_OPENING_RE.sub('', first_para).strip()
+        first_clause = re.split(r'[.!?;\n]|\s+[—–]\s+', first_para, maxsplit=1)[0].strip()
+        raw_words = [w.strip('"\'“”‘’`*_(),;:.') for w in first_clause.split()]
+        words = [w for w in raw_words if w]
+        if len(words) >= 4:
+            selected = words[:8]
+            while len(selected) > 4 and selected[-1].lower() in _TRAILING_STOPWORDS:
+                selected.pop()
+            candidate = ' '.join(selected)
+            if candidate:
+                candidate = candidate[0].upper() + candidate[1:]
+                cleaned = clean_generated_headline(candidate)
+                if cleaned:
+                    return cleaned
+
+    title = clean_generated_headline(getattr(artwork, 'title', None) or '', max_len=80)
+    if title:
+        short_title = ' '.join(title.split()[:4])
+        return clean_generated_headline(f'Quiet observations on {short_title}')
+
+    return 'Quiet observations on form and presence'
+
+
+def extract_headline_and_body(raw_text, artwork=None):
+    """Extract optional leading HEADLINE: line from LLM output with deterministic fallback."""
+    stripped = (raw_text or '').strip()
+    if not stripped:
+        return derive_fallback_headline('', artwork=artwork), ''
+
+    lines = stripped.splitlines()
+    match = _HEADLINE_LINE_RE.match(lines[0])
+    if match:
+        remaining = '\n'.join(lines[1:]).strip()
+        if remaining:
+            candidate = clean_generated_headline(match.group(1))
+            if not candidate or len(candidate.split()) < 2:
+                candidate = derive_fallback_headline(remaining, artwork=artwork)
+            return candidate, remaining
+
+    return derive_fallback_headline(stripped, artwork=artwork), stripped
 
 
 class ReflectionPipeline:
@@ -166,7 +269,10 @@ Style constraints:
 - Avoid clichés and generic AI filler ("delve", "tapestry", "testament",
   "invites the viewer to", "evokes a sense of", "as an AI").
 - Never diagnose the user or assert their inner state as fact.
-- Return ONLY the reflection paragraphs.
+
+Format your response strictly as follows:
+- First line: HEADLINE: <a short, thoughtful, editorial headline of 4 to 9 words capturing what stands out, with no surrounding quotes and no trailing period>
+- Leave one blank line, then write the reflection paragraphs.
 """
 
         # No image available — reflect from the user's text only, and be honest
@@ -194,7 +300,10 @@ Style constraints:
 - Warm, clear, specific prose; avoid generic AI filler ("delve", "tapestry",
   "testament", "evokes a sense of").
 - Never diagnose the user or assert their inner state as fact.
-- Return ONLY the reflection paragraphs.
+
+Format your response strictly as follows:
+- First line: HEADLINE: <a short, thoughtful, editorial headline of 4 to 9 words capturing what stands out, with no surrounding quotes and no trailing period>
+- Leave one blank line, then write the reflection paragraphs.
 """
 
     # =========================
@@ -238,6 +347,21 @@ points, no meta-commentary like "Here is the revised reflection"):
 
 Return ONLY the revised reflection paragraphs.
 """
+
+    # =========================
+    # HEADLINE HELPERS
+    # =========================
+    @staticmethod
+    def clean_generated_headline(raw, max_len=160):
+        return clean_generated_headline(raw, max_len=max_len)
+
+    @staticmethod
+    def derive_fallback_headline(content, artwork=None):
+        return derive_fallback_headline(content, artwork=artwork)
+
+    @staticmethod
+    def extract_headline_and_body(raw_text, artwork=None):
+        return extract_headline_and_body(raw_text, artwork=artwork)
 
     # =========================
     # LLM CALL

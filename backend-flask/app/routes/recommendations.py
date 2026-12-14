@@ -51,7 +51,7 @@ def explain_insights():
     """
     try:
         user_id = request.current_user['user_id']
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
 
         insights = data.get("insights", [])
         artwork_description = data.get("artwork_description", "")

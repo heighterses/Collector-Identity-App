@@ -22,4 +22,11 @@ def get_image(object_key):
 
     except Exception as e:
         current_app.logger.error(f"Image fetch failed: {str(e)}")
+        err_msg = str(e)
+        if (
+            not s3_service.available
+            or 'Could not connect' in err_msg
+            or 'Failed to establish' in err_msg
+        ):
+            return {"error": "Image storage is currently unavailable"}, 503
         return {"error": "Failed to fetch image"}, 500

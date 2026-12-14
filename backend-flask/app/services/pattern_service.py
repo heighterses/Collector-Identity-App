@@ -18,7 +18,7 @@ class PatternService:
 
         for identity in identities:
             for t in identity.get("traits", []):
-                if t.get("is_confirmed") is False:
+                if not t.get("is_confirmed", True):
                     continue
                 ttype = t.get("trait_type") or t.get("type")
                 if ttype in ("text", "slider"):
@@ -147,7 +147,7 @@ class PatternService:
         for identity in identities:
             scores = {}
             for t in identity.get("traits", []):
-                if t.get("is_confirmed") is False:
+                if not t.get("is_confirmed", True):
                     continue
                 if (t.get("trait_type") or t.get("type")) == "text":
                     continue
@@ -169,9 +169,9 @@ class PatternService:
         vectors = [[s.get(f, 0.0) for f in features] for s in per_identity_scores]
 
         try:
-            k = min(2, len(vectors))
-            kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
-            labels = kmeans.fit_predict(vectors)
+            n_clusters = min(2, len(vectors))
+            kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
+            labels = kmeans.fit_predict(np.array(vectors, dtype=float))
             return labels.tolist()
         except Exception:
             return []

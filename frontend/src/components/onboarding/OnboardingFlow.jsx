@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import { auth } from '../../api.js';
 import AddArtworkFlow from './AddArtworkFlow.jsx';
+import FirstIdentityReveal from './FirstIdentityReveal.jsx';
 import { FirstArtworkStep, IntentStep, PersonaStep, WelcomeStep } from './IntroSteps.jsx';
 import { readProgress, saveProgress } from './progress.js';
 
 /**
  * First-run flow:
- *   welcome -> persona -> intent (saved to backend) -> first artwork intro (mandatory, no skip)
- *   -> Artwork Upload -> Guided Conversation -> Artwork Reflection -> Identity Profile.
+ *   welcome → persona → intent (saved to backend) → first artwork intro (mandatory, no skip)
+ *   → Artwork Upload → Guided Conversation → Artwork Reflection → First Identity Reveal.
  * Progress survives a refresh.
  */
-const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefresh, onFinish, onLogout }) => {
+const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefresh, onBack, onFinish, onLogout }) => {
   const [progress] = useState(() => readProgress(user.id));
   const [step, setStep] = useState(() => {
     const saved = progress?.step || 'welcome';
@@ -20,6 +21,7 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
     return saved;
   });
   const [artworkId, setArtworkId] = useState(progress?.artworkId || null);
+  const [createdArtwork, setCreatedArtwork] = useState(null);
   const [persona, setPersona] = useState(user.user_role || null);
   const [intents, setIntents] = useState(() => (
     Array.isArray(user.onboarding_intents) ? user.onboarding_intents : []
@@ -73,7 +75,8 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
   };
 
   // First artwork upload is mandatory before accessing Home — no Skip item.
-  const menuItems = [{ id: 'logout', label: 'Log out', onSelect: onLogout }];
+  const logoutItem = { id: 'logout', label: 'Log out', onSelect: onLogout };
+  const menuItems = [logoutItem];
 
   switch (step) {
     case 'persona':
@@ -116,18 +119,36 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
           resumeId={artworkId}
           menuItems={menuItems}
           onBackFromStart={() => setStep('intro')}
-          onCreated={(created) => { setArtworkId(created.id); return onArtworkCreated(created); }}
+          onCreated={(created) => {
+            markComplete();
+            setCreatedArtwork(created);
+            setArtworkId(created.id);
+            return onArtworkCreated(created);
+          }}
           onRefresh={onRefresh}
-          onDone={(doneArtworkId) => {
-            const targetId = (typeof doneArtworkId === 'string' || typeof doneArtworkId === 'number')
-              ? String(doneArtworkId)
-              : (artworkId ? String(artworkId) : null);
-            finish(targetId ? 'artwork-reflection' : 'my-artwork', targetId);
+          onDone={(doneId) => {
+            if (doneId && (typeof doneId === 'string' || typeof doneId === 'number')) {
+              setArtworkId(String(doneId));
+            }
+            onRefresh?.();
+            setStep('reveal');
           }}
         />
       );
+    case 'reveal':
+      return (
+        <FirstIdentityReveal
+          user={user}
+          artworks={artworks}
+          artworkId={artworkId}
+          fallbackArtwork={createdArtwork}
+          onRefresh={onRefresh}
+          onFinish={finish}
+          onLogout={onLogout}
+        />
+      );
     default:
-      return <WelcomeStep menuItems={menuItems} onNext={() => setStep('persona')} onLogout={onLogout} />;
+      return <WelcomeStep menuItems={menuItems} onBack={onBack} onNext={() => setStep('persona')} />;
   }
 };
 

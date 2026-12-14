@@ -82,11 +82,17 @@ const PreferencesSection = ({ currentUser, onUserUpdate }) => {
       <header className="prof-head">
         <p className="pg-kicker">Profile / account</p>
         <h1 className="pg-title">Preferences</h1>
-        <p className="pg-lead">A small set of choices for how OSCILL communicates and presents your archive.</p>
+        <p className="pg-lead">A small set of choices for how OSCILL communicates and paces reflection.</p>
       </header>
 
       {notice && <p className="prof-notice" role="status">{notice}</p>}
       {error && <p className="pg-error" role="alert">{error}</p>}
+
+      <SettingsRow
+        title="Reflection pacing"
+        description="Offer a reflective prompt after each completed artwork entry."
+        action={<span className="prof-status-tag">After each artwork</span>}
+      />
 
       <SettingsRow
         title="Email communication"

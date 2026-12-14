@@ -277,7 +277,6 @@ const AiDataSection = ({ currentUser, onUserUpdate, onNavigate, onLogout }) => {
           </Button>
         }
       />
-
       <SettingsRow
         title="Manage artworks and reflections"
         description="Remove individual artworks or revisit saved reflections and timeline notes."
@@ -294,7 +293,6 @@ const AiDataSection = ({ currentUser, onUserUpdate, onNavigate, onLogout }) => {
         description="End this session on this device. Your account and data will remain unchanged."
         action={<Button arrow onClick={onLogout}>Logout</Button>}
       />
-
       <ConfirmModal
         isOpen={!!modalConfig}
         title={modalConfig?.title || ''}

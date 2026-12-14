@@ -6,6 +6,7 @@ import os
 from datetime import datetime, timedelta
 from google.auth.transport import requests
 from google.oauth2 import id_token
+from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.utils import secure_filename
 from app import db
 from app.models.user import User
@@ -22,14 +23,17 @@ bp = Blueprint('auth', __name__)
 @rate_limit(5, 60, scope='signup')
 def signup():
     try:
-        data = request.get_json()
-        email = data.get('email')
-        password = data.get('password')
-        name = data.get('name')
+        data = request.get_json(silent=True) or {}
+        email = (data.get('email') or '').strip().lower()
+        password = data.get('password') or ''
+        name = (data.get('name') or '').strip()
         
         # Validate input
         if not email or not password or not name:
             return jsonify({'error': 'Name, email, and password are required'}), 400
+
+        if len(password) < 8:
+            return jsonify({'error': 'Password must be at least 8 characters long'}), 400
         
         # Check if user already exists
         existing_user = User.query.filter_by(email=email).first()
@@ -66,9 +70,9 @@ def signup():
 @rate_limit(10, 60, scope='login')
 def login():
     try:
-        data = request.get_json()
-        email = data.get('email')
-        password = data.get('password')
+        data = request.get_json(silent=True) or {}
+        email = (data.get('email') or '').strip().lower()
+        password = data.get('password') or ''
         
         # Validate input
         if not email or not password:
@@ -78,6 +82,9 @@ def login():
         user = User.query.filter_by(email=email).first()
         if not user:
             return jsonify({'error': 'Invalid credentials'}), 401
+
+        if not user.password:
+            return jsonify({'error': 'This account was created with Google Sign-In. Please sign in with Google.'}), 401
         
         # Verify password
         if not bcrypt.checkpw(password.encode('utf-8'), user.password.encode('utf-8')):
@@ -116,7 +123,7 @@ def login():
 @bp.route('/google', methods=['POST'])
 def google_signin():
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         id_token_str = data.get('idToken')
         
         if not id_token_str:
@@ -131,8 +138,8 @@ def google_signin():
             )
             
             google_id = idinfo['sub']
-            email = idinfo['email']
-            name = idinfo['name']
+            email = (idinfo.get('email') or '').strip().lower()
+            name = idinfo.get('name') or (email.split('@')[0] if email else 'User')
             
         except ValueError as e:
             current_app.logger.error(f'Google token verification failed: {str(e)}')
@@ -245,8 +252,8 @@ def refresh_token():
 def forgot_password():
     """Request password reset"""
     try:
-        data = request.get_json()
-        email = data.get('email')
+        data = request.get_json(silent=True) or {}
+        email = (data.get('email') or '').strip().lower()
         
         # Validate input
         if not email:
@@ -293,7 +300,7 @@ def forgot_password():
 def reset_password():
     """Reset password using token"""
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         token = data.get('token')
         new_password = data.get('password')
         
@@ -344,7 +351,7 @@ def reset_password():
 def verify_reset_token():
     """Verify reset token without using it"""
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         token = data.get('token')
         
         if not token:
@@ -365,7 +372,7 @@ def verify_reset_token():
 def validate_reset_token():
     """Validate reset token without using it"""
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         token = data.get('token')
         
         if not token:
@@ -389,7 +396,7 @@ def validate_reset_token():
 def update_profile():
     """Update user profile (name, language, timezone)"""
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         user_id = request.current_user['user_id']
         
         user = User.query.get(user_id)
@@ -485,6 +492,13 @@ def upload_avatar():
             current_app.logger.info(f'Avatar uploaded to S3: {saved_key}')
         except Exception as upload_error:
             current_app.logger.error(f'Avatar S3 upload failed: {str(upload_error)}')
+            err_msg = str(upload_error)
+            if (
+                not s3_service.available
+                or 'Could not connect' in err_msg
+                or 'Failed to establish' in err_msg
+            ):
+                return jsonify({'error': 'Image storage is currently unavailable'}), 503
             return jsonify({'error': 'Failed to upload avatar'}), 500
 
         # Delete old avatar from S3 if it exists
@@ -519,7 +533,7 @@ def upload_avatar():
 def change_password():
     """Change user password"""
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         user_id = request.current_user['user_id']
         
         current_password = data.get('currentPassword')
@@ -564,10 +578,9 @@ def change_password():
 def update_preferences():
     """Update user preferences (privacy, notification, and AI/memory settings)"""
     try:
-        from sqlalchemy.orm.attributes import flag_modified
         from app.models.user import default_ai_settings
 
-        data = request.get_json() or {}
+        data = request.get_json(silent=True) or {}
         user_id = request.current_user['user_id']
         
         user = User.query.get(user_id)
@@ -608,7 +621,6 @@ def update_preferences():
             
             user.notification_settings = current_notifications
             flag_modified(user, 'notification_settings')
-
         # Update AI / memory settings
         if 'ai_settings' in data and isinstance(data['ai_settings'], dict):
             from app.services.llm_provider import VALID_AI_PROVIDERS
@@ -763,6 +775,7 @@ def export_data():
         if not user:
             return jsonify({'error': 'User not found'}), 404
         
+        # Get user's artworks, reflections, identity data, collections, and chat history
         from app.models.artwork import Artwork
         from app.models.reflection import Reflection
         from app.models.artwork_collection import ArtworkCollection
@@ -777,22 +790,29 @@ def export_data():
         artwork_data = []
         
         for artwork in artworks:
+            # Get reflections for this artwork
+            reflections = Reflection.query.filter_by(artwork_id=artwork.id).all()
             artwork_dict = {
                 'id': artwork.id,
                 'title': artwork.title,
                 'description': artwork.description,
                 'artwork_type': artwork.artwork_type,
                 'status': artwork.status,
+                'artist': artwork.artist,
+                'year': artwork.year,
+                'where_encountered': artwork.where_encountered,
+                'relationship': artwork.relationship,
+                'reflection_headline': reflections[0].headline if reflections else None,
                 'image_url': artwork.image_url,
                 'created_at': artwork.created_at.isoformat() if artwork.created_at else None,
                 'updated_at': artwork.updated_at.isoformat() if artwork.updated_at else None,
             }
             
-            reflections = Reflection.query.filter_by(artwork_id=artwork.id).all()
             artwork_dict['reflections'] = [
                 {
                     'id': reflection.id,
                     'type': reflection.type,
+                    'headline': reflection.headline,
                     'content': reflection.content,
                     'created_at': reflection.created_at.isoformat() if reflection.created_at else None,
                     'updated_at': reflection.updated_at.isoformat() if reflection.updated_at else None,
@@ -802,33 +822,68 @@ def export_data():
             
             artwork_data.append(artwork_dict)
 
-        collections = ArtworkCollection.query.filter_by(user_id=user_id).order_by(ArtworkCollection.created_at.asc()).all()
-        templates = IdentityTemplate.query.filter_by(user_id=user_id).order_by(IdentityTemplate.created_at.asc()).all()
+        collections = (
+            ArtworkCollection.query
+            .filter_by(user_id=user_id)
+            .order_by(ArtworkCollection.created_at.asc())
+            .all()
+        )
+        templates = (
+            IdentityTemplate.query
+            .filter_by(user_id=user_id)
+            .order_by(IdentityTemplate.created_at.asc())
+            .all()
+        )
         template_ids = [t.id for t in templates]
+        identity_templates = [t.to_dict() for t in templates]
+        identity_traits = [
+            tr.to_dict()
+            for t in templates
+            for tr in t.traits
+        ]
         versions = (
-            IdentityVersion.query.filter(IdentityVersion.template_id.in_(template_ids))
-            .order_by(IdentityVersion.created_at.asc())
+            IdentityVersion.query
+            .filter(IdentityVersion.template_id.in_(template_ids))
+            .order_by(IdentityVersion.version_number.asc())
             .all()
         ) if template_ids else []
-        notes = IdentityNote.query.filter_by(user_id=user_id).order_by(IdentityNote.created_at.asc()).all()
+        identity_versions = [v.to_dict() for v in versions]
+        notes = (
+            IdentityNote.query
+            .filter_by(user_id=user_id)
+            .order_by(IdentityNote.created_at.asc())
+            .all()
+        )
         edits = EditEvent.query.filter_by(user_id=user_id).order_by(EditEvent.created_at.asc()).all()
         threads = ChatThread.query.filter_by(user_id=user_id).order_by(ChatThread.updated_at.desc()).all()
-        messages = ChatMessage.query.filter_by(user_id=user_id).order_by(ChatMessage.created_at.asc()).all()
+        messages = (
+            ChatMessage.query
+            .filter_by(user_id=user_id)
+            .order_by(ChatMessage.created_at.asc())
+            .all()
+        )
         
         export_payload = {
             'user': user.to_dict(include_sensitive=False),
             'artworks': artwork_data,
-            'collections': [c.to_dict() for c in collections],
+            'collections': [c.to_dict(include_artwork_ids=True) for c in collections],
+            'artwork_collections': [c.to_dict(include_artwork_ids=True) for c in collections],
             'identity': {
-                'templates': [t.to_dict() for t in templates],
-                'versions': [v.to_dict() for v in versions],
+                'templates': identity_templates,
+                'traits': identity_traits,
+                'versions': identity_versions,
                 'notes': [n.to_dict() for n in notes],
                 'edit_events': [e.to_dict() for e in edits],
             },
+            'identity_templates': identity_templates,
+            'identity_traits': identity_traits,
+            'identity_versions': identity_versions,
+            'identity_notes': [n.to_dict() for n in notes],
             'conversations': {
                 'threads': [th.to_dict() for th in threads],
                 'messages': [m.to_dict() for m in messages],
             },
+            'chat_messages': [m.to_dict() for m in messages],
             'export_date': datetime.utcnow().isoformat() + 'Z',
             'version': '2.0'
         }
@@ -854,26 +909,49 @@ def delete_account():
         # Delete user's avatar from S3 if exists
         if user.avatar_url:
             try:
-                avatar_key = user.avatar_url.split('/')[-1]
-                s3_service.delete_file(f"avatars/{avatar_key}")
-            except:
+                if user.avatar_url.startswith('/api/images/'):
+                    avatar_key = user.avatar_url.replace('/api/images/', '', 1)
+                else:
+                    avatar_key = s3_service.extract_object_key_from_url(user.avatar_url)
+                if avatar_key:
+                    s3_service.delete_file(avatar_key)
+            except Exception:
                 pass  # Don't fail if avatar deletion fails
         
         # Delete user's artworks and associated files
         from app.models.artwork import Artwork
+        from app.models.edit_event import EditEvent
+        from app.models.identity import IdentityTemplate
+        from app.models.identity_note import IdentityNote
+        from app.models.artwork_collection import ArtworkCollection
+        from app.models.chat_message import ChatMessage
+        from app.models.chat_thread import ChatThread
+
         artworks = Artwork.query.filter_by(user_id=user_id).all()
         
         for artwork in artworks:
-            # Delete artwork image from S3
-            if artwork.image_url:
+            # Delete artwork image from S3 using full object key
+            image_key = artwork.s3_object_key
+            if not image_key and artwork.image_url:
+                if artwork.image_url.startswith('/api/images/'):
+                    image_key = artwork.image_url.replace('/api/images/', '', 1)
+                else:
+                    image_key = s3_service.extract_object_key_from_url(artwork.image_url)
+            if image_key:
                 try:
-                    image_key = artwork.image_url.split('/')[-1]
-                    s3_service.delete_file(f"artworks/{image_key}")
-                except:
+                    s3_service.delete_file(image_key)
+                except Exception:
                     pass
         
-        # Delete password reset tokens
+        # Delete dependent records (EditEvent has no FK; explicit cleanup avoids orphans)
         PasswordResetToken.query.filter_by(user_id=user_id).delete()
+        EditEvent.query.filter_by(user_id=user_id).delete()
+        IdentityNote.query.filter_by(user_id=user_id).delete()
+        ChatMessage.query.filter_by(user_id=user_id).delete()
+        ChatThread.query.filter_by(user_id=user_id).delete()
+        ArtworkCollection.query.filter_by(user_id=user_id).delete()
+        for tpl in IdentityTemplate.query.filter_by(user_id=user_id).all():
+            db.session.delete(tpl)
         
         # Delete user (cascade will handle artworks and reflections)
         db.session.delete(user)
@@ -919,7 +997,7 @@ def set_role():
     """Set user role during onboarding"""
     try:
         user_id = request.current_user['user_id']
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         role = data.get('role', '').lower().strip()
 
         VALID_ROLES = {'artist', 'collector', 'enthusiast'}

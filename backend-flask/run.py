@@ -24,7 +24,14 @@ def ensure_schema():
             ('updated_at',            'DATETIME'),
         ],
         'artworks': [
-            ('status', 'VARCHAR(20) DEFAULT "completed" NOT NULL'),
+            ('status',            'VARCHAR(20) DEFAULT "completed" NOT NULL'),
+            ('artist',            'VARCHAR(255)'),
+            ('year',              'VARCHAR(50)'),
+            ('where_encountered', 'VARCHAR(255)'),
+            ('relationship',      'VARCHAR(20)'),
+        ],
+        'reflections': [
+            ('headline',          'VARCHAR(255)'),
         ],
         'identity_templates': [
             ('version',   'INTEGER DEFAULT 1 NOT NULL'),
@@ -67,9 +74,12 @@ def initialize_services():
     s3_status = 'unavailable'
 
     try:
-        s3_service.initialize()
-        s3_status = 'connected'
-        app.logger.info('S3 service initialized successfully')
+        connected = s3_service.initialize()
+        s3_status = 'connected' if connected else 'unavailable'
+        if connected:
+            app.logger.info('S3 service initialized successfully')
+        else:
+            app.logger.warning('S3 service unavailable — image upload/fetch disabled until storage is reachable')
     except Exception as s3_error:
         app.logger.warning(f'S3 service initialization failed: {str(s3_error)}')
         s3_status = 'failed'

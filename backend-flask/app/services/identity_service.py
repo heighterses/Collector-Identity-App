@@ -1,3 +1,4 @@
+from datetime import datetime
 import logging
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -297,19 +298,25 @@ class IdentityService:
                 .first()
             version = (last.version + 1) if hasattr(last, 'version') and last else 1
 
-            # Atomic swap: stage delete + insert in ONE transaction (rollback preserves old template on error)
-            if _old:
-                db.session.delete(_old)
+            # 🔹 UPDATE TEMPLATE IN PLACE (preserves IdentityVersion snapshots & IdentityNote rows)
+            old_template = IdentityTemplate.query.filter_by(artwork_id=artwork_id, user_id=user_id).first() if artwork_id else None
+            if old_template:
+                template = old_template
+                template.version = version
+                template.embedding = embedding
+                template.updated_at = datetime.utcnow()
+                IdentityTrait.query.filter_by(template_id=template.id).delete()
                 db.session.flush()
-
-            template = IdentityTemplate(
-                user_id=user_id,
-                artwork_id=artwork_id,
-                version=version,
-                embedding=embedding
-            )
-            db.session.add(template)
-            db.session.flush()
+                db.session.expire(template, ['traits'])
+            else:
+                template = IdentityTemplate(
+                    user_id=user_id,
+                    artwork_id=artwork_id,
+                    version=version,
+                    embedding=embedding
+                )
+                db.session.add(template)
+                db.session.flush()
 
             position = 0
 

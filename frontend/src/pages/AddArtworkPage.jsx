@@ -1,6 +1,22 @@
 import { useState, useEffect, useRef } from 'react';
 import { artwork } from '../api.js';
-import { Button, Field, TextareaField } from '../components/ui/index.js';
+import { Button, Chip, Field, TextareaField } from '../components/ui/index.js';
+
+const RELATIONSHIPS = [
+  { value: 'created', label: 'Created' },
+  { value: 'collected', label: 'Collected' },
+  { value: 'discovered', label: 'Discovered' },
+];
+
+const INITIAL_FORM = {
+  title: '',
+  artist: '',
+  year: '',
+  where_encountered: '',
+  relationship: '',
+  description: '',
+  imageFile: null,
+};
 
 /**
  * Inline artwork upload card rendered inside ChatPage's upload step.
@@ -11,7 +27,7 @@ const AddArtworkPage = ({ onArtworkCreated }) => {
   const [error, setError] = useState('');
   const [checkingExisting, setCheckingExisting] = useState(true);
   const [artworks, setArtworks] = useState([]);
-  const [formData, setFormData] = useState({ title: '', description: '', imageFile: null });
+  const [formData, setFormData] = useState(INITIAL_FORM);
   const [imagePreview, setImagePreview] = useState(null);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [dragActive, setDragActive] = useState(false);
@@ -44,8 +60,8 @@ const AddArtworkPage = ({ onArtworkCreated }) => {
     setLoading(true);
     setError('');
 
-    if (!formData.imageFile && !formData.description.trim()) {
-      setError('Please upload an image or write a description.');
+    if (!formData.imageFile) {
+      setError('Please upload an image file (JPG or PNG).');
       setLoading(false);
       return;
     }
@@ -58,12 +74,16 @@ const AddArtworkPage = ({ onArtworkCreated }) => {
     try {
       const uploadData = new FormData();
       uploadData.append('title', formData.title.trim());
-      uploadData.append('artwork_type', formData.imageFile ? 'image' : 'text');
-      if (formData.imageFile) uploadData.append('imageFile', formData.imageFile);
+      uploadData.append('artwork_type', 'image');
+      uploadData.append('imageFile', formData.imageFile);
+      if (formData.artist.trim()) uploadData.append('artist', formData.artist.trim());
+      if (formData.year.trim()) uploadData.append('year', formData.year.trim());
+      if (formData.where_encountered.trim()) uploadData.append('where_encountered', formData.where_encountered.trim());
+      if (formData.relationship) uploadData.append('relationship', formData.relationship);
       if (formData.description.trim()) uploadData.append('description', formData.description.trim());
 
       const result = await artwork.createWithFile(uploadData);
-      setFormData({ title: '', description: '', imageFile: null });
+      setFormData(INITIAL_FORM);
       setImagePreview(null);
       onArtworkCreated(result.artwork);
     } catch (err) {
@@ -112,8 +132,7 @@ const AddArtworkPage = ({ onArtworkCreated }) => {
   };
 
   const hasImage = Boolean(formData.imageFile);
-  const hasDescription = formData.description.trim().length > 0;
-  const isFormValid = Boolean(formData.title.trim() && (hasImage || hasDescription));
+  const isFormValid = Boolean(formData.title.trim() && hasImage);
   const pieceNumber = artworks.length + 1;
 
   if (checkingExisting) {
@@ -147,9 +166,7 @@ const AddArtworkPage = ({ onArtworkCreated }) => {
               aria-label="Upload artwork image"
             >
               <span className="chat-up-plus" aria-hidden="true">+</span>
-              <span className="chat-up-drop-title">
-                {hasDescription ? 'Add an image (optional)' : 'Drop an artwork image'}
-              </span>
+              <span className="chat-up-drop-title">Drop an artwork image</span>
               <span className="chat-up-drop-sub">JPG or PNG, up to 10MB</span>
             </button>
           ) : (
@@ -177,9 +194,55 @@ const AddArtworkPage = ({ onArtworkCreated }) => {
             maxLength={255}
             required
           />
+          <div className="chat-up-row">
+            <Field
+              title="Artist"
+              optional
+              name="artist"
+              value={formData.artist}
+              onChange={handleChange}
+              placeholder="Unknown artist"
+              maxLength={255}
+            />
+            <Field
+              title="Year"
+              optional
+              name="year"
+              value={formData.year}
+              onChange={handleChange}
+              placeholder="Year, if known"
+              maxLength={50}
+            />
+          </div>
+          <Field
+            title="Where encountered"
+            optional
+            name="where_encountered"
+            value={formData.where_encountered}
+            onChange={handleChange}
+            placeholder="Gallery, studio, book, online…"
+            maxLength={255}
+          />
+          <div className="os-field">
+            <span className="os-field-title" id="chat-up-rel-title">Relationship to artwork · Optional</span>
+            <div className="os-chip-group" role="group" aria-labelledby="chat-up-rel-title">
+              {RELATIONSHIPS.map((r) => (
+                <Chip
+                  key={r.value}
+                  selected={formData.relationship === r.value}
+                  onClick={() => setFormData((prev) => ({
+                    ...prev,
+                    relationship: prev.relationship === r.value ? '' : r.value,
+                  }))}
+                >
+                  {r.label}
+                </Chip>
+              ))}
+            </div>
+          </div>
           <TextareaField
-            title={hasImage ? 'Note' : 'Description'}
-            optional={hasImage}
+            title="Note"
+            optional
             name="description"
             value={formData.description}
             onChange={handleChange}

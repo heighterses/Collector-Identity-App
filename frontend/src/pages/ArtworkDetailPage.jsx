@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { artwork as artworkApi } from '../api.js';
 import ConfirmModal from '../components/ConfirmModal.jsx';
 import TraitFeedbackPanel from '../components/identity/TraitFeedbackPanel.jsx';
+import ReflectionHeadline from '../components/ReflectionHeadline.jsx';
 import ArtworkMissing from './ArtworkMissing.jsx';
 import useArtworkReading from './useArtworkReading.js';
 import { ArtworkImage, Button, TextareaField } from '../components/ui/index.js';
@@ -9,6 +10,11 @@ import { chipTraits, isIncluded, paragraphs, slugifyTrait } from '../utils/archi
 import { formatDate } from '../utils/dateUtils.js';
 
 const two = (n) => String(n).padStart(2, '0');
+const RELATIONSHIP_LABELS = {
+  created: 'Created',
+  collected: 'Collected',
+  discovered: 'Discovered',
+};
 
 const ArtworkDetailPage = ({ artworks, artworkId, currentUser, onNavigate, onDeleted }) => {
   const index = artworks.findIndex((a) => a.id === artworkId);
@@ -26,6 +32,10 @@ const ArtworkDetailPage = ({ artworks, artworkId, currentUser, onNavigate, onDel
   const traits = chipTraits(reading.traits);
   const added = formatDate(art.created_at, currentUser?.timezone || 'UTC', currentUser?.language || 'en');
   const isText = art.artwork_type === 'text';
+  const relationshipLabel = art.relationship
+    ? (RELATIONSHIP_LABELS[art.relationship.toLowerCase()] || art.relationship)
+    : '';
+  const creatorYear = [art.artist, art.year].filter(Boolean).join(' · ');
   const discuss = () => onNavigate('chat', art.id);
 
   const remove = async () => {
@@ -70,9 +80,25 @@ const ArtworkDetailPage = ({ artworks, artworkId, currentUser, onNavigate, onDel
           <Button variant="text" className="art-back" onClick={() => onNavigate('my-artwork')}>
             <span aria-hidden="true">← </span>Your archive
           </Button>
-          <p className="pg-kicker">{isText ? 'Written work' : 'Artwork'}</p>
+          <p className="pg-kicker">{relationshipLabel || (isText ? 'Written work' : 'Artwork')}</p>
           <h1 className="art-title">{art.title || 'Untitled'}</h1>
-          <p className="art-sub">Added {added}</p>
+          <p className="art-sub">{creatorYear || `Added ${added}`}</p>
+          {(art.where_encountered || creatorYear) && (
+            <dl className="art-meta">
+              {art.where_encountered && (
+                <div className="art-meta-item">
+                  <dt>Where encountered</dt>
+                  <dd>{art.where_encountered}</dd>
+                </div>
+              )}
+              {creatorYear && (
+                <div className="art-meta-item">
+                  <dt>Added</dt>
+                  <dd>{added}</dd>
+                </div>
+              )}
+            </dl>
+          )}
           <div className="art-main-action">{mainAction}</div>
           {art.description && (
             <div className="art-why">
@@ -102,7 +128,13 @@ const ArtworkDetailPage = ({ artworks, artworkId, currentUser, onNavigate, onDel
             )}
             {reading.reflection && (
               <>
-                <h2>What OSCILL noticed.</h2>
+                <ReflectionHeadline
+                  variant="detail"
+                  reflection={reading.reflection}
+                  artworkTitle={art.title}
+                  onSave={reading.updateHeadline}
+                  disabled={reading.action !== ''}
+                />
                 <div className="art-text">
                   {paragraphs(reading.reflection.content).map((p, i) => <p key={i}>{p}</p>)}
                 </div>

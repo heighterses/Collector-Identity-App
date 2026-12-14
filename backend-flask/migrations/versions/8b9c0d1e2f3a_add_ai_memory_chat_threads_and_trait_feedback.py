@@ -1,7 +1,7 @@
 """add ai_settings, chat_threads, and trait feedback/reason columns
 
 Revision ID: 8b9c0d1e2f3a
-Revises: 7448604c1a90
+Revises: b9c0d1e2f3a4
 Create Date: 2026-12-04 23:25:00.000000
 """
 from alembic import op
@@ -9,7 +9,7 @@ import sqlalchemy as sa
 
 
 revision = '8b9c0d1e2f3a'
-down_revision = '7448604c1a90'
+down_revision = 'b9c0d1e2f3a4'
 branch_labels = None
 depends_on = None
 

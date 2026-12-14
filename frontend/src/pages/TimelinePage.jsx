@@ -12,6 +12,7 @@ import { Line } from 'react-chartjs-2';
 import { identity, timeline, identityNotes } from '../api.js';
 import Snackbar from '../components/identity/Snackbar.jsx';
 import { Button, ChipGroup } from '../components/ui/index.js';
+import { formatDate } from '../utils/dateUtils.js';
 import { useThemeMode, readSegmentPalette, readToken } from '../utils/useThemeMode.js';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
@@ -30,7 +31,7 @@ function downloadJson(data, filename) {
   URL.revokeObjectURL(url);
 }
 
-const IntensityChart = ({ intensitySeries, analysisEvents }) => {
+const IntensityChart = ({ intensitySeries, analysisEvents, timezone = 'UTC', language = 'en' }) => {
   const [selectedIndex, setSelectedIndex] = useState(null);
   const mode = useThemeMode();
   const palette = readSegmentPalette();
@@ -120,7 +121,7 @@ const IntensityChart = ({ intensitySeries, analysisEvents }) => {
       {selectedEvent && (
         <div className="prof-callout">
           <p className="pg-kicker">
-            v{versions[selectedIndex]} · {selectedEvent.date ? new Date(selectedEvent.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}
+            v{versions[selectedIndex]} · {selectedEvent.date ? formatDate(selectedEvent.date, timezone, language) : ''}
           </p>
           {selectedEvent.traits_snapshot?.length > 0 ? (
             <div className="prof-tag-list">
@@ -140,11 +141,13 @@ const VersionNotes = ({ versionId }) => {
   const [loaded, setLoaded] = useState(false);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
+  const [noteError, setNoteError] = useState('');
 
   useEffect(() => {
     identityNotes.getForVersion(versionId)
       .then((data) => setNotes(data.notes || []))
-      .catch(() => {})
+      .catch((err) => setNoteError(err?.message || 'Could not load notes.'))
       .finally(() => setLoaded(true));
   }, [versionId]);
 
@@ -153,25 +156,31 @@ const VersionNotes = ({ versionId }) => {
     const text = draft.trim();
     if (!text || text.length > NOTE_MAX || saving) return;
     setSaving(true);
+    setNoteError('');
     try {
       const res = await identityNotes.add(versionId, text);
       if (res?.note) {
         setNotes((prev) => [...prev, res.note]);
         setDraft('');
       }
-    } catch {
-      /* keep draft for retry */
+    } catch (err) {
+      setNoteError(err?.message || 'Could not save note. Please try again.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (noteId) => {
-    setNotes((prev) => prev.filter((n) => n.id !== noteId));
+    if (deletingId) return;
+    setDeletingId(noteId);
+    setNoteError('');
     try {
       await identityNotes.remove(noteId);
-    } catch {
-      /* ignore stale server row */
+      setNotes((prev) => prev.filter((n) => n.id !== noteId));
+    } catch (err) {
+      setNoteError(err?.message || 'Could not delete note. Please try again.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -182,9 +191,18 @@ const VersionNotes = ({ versionId }) => {
       {notes.map((note) => (
         <div key={note.id} className="prof-note-row">
           <span>“{note.note_text}”</span>
-          <Button variant="text" onClick={() => handleDelete(note.id)} aria-label="Delete note">Remove</Button>
+          <Button
+            variant="text"
+            onClick={() => handleDelete(note.id)}
+            disabled={deletingId === note.id}
+            aria-label="Delete note"
+          >
+            {deletingId === note.id ? 'Removing…' : 'Remove'}
+          </Button>
         </div>
       ))}
+
+      {noteError && <p className="pg-error" role="alert">{noteError}</p>}
 
       <form className="prof-note-form" onSubmit={handleAdd}>
         <input
@@ -205,7 +223,7 @@ const VersionNotes = ({ versionId }) => {
   );
 };
 
-const EventCard = ({ event }) => {
+const EventCard = ({ event, timezone = 'UTC', language = 'en' }) => {
   const isSaved = event.event_type === 'saved_version';
   return (
     <article className={`prof-event${isSaved ? ' prof-event--saved' : ''}`}>
@@ -216,7 +234,7 @@ const EventCard = ({ event }) => {
         </div>
         {event.date && (
           <span className="prof-event-date">
-            {new Date(event.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+            {formatDate(event.date, timezone, language)}
           </span>
         )}
       </div>
@@ -244,7 +262,9 @@ const formatTemplateLabel = (t, idx, artworks = []) => {
   return artTitle ? `${artTitle} · ${ver}` : `Identity ${ver}`;
 };
 
-export default function TimelinePage({ artworks = [], onNavigate }) {
+export default function TimelinePage({ artworks = [], currentUser, onNavigate }) {
+  const tz = currentUser?.timezone || 'UTC';
+  const lang = currentUser?.language || 'en';
   const [events, setEvents] = useState([]);
   const [summary, setSummary] = useState(null);
   const [changes, setChanges] = useState(null);
@@ -403,12 +423,12 @@ export default function TimelinePage({ artworks = [], onNavigate }) {
           {changes && (
             <div className="prof-panel">
               <p className="pg-kicker" style={{ marginBottom: 'var(--sp-3)' }}>Trait intensity over time</p>
-              <IntensityChart intensitySeries={changes.intensity_series} analysisEvents={analysisEvents} />
+              <IntensityChart intensitySeries={changes.intensity_series} analysisEvents={analysisEvents} timezone={tz} language={lang} />
             </div>
           )}
 
           <div className="prof-events">
-            {events.map((event, i) => <EventCard key={event.id || i} event={event} />)}
+            {events.map((event, i) => <EventCard key={event.id || i} event={event} timezone={tz} language={lang} />)}
           </div>
         </>
       ) : changes ? (

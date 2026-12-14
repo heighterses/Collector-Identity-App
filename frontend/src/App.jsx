@@ -168,13 +168,16 @@ const App = () => {
   // Keep currentPage/selectedArtworkId in sync with browser back/forward.
   useEffect(() => {
     const onPopState = () => {
+      if (isAuthenticated && window.location.pathname === '/') {
+        window.history.replaceState(window.history.state, '', '/dashboard');
+      }
       const { page, artworkId } = pageFromPath(window.location.pathname);
       setCurrentPage(page);
       setSelectedArtworkId(artworkId);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [isAuthenticated]);
 
   // ── Load everything from the server ─────────────────────────
   const checkAuthAndLoad = async () => {
@@ -189,17 +192,16 @@ const App = () => {
 
     try {
       const profileData = await auth.getProfile();
-      setIsAuthenticated(true);
-      setCurrentUser(profileData.user);
-
       let loadedArtworks = [];
       try {
         const artworksResponse = await artwork.getMine();
         loadedArtworks = artworksResponse.artworks || [];
-        setUserArtworks(loadedArtworks);
       } catch {
-        setUserArtworks([]);
+        loadedArtworks = [];
       }
+      setIsAuthenticated(true);
+      setCurrentUser(profileData.user);
+      setUserArtworks(loadedArtworks);
       setOnboarding(needsOnboarding(profileData.user, loadedArtworks));
     } catch {
       auth.logout();
@@ -224,7 +226,8 @@ const App = () => {
     setSelectedArtworkId(artworkId || null);
     setChatArtworkId(id === 'chat' ? artworkId : null);
     setChatInitialPrompt(id === 'chat' ? initialPrompt : null);
-    window.history.pushState({}, '', pathForPage(id, artworkId));
+    const nextDepth = (window.history.state?.oscillDepth || 0) + 1;
+    window.history.pushState({ page: id, artworkId, oscillDepth: nextDepth }, '', pathForPage(id, artworkId));
     window.scrollTo(0, 0);
   };
 
@@ -264,15 +267,37 @@ const App = () => {
     navigateTo(pageId, targetArtworkId);
   };
 
+  const handleOnboardingBack = () => {
+    if (!hasArtwork) {
+      auth.logout();
+      resetState();
+      setCurrentPage('dashboard');
+      setSelectedArtworkId(null);
+      window.history.pushState({ publicView: 'landing' }, '', '/');
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (currentUser?.id) clearProgress(currentUser.id);
+    setOnboarding(false);
+    if ((window.history.state?.oscillDepth || 0) > 0) {
+      window.history.go(-1);
+    } else {
+      navigateTo('dashboard');
+    }
+  };
+
   const handleArtworkDeleted = async () => {
     await checkAuthAndLoad();
     navigateTo('my-artwork');
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('authToken');
+    auth.logout();
     resetState();
-    navigateTo('dashboard');
+    setCurrentPage('dashboard');
+    setSelectedArtworkId(null);
+    window.history.pushState({ publicView: 'landing' }, '', '/');
+    window.scrollTo(0, 0);
   };
 
   // Navigation accepts an optional artworkId/slug and optional chat prompt
@@ -383,6 +408,7 @@ const App = () => {
           <ChatPage
             key={`${chatArtworkId || 'general'}:${chatInitialPrompt || ''}`}
             artworks={userArtworks}
+            currentUser={currentUser}
             initialArtworkId={chatArtworkId}
             initialPrompt={chatInitialPrompt}
             onArtworkCreated={handleArtworkAddedInPlace}
@@ -411,6 +437,14 @@ const App = () => {
     }
   };
 
+  if (import.meta.env.DEV && window.location.pathname === '/dev/loader') {
+    return (
+      <div className="os-splash os-splash--pure">
+        <OscillLoader size="lg" label="Loading OSCILL" />
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="os-splash">
@@ -433,6 +467,7 @@ const App = () => {
         onUserChange={(changes) => setCurrentUser(prev => ({ ...prev, ...changes }))}
         onArtworkCreated={handleArtworkAddedInPlace}
         onRefresh={handleArtworkAddedInPlace}
+        onBack={handleOnboardingBack}
         onFinish={finishOnboarding}
         onLogout={handleLogout}
       />

@@ -3,6 +3,7 @@ import { identity as identityApi, timeline as timelineApi } from '../api.js';
 import { ArtworkImage, Button, OscillLoader } from '../components/ui/index.js';
 import { slugifyTrait } from '../utils/archive.js';
 import { formatDate } from '../utils/dateUtils.js';
+import historyHero from '../assets/images/history-hero.webp';
 
 function eventYear(iso) {
   if (!iso) return null;
@@ -129,7 +130,7 @@ const IdentityHistoryPage = ({ artworks = [], currentUser, onNavigate }) => {
             persist, or fade as you add more artwork and confirm or correct what feels true.
           </p>
           <div className="idh-mobile-photo" aria-hidden="true">
-            <img src="/images/placeholders/identity-history-hero-mobile.jpg" alt="" loading="lazy" />
+            <img src={historyHero} alt="" loading="lazy" />
           </div>
           <div className="idh-hero-actions">
             <Button variant="outline" onClick={() => onNavigate('profile-timeline')}>

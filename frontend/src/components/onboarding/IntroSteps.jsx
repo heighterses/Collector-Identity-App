@@ -44,19 +44,14 @@ const BackForward = ({ onBack, children }) => (
   </>
 );
 
-export const WelcomeStep = ({ menuItems, onNext, onLogout }) => (
+export const WelcomeStep = ({ menuItems, onBack, onNext }) => (
   <OnboardingShell
     step={1}
     total={4}
+    onBack={onBack}
     menuItems={menuItems}
     className="ob-split"
-    actions={(
-      <>
-        {/* The frame shows Back here, but there is no earlier step to go to. */}
-        <Button variant="text" className="ob-quiet ob-desktop" onClick={onLogout}>Log out</Button>
-        <Button onClick={onNext}>Continue</Button>
-      </>
-    )}
+    actions={<Button onClick={onNext}>Continue</Button>}
   >
     <div className="ob-intro">
       <h1 className="ob-title">Welcome to <br />OSCILL.</h1>

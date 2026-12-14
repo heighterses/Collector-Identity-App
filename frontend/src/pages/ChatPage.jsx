@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { chat, reflection as reflectionApi } from '../api.js';
-import { ArtworkImage, Button } from '../components/ui/index.js';
+import { ArtworkImage, Button, Logo } from '../components/ui/index.js';
 import { formatDate } from '../utils/dateUtils.js';
 import AddArtworkPage from './AddArtworkPage.jsx';
 
@@ -22,6 +22,12 @@ const SearchIcon = () => (
   <svg className="chat-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
     <circle cx="11" cy="11" r="7" />
     <path d="m20 20-4.35-4.35" />
+  </svg>
+);
+
+const CloseIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <path d="M18 6 6 18M6 6l12 12" />
   </svg>
 );
 
@@ -57,6 +63,7 @@ const ReflectionCard = ({ artwork, reflectionData, onReview }) => (
 
 export default function ChatPage({
   artworks = [],
+  currentUser,
   onArtworkCreated,
   onNavigate,
   initialArtworkId = null,
@@ -67,6 +74,9 @@ export default function ChatPage({
   const [activeArtworkId, setActiveArtworkId] = useState(initialId);
   const [activeThreadId, setActiveThreadId] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isPhone, setIsPhone] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  ));
   const [search, setSearch] = useState('');
 
   const [messages, setMessages] = useState([]);
@@ -116,6 +126,34 @@ export default function ChatPage({
       const preview = convByArtwork[art.id]?.preview || '';
       return [art.title, art.description, preview].join(' ').toLowerCase().includes(q);
     });
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e) => setIsPhone(e.matches);
+    setIsPhone(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    const wide = window.matchMedia('(min-width: 901px)');
+    const onWide = (e) => {
+      if (e.matches) setDrawerOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    wide.addEventListener('change', onWide);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      wide.removeEventListener('change', onWide);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [drawerOpen]);
 
   useEffect(() => {
     if (userSelectedRef.current) return;
@@ -253,13 +291,13 @@ export default function ChatPage({
     }
   }, [messages, loading]);
 
-  const sendMessage = async (text, { display, artworkIdOverride } = {}) => {
+  const sendMessage = async (text, { display, artworkIdOverride, artworkId: overrideArtworkId } = {}) => {
     const trimmed = (text ?? input).trim();
     if (!trimmed || loading) return;
 
-    const targetArtworkId = artworkIdOverride !== undefined ? artworkIdOverride : activeArtworkId;
+    const explicitArtworkId = artworkIdOverride !== undefined ? artworkIdOverride : overrideArtworkId;
+    const targetArtworkId = explicitArtworkId !== undefined ? explicitArtworkId : activeArtworkId;
     const targetThreadId = targetArtworkId ? null : activeThreadId;
-
     const userMsg = { role: 'user', text: trimmed, ...(display ? { display } : {}) };
     const history = messages
       .filter((m) => m.role === 'user' || m.role === 'assistant')
@@ -347,7 +385,49 @@ export default function ChatPage({
 
   return (
     <div className="chat">
+      {drawerOpen && (
+        <div
+          className="chat-backdrop"
+          onClick={() => setDrawerOpen(false)}
+          aria-hidden="true"
+        />
+      )}
       <aside className={`chat-side${drawerOpen ? ' chat-side--open' : ''}`} aria-label="Conversations">
+        <div className="chat-drawer-head">
+          <div className="chat-drawer-brand">
+            <Logo onClick={() => { setDrawerOpen(false); onNavigate?.('dashboard'); }} />
+            <button
+              type="button"
+              className="chat-drawer-close"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close navigation"
+            >
+              <CloseIcon />
+            </button>
+          </div>
+          <nav className="chat-drawer-nav" aria-label="Main">
+            {[
+              { id: 'dashboard', label: 'Home' },
+              { id: 'my-artwork', label: 'Artwork' },
+              { id: 'identity', label: 'Identity' },
+              { id: 'chat', label: 'Chat', active: true },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`chat-drawer-link${item.active ? ' chat-drawer-link--active' : ''}`}
+                aria-current={item.active ? 'page' : undefined}
+                onClick={() => {
+                  setDrawerOpen(false);
+                  if (!item.active) onNavigate?.(item.id);
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        </div>
+
         <div className="chat-side-top">
           <h1 className="chat-side-title">Conversations</h1>
           <div className="chat-side-actions">
@@ -396,7 +476,11 @@ export default function ChatPage({
           <input
             type="search"
             className="os-input chat-search"
-            placeholder={tab === 'artwork' ? 'Search artworks' : 'Search conversations'}
+            placeholder={
+              isPhone
+                ? (tab === 'artwork' ? 'Search artwork conversations' : 'Search general conversations')
+                : (tab === 'artwork' ? 'Search artworks' : 'Search conversations')
+            }
             aria-label="Search conversations"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -503,10 +587,36 @@ export default function ChatPage({
         <p className="chat-side-foot">
           Artwork conversations stay connected to a work. General conversations live here.
         </p>
+
+        <div className="chat-drawer-foot">
+          <button
+            type="button"
+            className="chat-drawer-account"
+            onClick={() => { setDrawerOpen(false); onNavigate?.('profile'); }}
+          >
+            <span className="chat-drawer-account-title">Profile / Account</span>
+            <span className="chat-drawer-account-sub">Settings and preferences</span>
+          </button>
+          <Button
+            block
+            onClick={() => { setDrawerOpen(false); onNavigate?.('add-artwork'); }}
+          >
+            <span aria-hidden="true">+ </span>Add artwork
+          </Button>
+        </div>
       </aside>
 
       <section className="chat-main" aria-label="Active conversation">
         <div className="chat-mobile-bar">
+          <button
+            type="button"
+            className="chat-mobile-menu"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open navigation"
+            aria-expanded={drawerOpen}
+          >
+            <span /><span />
+          </button>
           <button
             type="button"
             className="chat-mobile-switch"
@@ -540,7 +650,7 @@ export default function ChatPage({
                   Artwork chat{activeArtwork.artwork_type === 'text' ? ' · Written work' : ''}
                 </p>
                 <h2 className="chat-context-title">{activeArtwork.title || 'Untitled'}</h2>
-                <p className="chat-context-sub">Added {formatDate(activeArtwork.created_at)}</p>
+                <p className="chat-context-sub">Added {formatDate(activeArtwork.created_at, currentUser?.timezone || 'UTC', currentUser?.language || 'en')}</p>
               </div>
             </div>
             <Button variant="text" onClick={() => onNavigate?.('artwork', activeArtwork.id)}>
