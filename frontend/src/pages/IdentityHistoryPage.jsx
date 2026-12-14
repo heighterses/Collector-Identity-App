@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { identity as identityApi, timeline as timelineApi } from '../api.js';
 import { ArtworkImage, Button, OscillLoader } from '../components/ui/index.js';
+import { slugifyTrait } from '../utils/archive.js';
 import { formatDate } from '../utils/dateUtils.js';
 
 function eventYear(iso) {
@@ -108,6 +109,7 @@ const IdentityHistoryPage = ({ artworks = [], currentUser, onNavigate }) => {
   const activeYearLabel = selectedYear === 'all'
     ? (years.length > 1 ? `${years[years.length - 1]}–${years[0]}` : (years[0] || new Date().getFullYear()))
     : selectedYear;
+  const traitStatesByLabel = profileData?.trait_states_by_label || {};
 
   return (
     <div className="idh-page">
@@ -145,17 +147,29 @@ const IdentityHistoryPage = ({ artworks = [], currentUser, onNavigate }) => {
         <section className="pg idh-chain-section">
           <p className="pg-kicker">A language taking shape · {activeYearLabel}</p>
           <ol className="idh-chain" aria-label="Chronological trait progression">
-            {traitChain.map((trait, idx) => (
-              <li key={trait} className="idh-chain-item">
-                {idx > 0 && (
-                  <>
-                    <span className="idh-chain-arrow idh-chain-arrow--desktop" aria-hidden="true">→</span>
-                    <span className="idh-chain-arrow idh-chain-arrow--mobile" aria-hidden="true">↑</span>
-                  </>
-                )}
-                <span className="idh-chain-label">{trait}</span>
-              </li>
-            ))}
+            {traitChain.map((trait, idx) => {
+              const meta = traitStatesByLabel[trait.toLowerCase()];
+              const slug = meta?.slug || slugifyTrait(trait);
+              return (
+                <li key={trait} className="idh-chain-item">
+                  {idx > 0 && (
+                    <>
+                      <span className="idh-chain-arrow idh-chain-arrow--desktop" aria-hidden="true">→</span>
+                      <span className="idh-chain-arrow idh-chain-arrow--mobile" aria-hidden="true">↑</span>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="idh-chain-btn"
+                    title={meta?.reason || `Open ${trait} detail`}
+                    onClick={() => onNavigate('identity-trait', slug)}
+                  >
+                    <span className="idh-chain-label">{trait}</span>
+                    {meta?.state && <span className="idh-chain-state">{meta.state}</span>}
+                  </button>
+                </li>
+              );
+            })}
           </ol>
         </section>
       )}
@@ -279,7 +293,23 @@ const IdentityHistoryPage = ({ artworks = [], currentUser, onNavigate }) => {
                         {ev.summary && <p className="idh-card-summary">{ev.summary}</p>}
                         {ev.traits_snapshot?.length > 0 && (
                           <ul className="idh-card-traits">
-                            {ev.traits_snapshot.map((t) => <li key={t}>{t}</li>)}
+                            {ev.traits_snapshot.map((t) => {
+                              const meta = traitStatesByLabel[t.toLowerCase()];
+                              const slug = meta?.slug || slugifyTrait(t);
+                              return (
+                                <li key={t}>
+                                  <button
+                                    type="button"
+                                    className="idh-trait-btn"
+                                    title={meta?.reason || `Open ${t} detail`}
+                                    onClick={() => onNavigate('identity-trait', slug)}
+                                  >
+                                    <span>{t}</span>
+                                    {meta?.state && <span className="idh-trait-state"> · {meta.state}</span>}
+                                  </button>
+                                </li>
+                              );
+                            })}
                           </ul>
                         )}
                         <div className="idh-card-actions">

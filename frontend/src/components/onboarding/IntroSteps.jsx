@@ -111,7 +111,7 @@ export const PersonaStep = ({ menuItems, value, onChange, onBack, onNext, saving
   </OnboardingShell>
 );
 
-export const IntentStep = ({ menuItems, values, onToggle, onBack, onNext }) => (
+export const IntentStep = ({ menuItems, values, onToggle, onBack, onNext, saving = false, error = '' }) => (
   <OnboardingShell
     step={3}
     total={4}
@@ -120,7 +120,7 @@ export const IntentStep = ({ menuItems, values, onToggle, onBack, onNext }) => (
     className="ob-split ob-split--intent"
     actions={(
       <BackForward onBack={onBack}>
-        <Button onClick={onNext}>Continue</Button>
+        <Button onClick={onNext} disabled={saving}>{saving ? 'Saving…' : 'Continue'}</Button>
       </BackForward>
     )}
   >
@@ -130,6 +130,7 @@ export const IntentStep = ({ menuItems, values, onToggle, onBack, onNext }) => (
         Select all that feel relevant. Your answers <Copy wide="simply help" phone="help" /> shape where we look first.
       </p>
       <p className="ob-note">Multiple selections are welcome<span className="only-wide">.</span></p>
+      {error && <p className="ob-error" role="alert">{error}</p>}
     </div>
     <div className="ob-options" role="group" aria-label="What are you hoping to understand?">
       {INTENTS.map((intent) => (
@@ -145,7 +146,7 @@ export const IntentStep = ({ menuItems, values, onToggle, onBack, onNext }) => (
   </OnboardingShell>
 );
 
-export const FirstArtworkStep = ({ menuItems, onBack, onNext, onSkip }) => (
+export const FirstArtworkStep = ({ menuItems, onBack, onNext }) => (
   <OnboardingShell
     step={4}
     total={4}
@@ -154,10 +155,7 @@ export const FirstArtworkStep = ({ menuItems, onBack, onNext, onSkip }) => (
     className="ob-split ob-split--photo"
     actions={(
       <BackForward onBack={onBack}>
-        <span className="ob-actions-end">
-          <Button variant="text" className="ob-quiet" onClick={onSkip}>Skip for now</Button>
-          <Button onClick={onNext}>Add your first artwork</Button>
-        </span>
+        <Button onClick={onNext}>Add your first artwork</Button>
       </BackForward>
     )}
   >
@@ -173,7 +171,7 @@ export const FirstArtworkStep = ({ menuItems, onBack, onNext, onSkip }) => (
     </div>
     <div className="ob-next">
       <p className="ob-kicker">What happens next</p>
-      <p className="ob-statement">OSCILL will look closely, offer a reflection, and invite you to respond.</p>
+      <p className="ob-statement">OSCILL will invite a brief conversation, offer a reflection, and begin shaping your Identity.</p>
     </div>
   </OnboardingShell>
 );

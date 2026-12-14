@@ -1,21 +1,32 @@
+import { useState } from 'react';
 import ArtworkMissing from './ArtworkMissing.jsx';
 import useArtworkReading from './useArtworkReading.js';
+import TraitFeedbackPanel from '../components/identity/TraitFeedbackPanel.jsx';
 import { ArtworkImage, Button } from '../components/ui/index.js';
-import { chipTraits, isIncluded, paragraphs } from '../utils/archive.js';
+import { chipTraits, isIncluded, paragraphs, slugifyTrait } from '../utils/archive.js';
 
 /**
- * "Artwork Reflection" frame. Answering each observation needs backend work
- * that does not exist yet, so traits link to the Identity page, where they can
- * already be included or excluded.
+ * "Artwork Reflection" frame with inline observation interaction:
+ * clicking an observation opens "Yes, this resonates" / "Not quite" /
+ * "Tell OSCILL more" and confirms what changed in your Identity.
  */
 const ArtworkReflectionPage = ({ artworks, artworkId, onNavigate }) => {
   const art = artworks.find((a) => a.id === artworkId) || null;
   const reading = useArtworkReading(art);
+  const [selectedTraitId, setSelectedTraitId] = useState(null);
 
   if (!art) return <ArtworkMissing onBack={() => onNavigate('my-artwork')} />;
 
   const text = paragraphs(reading.reflection?.content);
-  const traits = chipTraits(reading.traits).filter(isIncluded).slice(0, 8);
+  const traits = chipTraits(reading.traits).slice(0, 8);
+  const activeTrait = traits.find((t) => t.id === selectedTraitId) || null;
+
+  const badgeFor = (t) => {
+    if (!isIncluded(t) || t.feedback_status === 'rejected') return 'Set aside';
+    if (t.feedback_status === 'resonated') return 'Resonates';
+    if (t.feedback_status === 'refined') return 'Refined';
+    return t.state || 'Respond →';
+  };
 
   return (
     <article className="pg seen">
@@ -47,20 +58,43 @@ const ArtworkReflectionPage = ({ artworks, artworkId, onNavigate }) => {
         {traits.length > 0 && (
           <>
             <h2>Does this feel like you?</h2>
-            <p className="art-small">Feedback is optional and exploratory. Adjust only the observations that interest you.</p>
+            <p className="art-small">
+              Feedback is optional and exploratory. Select any observation to confirm, step back, or tell OSCILL more.
+            </p>
             <ul className="seen-traits">
-              {traits.map((t) => (
-                <li key={t.id}>
-                  <button type="button" onClick={() => onNavigate('identity', art.id)}>
-                    <span className="seen-trait-label">
-                      <span className="seen-trait-dash" aria-hidden="true">—</span>
-                      <span>{t.label}</span>
-                    </span>
-                    <span className="trait-state">Adjust →</span>
-                  </button>
-                </li>
-              ))}
+              {traits.map((t) => {
+                const isSelected = selectedTraitId === t.id;
+                const excluded = !isIncluded(t);
+                return (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      className={`${isSelected ? 'seen-trait--active' : ''}${excluded ? ' seen-trait--off' : ''}`.trim()}
+                      aria-expanded={isSelected}
+                      onClick={() => setSelectedTraitId((prev) => (prev === t.id ? null : t.id))}
+                    >
+                      <span className="seen-trait-label">
+                        <span className="seen-trait-dash" aria-hidden="true">—</span>
+                        <span>{t.label}</span>
+                      </span>
+                      <span className="trait-state">{badgeFor(t)}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
+
+            {activeTrait && (
+              <div className="seen-fb-wrap">
+                <TraitFeedbackPanel
+                  trait={activeTrait}
+                  onUpdated={() => reading.refreshTraits().catch(() => {})}
+                  onOpenTraitDetail={(slug) => onNavigate('identity-trait', slug || slugifyTrait(activeTrait.label))}
+                  onContinueIdentity={() => onNavigate('identity', art.id)}
+                  onClose={() => setSelectedTraitId(null)}
+                />
+              </div>
+            )}
           </>
         )}
         <p className="art-small seen-foot">This reading is only a starting point, not a definition of you.</p>

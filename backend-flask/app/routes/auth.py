@@ -562,21 +562,23 @@ def change_password():
 @bp.route('/preferences', methods=['PUT'])
 @jwt_required_custom
 def update_preferences():
-    """Update user preferences (privacy and notification settings)"""
+    """Update user preferences (privacy, notification, and AI/memory settings)"""
     try:
-        data = request.get_json()
+        from sqlalchemy.orm.attributes import flag_modified
+        from app.models.user import default_ai_settings
+
+        data = request.get_json() or {}
         user_id = request.current_user['user_id']
         
         user = User.query.get(user_id)
         if not user:
             return jsonify({'error': 'User not found'}), 404
         
-        # Update privacy settings
-        if 'privacy_settings' in data:
+        # Update privacy settings (copy dict so SQLAlchemy tracks JSON changes)
+        if 'privacy_settings' in data and isinstance(data['privacy_settings'], dict):
             privacy_data = data['privacy_settings']
-            current_privacy = user.privacy_settings or {}
+            current_privacy = dict(user.privacy_settings or {})
             
-            # Validate and update privacy settings
             if 'profile_visibility' in privacy_data:
                 if privacy_data['profile_visibility'] in ['public', 'private']:
                     current_privacy['profile_visibility'] = privacy_data['profile_visibility']
@@ -588,13 +590,13 @@ def update_preferences():
                 current_privacy['analytics'] = bool(privacy_data['analytics'])
             
             user.privacy_settings = current_privacy
+            flag_modified(user, 'privacy_settings')
         
         # Update notification settings
-        if 'notification_settings' in data:
+        if 'notification_settings' in data and isinstance(data['notification_settings'], dict):
             notification_data = data['notification_settings']
-            current_notifications = user.notification_settings or {}
+            current_notifications = dict(user.notification_settings or {})
             
-            # Validate and update notification settings
             if 'email_notifications' in notification_data:
                 current_notifications['email_notifications'] = bool(notification_data['email_notifications'])
             
@@ -605,6 +607,29 @@ def update_preferences():
                 current_notifications['marketing_emails'] = bool(notification_data['marketing_emails'])
             
             user.notification_settings = current_notifications
+            flag_modified(user, 'notification_settings')
+
+        # Update AI / memory settings
+        if 'ai_settings' in data and isinstance(data['ai_settings'], dict):
+            from app.services.llm_provider import VALID_AI_PROVIDERS
+
+            ai_data = data['ai_settings']
+            current_ai = {**default_ai_settings(), **(user.ai_settings or {})}
+
+            for key in ('ai_memory', 'personalization', 'save_chat_history'):
+                if key in ai_data:
+                    current_ai[key] = bool(ai_data[key])
+
+            if 'ai_provider' in ai_data:
+                chosen_provider = str(ai_data['ai_provider'] or '').strip().lower()
+                if chosen_provider not in VALID_AI_PROVIDERS:
+                    return jsonify({
+                        'error': f'Invalid ai_provider. Must be one of: {", ".join(VALID_AI_PROVIDERS)}'
+                    }), 400
+                current_ai['ai_provider'] = chosen_provider
+
+            user.ai_settings = current_ai
+            flag_modified(user, 'ai_settings')
         
         user.updated_at = datetime.utcnow()
         db.session.commit()
@@ -620,10 +645,117 @@ def update_preferences():
         current_app.logger.error(f'Preferences update failed: {str(e)}')
         return jsonify({'error': 'Internal server error'}), 500
 
+
+@bp.route('/ai-providers', methods=['GET'])
+@jwt_required_custom
+def get_ai_providers():
+    """Return the 4 selectable AI provider options and whether their API keys are configured."""
+    try:
+        from app.models.user import default_ai_settings
+        from app.services.llm_provider import llm_provider
+
+        user_id = request.current_user['user_id']
+        user = User.query.get(user_id)
+        ai_cfg = {**default_ai_settings(), **((user.ai_settings or {}) if user else {})}
+
+        return jsonify({
+            'active_provider': ai_cfg.get('ai_provider', 'ollama'),
+            'providers': llm_provider.get_catalog(),
+        }), 200
+    except Exception as e:
+        current_app.logger.error(f'Fetch AI providers failed: {str(e)}')
+        return jsonify({'error': 'Internal server error'}), 500
+
+
+@bp.route('/data/<scope>', methods=['DELETE'])
+@jwt_required_custom
+def delete_selective_data(scope):
+    """
+    Selective deletion of user history without deleting the account or artworks.
+    Supported scopes:
+      - chat        : delete all chat threads and messages
+      - reflections : delete all reflections across user's artworks
+      - memory      : delete identity templates, traits, versions, notes, and edit history
+    """
+    try:
+        user_id = request.current_user['user_id']
+        scope = (scope or '').strip().lower()
+
+        if scope not in ('chat', 'reflections', 'memory'):
+            return jsonify({'error': 'Invalid scope. Use chat, reflections, or memory.'}), 400
+
+        if scope == 'chat':
+            from app.models.chat_message import ChatMessage
+            from app.models.chat_thread import ChatThread
+
+            msg_count = ChatMessage.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+            thread_count = ChatThread.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+            db.session.commit()
+            return jsonify({
+                'message': 'Conversation history deleted',
+                'deleted': {'messages': msg_count, 'threads': thread_count},
+            }), 200
+
+        if scope == 'reflections':
+            from app.models.artwork import Artwork
+            from app.models.reflection import Reflection
+
+            artwork_ids = [a.id for a in Artwork.query.filter_by(user_id=user_id).with_entities(Artwork.id).all()]
+            refl_count = 0
+            if artwork_ids:
+                refl_count = Reflection.query.filter(
+                    Reflection.artwork_id.in_(artwork_ids)
+                ).delete(synchronize_session=False)
+            db.session.commit()
+            return jsonify({
+                'message': 'Reflection history deleted',
+                'deleted': {'reflections': refl_count},
+            }), 200
+
+        # scope == 'memory'
+        from app.models.identity import IdentityTemplate, IdentityTrait
+        from app.models.identity_version import IdentityVersion
+        from app.models.identity_note import IdentityNote
+        from app.models.edit_event import EditEvent
+
+        template_ids = [
+            t.id for t in IdentityTemplate.query.filter_by(user_id=user_id).with_entities(IdentityTemplate.id).all()
+        ]
+        note_count = IdentityNote.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+        edit_count = EditEvent.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+        version_count = 0
+        trait_count = 0
+        if template_ids:
+            version_count = IdentityVersion.query.filter(
+                IdentityVersion.template_id.in_(template_ids)
+            ).delete(synchronize_session=False)
+            trait_count = IdentityTrait.query.filter(
+                IdentityTrait.template_id.in_(template_ids)
+            ).delete(synchronize_session=False)
+        template_count = IdentityTemplate.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+        db.session.commit()
+
+        return jsonify({
+            'message': 'AI memory and identity history cleared',
+            'deleted': {
+                'templates': template_count,
+                'traits': trait_count,
+                'versions': version_count,
+                'notes': note_count,
+                'edit_events': edit_count,
+            },
+        }), 200
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f'Selective delete ({scope}) failed: {str(e)}')
+        return jsonify({'error': 'Internal server error'}), 500
+
+
 @bp.route('/export-data', methods=['GET'])
 @jwt_required_custom
 def export_data():
-    """Export user data"""
+    """Export full user archive including artworks, reflections, identity history, and conversations"""
     try:
         user_id = request.current_user['user_id']
         
@@ -631,11 +763,17 @@ def export_data():
         if not user:
             return jsonify({'error': 'User not found'}), 404
         
-        # Get user's artworks
         from app.models.artwork import Artwork
         from app.models.reflection import Reflection
+        from app.models.artwork_collection import ArtworkCollection
+        from app.models.identity import IdentityTemplate
+        from app.models.identity_version import IdentityVersion
+        from app.models.identity_note import IdentityNote
+        from app.models.edit_event import EditEvent
+        from app.models.chat_thread import ChatThread
+        from app.models.chat_message import ChatMessage
         
-        artworks = Artwork.query.filter_by(user_id=user_id).all()
+        artworks = Artwork.query.filter_by(user_id=user_id).order_by(Artwork.created_at.desc()).all()
         artwork_data = []
         
         for artwork in artworks:
@@ -643,33 +781,60 @@ def export_data():
                 'id': artwork.id,
                 'title': artwork.title,
                 'description': artwork.description,
+                'artwork_type': artwork.artwork_type,
+                'status': artwork.status,
                 'image_url': artwork.image_url,
-                'created_at': artwork.created_at.isoformat() if artwork.created_at else None
+                'created_at': artwork.created_at.isoformat() if artwork.created_at else None,
+                'updated_at': artwork.updated_at.isoformat() if artwork.updated_at else None,
             }
             
-            # Get reflections for this artwork
             reflections = Reflection.query.filter_by(artwork_id=artwork.id).all()
             artwork_dict['reflections'] = [
                 {
                     'id': reflection.id,
+                    'type': reflection.type,
                     'content': reflection.content,
-                    'created_at': reflection.created_at.isoformat() if reflection.created_at else None
+                    'created_at': reflection.created_at.isoformat() if reflection.created_at else None,
+                    'updated_at': reflection.updated_at.isoformat() if reflection.updated_at else None,
                 }
                 for reflection in reflections
             ]
             
             artwork_data.append(artwork_dict)
+
+        collections = ArtworkCollection.query.filter_by(user_id=user_id).order_by(ArtworkCollection.created_at.asc()).all()
+        templates = IdentityTemplate.query.filter_by(user_id=user_id).order_by(IdentityTemplate.created_at.asc()).all()
+        template_ids = [t.id for t in templates]
+        versions = (
+            IdentityVersion.query.filter(IdentityVersion.template_id.in_(template_ids))
+            .order_by(IdentityVersion.created_at.asc())
+            .all()
+        ) if template_ids else []
+        notes = IdentityNote.query.filter_by(user_id=user_id).order_by(IdentityNote.created_at.asc()).all()
+        edits = EditEvent.query.filter_by(user_id=user_id).order_by(EditEvent.created_at.asc()).all()
+        threads = ChatThread.query.filter_by(user_id=user_id).order_by(ChatThread.updated_at.desc()).all()
+        messages = ChatMessage.query.filter_by(user_id=user_id).order_by(ChatMessage.created_at.asc()).all()
         
-        # Compile export data
-        export_data = {
+        export_payload = {
             'user': user.to_dict(include_sensitive=False),
             'artworks': artwork_data,
-            'export_date': datetime.utcnow().isoformat(),
-            'version': '1.0'
+            'collections': [c.to_dict() for c in collections],
+            'identity': {
+                'templates': [t.to_dict() for t in templates],
+                'versions': [v.to_dict() for v in versions],
+                'notes': [n.to_dict() for n in notes],
+                'edit_events': [e.to_dict() for e in edits],
+            },
+            'conversations': {
+                'threads': [th.to_dict() for th in threads],
+                'messages': [m.to_dict() for m in messages],
+            },
+            'export_date': datetime.utcnow().isoformat() + 'Z',
+            'version': '2.0'
         }
         
-        current_app.logger.info(f'Data exported for user: {user_id}')
-        return jsonify(export_data), 200
+        current_app.logger.info(f'Full archive exported for user: {user_id}')
+        return jsonify(export_payload), 200
         
     except Exception as e:
         current_app.logger.error(f'Data export failed: {str(e)}')
@@ -779,4 +944,50 @@ def set_role():
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f'Set role failed: {str(e)}')
+        return jsonify({'error': 'Internal server error'}), 500
+
+
+@bp.route('/set-intents', methods=['POST'])
+@jwt_required_custom
+def set_onboarding_intents():
+    """
+    Save the user's onboarding exploration intentions (multi-select).
+    Used strictly to tailor guided conversation questions — never to
+    predetermine the user's Identity Profile.
+    """
+    try:
+        from sqlalchemy.orm.attributes import flag_modified
+
+        user_id = request.current_user['user_id']
+        data = request.get_json(silent=True) or {}
+        raw_intents = data.get('intents', [])
+        if not isinstance(raw_intents, list):
+            return jsonify({'error': 'intents must be a list'}), 400
+
+        VALID_INTENTS = {'taste', 'creative-work', 'collection', 'patterns', 'change'}
+        cleaned = []
+        for item in raw_intents:
+            val = str(item or '').strip().lower()
+            if val in VALID_INTENTS and val not in cleaned:
+                cleaned.append(val)
+
+        user = User.query.get(user_id)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+
+        user.onboarding_intents = cleaned
+        flag_modified(user, 'onboarding_intents')
+        user.updated_at = datetime.utcnow()
+        db.session.commit()
+
+        current_app.logger.info(f'Onboarding intents saved for user {user_id}: {cleaned}')
+        return jsonify({
+            'message': 'Intentions saved successfully',
+            'onboarding_intents': cleaned,
+            'user': user.to_dict(),
+        }), 200
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f'Set intents failed: {str(e)}')
         return jsonify({'error': 'Internal server error'}), 500

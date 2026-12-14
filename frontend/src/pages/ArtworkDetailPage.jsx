@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { artwork as artworkApi } from '../api.js';
 import ConfirmModal from '../components/ConfirmModal.jsx';
+import TraitFeedbackPanel from '../components/identity/TraitFeedbackPanel.jsx';
 import ArtworkMissing from './ArtworkMissing.jsx';
 import useArtworkReading from './useArtworkReading.js';
 import { ArtworkImage, Button, TextareaField } from '../components/ui/index.js';
-import { chipTraits, isIncluded, paragraphs } from '../utils/archive.js';
+import { chipTraits, isIncluded, paragraphs, slugifyTrait } from '../utils/archive.js';
 import { formatDate } from '../utils/dateUtils.js';
 
 const two = (n) => String(n).padStart(2, '0');
@@ -14,6 +15,7 @@ const ArtworkDetailPage = ({ artworks, artworkId, currentUser, onNavigate, onDel
   const art = artworks[index] || null;
   const reading = useArtworkReading(art);
   const [words, setWords] = useState('');
+  const [selectedTraitId, setSelectedTraitId] = useState(null);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -135,15 +137,47 @@ const ArtworkDetailPage = ({ artworks, artworkId, currentUser, onNavigate, onDel
             {traits.length > 0 ? (
               <>
                 <ul className="trait-list">
-                  {traits.map((t) => (
-                    <li key={t.id} className={isIncluded(t) ? 'trait-row' : 'trait-row trait-row--off'}>
-                      <span className="trait-name">
-                        <span className="trait-dot" aria-hidden="true">•</span>
-                        {t.label}
-                      </span>
-                      <span className="trait-state">{isIncluded(t) ? 'Observed' : 'Not included'}</span>
-                    </li>
-                  ))}
+                  {traits.map((t) => {
+                    const included = isIncluded(t);
+                    const isSelected = selectedTraitId === t.id;
+                    return (
+                      <li key={t.id} className={included ? 'trait-row trait-row--stack' : 'trait-row trait-row--stack trait-row--off'}>
+                        <button
+                          type="button"
+                          className={`trait-row-btn${isSelected ? ' trait-row-btn--active' : ''}`}
+                          onClick={() => setSelectedTraitId((prev) => (prev === t.id ? null : t.id))}
+                          aria-expanded={isSelected}
+                        >
+                          <span className="trait-name">
+                            <span className="trait-dot" aria-hidden="true">•</span>
+                            {t.label}
+                          </span>
+                          <span className="trait-state">
+                            {!included
+                              ? 'Not included'
+                              : t.feedback_status === 'resonated'
+                                ? `${t.state || 'Early'} · Resonates`
+                                : t.feedback_status === 'refined'
+                                  ? `${t.state || 'Early'} · Refined`
+                                  : (t.state || 'Observed')}
+                          </span>
+                        </button>
+                        {t.reason && <p className="trait-reason">{t.reason}</p>}
+                        {isSelected && (
+                          <div className="trait-fb-inline">
+                            <TraitFeedbackPanel
+                              trait={t}
+                              compact
+                              onUpdated={() => reading.refreshTraits().catch(() => {})}
+                              onOpenTraitDetail={(slug) => onNavigate('identity-trait', slug || slugifyTrait(t.label))}
+                              onContinueIdentity={() => onNavigate('identity', art.id)}
+                              onClose={() => setSelectedTraitId(null)}
+                            />
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
                 <Button variant="text" onClick={() => onNavigate('identity', art.id)}>Adjust traits on Identity →</Button>
                 <p className="art-small">

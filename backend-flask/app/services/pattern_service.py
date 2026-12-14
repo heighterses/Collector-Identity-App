@@ -18,14 +18,19 @@ class PatternService:
 
         for identity in identities:
             for t in identity.get("traits", []):
-                label = t.get("label", "")
+                if t.get("is_confirmed") is False:
+                    continue
+                ttype = t.get("trait_type") or t.get("type")
+                if ttype in ("text", "slider"):
+                    continue
+                label = (t.get("label") or "").strip()
 
-                if not label:
+                if not label or label.lower() == "core identity":
                     continue
 
                 label_lower = label.lower()
 
-                if any(e in label_lower for e in ["sad", "happy", "fear", "anger", "joy", "love"]):
+                if any(e in label_lower for e in ["sad", "happy", "fear", "anger", "joy", "love", "melanchol", "seren", "calm", "awe", "longing", "stillness", "warmth", "solitude", "tender", "quiet"]):
                     emotion_counter[label] += 1
                 elif "theme" in label_lower:
                     theme_counter[label] += 1
@@ -49,11 +54,21 @@ class PatternService:
         prev = identities[-2]
 
         last_traits = set([
-            t.get("label") for t in last.get("traits", []) if t.get("label")
+            t.get("label")
+            for t in last.get("traits", [])
+            if t.get("label")
+            and t.get("label") != "Core Identity"
+            and t.get("is_confirmed") is not False
+            and (t.get("trait_type") or t.get("type")) != "text"
         ])
 
         prev_traits = set([
-            t.get("label") for t in prev.get("traits", []) if t.get("label")
+            t.get("label")
+            for t in prev.get("traits", [])
+            if t.get("label")
+            and t.get("label") != "Core Identity"
+            and t.get("is_confirmed") is not False
+            and (t.get("trait_type") or t.get("type")) != "text"
         ])
 
         return {
@@ -84,11 +99,15 @@ class PatternService:
         if n == 0:
             return empty
 
-        # Per-artwork set of trait labels (skip the Core Identity summary label).
+        # Per-artwork set of confirmed trait labels (skip Core Identity & rejected traits).
         seq = []
         for ident in ordered:
             labels = set()
             for t in ident.get("traits", []):
+                if t.get("is_confirmed") is False:
+                    continue
+                if (t.get("trait_type") or t.get("type")) == "text":
+                    continue
                 lbl = (t.get("label") or "").strip()
                 if lbl and lbl != "Core Identity":
                     labels.add(lbl)
@@ -120,27 +139,38 @@ class PatternService:
     # 🔥 EXISTING: CLUSTER BY TRAITS (UNCHANGED)
     # ==========================================================
     def cluster_identities(self, identities):
-        vectors = []
+        # Build an aligned feature space across all confirmed traits so templates
+        # with different trait counts never trigger a ragged-array ValueError.
+        feature_set = set()
+        per_identity_scores = []
 
         for identity in identities:
-            vec = []
-
+            scores = {}
             for t in identity.get("traits", []):
+                if t.get("is_confirmed") is False:
+                    continue
+                if (t.get("trait_type") or t.get("type")) == "text":
+                    continue
+                lbl = (t.get("label") or "").strip().lower()
+                if not lbl or lbl == "core identity":
+                    continue
                 val = t.get("value")
-
                 try:
-                    vec.append(float(val))
-                except:
-                    vec.append(0.0)
+                    scores[lbl] = float(val)
+                except (TypeError, ValueError):
+                    scores[lbl] = 1.0 if str(val).lower() in ("true", "1", "1.0") else 0.0
+                feature_set.add(lbl)
+            per_identity_scores.append(scores)
 
-            if vec:
-                vectors.append(vec)
-
-        if len(vectors) < 2:
+        if len(per_identity_scores) < 2 or not feature_set:
             return []
 
+        features = sorted(feature_set)
+        vectors = [[s.get(f, 0.0) for f in features] for s in per_identity_scores]
+
         try:
-            kmeans = KMeans(n_clusters=2, random_state=42, n_init=10)
+            k = min(2, len(vectors))
+            kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
             labels = kmeans.fit_predict(vectors)
             return labels.tolist()
         except Exception:

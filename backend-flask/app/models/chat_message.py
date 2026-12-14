@@ -17,18 +17,21 @@ class ChatMessage(db.Model):
     id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = db.Column(db.String(36), db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     artwork_id = db.Column(db.String(36), db.ForeignKey('artworks.id', ondelete='CASCADE'), nullable=True)
+    thread_id = db.Column(db.String(36), db.ForeignKey('chat_threads.id', ondelete='CASCADE'), nullable=True)
     role = db.Column(db.String(20), nullable=False)  # 'user' | 'assistant'
     content = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     __table_args__ = (
         db.Index('ix_chat_messages_user_artwork_created', 'user_id', 'artwork_id', 'created_at'),
+        db.Index('ix_chat_messages_user_thread_created', 'user_id', 'thread_id', 'created_at'),
     )
 
     def to_dict(self):
         return {
             'id': self.id,
             'artwork_id': self.artwork_id,
+            'thread_id': self.thread_id,
             'role': self.role,
             'content': self.content,
             'created_at': self.created_at.isoformat() if self.created_at else None,

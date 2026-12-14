@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { artwork as artworkApi } from '../../api.js';
 import OnboardingShell from './OnboardingShell.jsx';
+import GuidedConversationStep from './GuidedConversationStep.jsx';
 import ProcessingStep from './ProcessingStep.jsx';
 import { Button, Field, TextareaField } from '../ui/index.js';
 
@@ -25,12 +26,14 @@ const AddArtworkFlow = ({
   artworks, first = false, resumeId = null, menuItems = [],
   onBackFromStart, onCreated, onRefresh, onDone,
 }) => {
-  const [step, setStep] = useState(resumeId ? 'processing' : 'choose');
+  const [step, setStep] = useState(resumeId ? 'conversation' : 'choose');
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
   const [createdId, setCreatedId] = useState(resumeId);
+  const [transcript, setTranscript] = useState(null);
+  const [triggerGenerate, setTriggerGenerate] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -73,11 +76,12 @@ const AddArtworkFlow = ({
       const data = new FormData();
       data.append('title', title.trim() || 'Untitled'); // the API requires a title
       data.append('artwork_type', file ? 'image' : 'text');
+      data.append('defer_reflection', 'true');
       if (file) data.append('imageFile', file);
       if (note.trim()) data.append('description', note.trim());
       const result = await artworkApi.createWithFile(data);
       setCreatedId(result.artwork.id);
-      setStep('processing');
+      setStep('conversation');
       await onCreated(result.artwork);
     } catch (err) {
       setError(err.message || 'Failed to create artwork. Please try again.');
@@ -85,6 +89,22 @@ const AddArtworkFlow = ({
       setSaving(false);
     }
   };
+
+  if (step === 'conversation') {
+    return (
+      <GuidedConversationStep
+        artwork={artworks.find((a) => a.id === createdId) || null}
+        artworkId={createdId}
+        localImage={preview}
+        menuItems={menuItems}
+        onContinue={(convoTranscript) => {
+          setTranscript(convoTranscript);
+          setTriggerGenerate(true);
+          setStep('processing');
+        }}
+      />
+    );
+  }
 
   if (step === 'processing') {
     return (
@@ -95,13 +115,17 @@ const AddArtworkFlow = ({
         menuItems={menuItems}
         onRefresh={onRefresh}
         onDone={onDone}
+        step={4}
+        total={4}
+        triggerGenerate={triggerGenerate}
+        conversationTranscript={transcript}
       />
     );
   }
 
   if (step === 'details') {
     return (
-      <OnboardingShell step={2} total={3} onBack={replace} menuItems={menuItems} className="ob-media">
+      <OnboardingShell step={2} total={4} onBack={replace} menuItems={menuItems} className="ob-media">
         <div className="ob-frame">
           {preview
             ? <img src={preview} alt="Your chosen artwork" />
@@ -131,7 +155,7 @@ const AddArtworkFlow = ({
             <Button type="submit" disabled={saving || (!file && !note.trim())}>
               {saving ? 'Adding…' : (
                 <>
-                  <span className="only-wide">Reflect on this artwork</span>
+                  <span className="only-wide">Begin guided conversation</span>
                   <span className="only-phone">Continue</span>
                 </>
               )}
@@ -145,7 +169,7 @@ const AddArtworkFlow = ({
   return (
     <OnboardingShell
       step={1}
-      total={3}
+      total={4}
       onBack={onBackFromStart}
       menuItems={menuItems}
       className="ob-split ob-split--upload"

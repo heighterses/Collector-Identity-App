@@ -8,14 +8,23 @@ const PrivacySection = ({ currentUser, onUserUpdate, onNavigate, onLogout }) => 
     profile_visibility: 'private',
     analytics: true,
   });
+  const [aiSettings, setAiSettings] = useState({
+    ai_memory: true,
+    personalization: true,
+    save_chat_history: true,
+  });
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [clearScope, setClearScope] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (currentUser?.privacy_settings) {
       setPrivacy((prev) => ({ ...prev, ...currentUser.privacy_settings }));
+    }
+    if (currentUser?.ai_settings) {
+      setAiSettings((prev) => ({ ...prev, ...currentUser.ai_settings }));
     }
   }, [currentUser]);
 
@@ -32,6 +41,45 @@ const PrivacySection = ({ currentUser, onUserUpdate, onNavigate, onLogout }) => 
     } catch (err) {
       setPrivacy(previous);
       setError(err.message || 'Could not update privacy settings.');
+    }
+  };
+
+  const updateAi = async (key, value) => {
+    const previous = aiSettings;
+    const next = { ...aiSettings, [key]: value };
+    setAiSettings(next);
+    setError('');
+    setNotice('');
+    try {
+      const res = await auth.updatePreferences({ ai_settings: next });
+      if (res?.user) onUserUpdate?.(res.user);
+      setNotice('Privacy settings updated.');
+    } catch (err) {
+      setAiSettings(previous);
+      setError(err.message || 'Could not update privacy settings.');
+    }
+  };
+
+  const handleClearScope = async () => {
+    if (!clearScope || deleting) return;
+    setDeleting(true);
+    setError('');
+    setNotice('');
+    try {
+      await auth.deleteData(clearScope);
+      setNotice(
+        clearScope === 'chat'
+          ? 'Conversation history cleared.'
+          : clearScope === 'reflections'
+            ? 'Reflection history cleared.'
+            : 'AI memory cleared.'
+      );
+      setClearScope(null);
+    } catch (err) {
+      setError(err.message || 'Could not clear history.');
+      setClearScope(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -83,12 +131,25 @@ const PrivacySection = ({ currentUser, onUserUpdate, onNavigate, onLogout }) => 
 
       <SettingsRow
         title="Conversation and reflection history"
-        description="Stored privately so you can revisit past conversations and reflections."
+        description="Stored privately so you can revisit past conversations and reflections, or clear them anytime."
         action={
           <div className="prof-link-row">
             <Button variant="text" onClick={() => onNavigate('chat')}>Conversations →</Button>
-            <Button variant="text" onClick={() => onNavigate('profile-reflections')}>Reflections →</Button>
+            <Button variant="text" onClick={() => setClearScope('chat')}>Clear chats</Button>
+            <Button variant="text" onClick={() => setClearScope('reflections')}>Clear reflections</Button>
           </div>
+        }
+      />
+
+      <SettingsRow
+        title="AI memory and personalization"
+        description="Use your saved reflections and confirmed traits to personalize OSCILL responses."
+        action={
+          <Toggle
+            checked={!!aiSettings.ai_memory}
+            onChange={(checked) => updateAi('ai_memory', checked)}
+            ariaLabel="AI memory and personalization"
+          />
         }
       />
 
@@ -109,6 +170,21 @@ const PrivacySection = ({ currentUser, onUserUpdate, onNavigate, onLogout }) => 
         description="Remove your account, archive, conversations, reflections, and Identity information."
         danger
         action={<Button variant="text" onClick={() => setConfirmDelete(true)}>Review deletion</Button>}
+      />
+
+      <ConfirmModal
+        isOpen={!!clearScope}
+        title={clearScope === 'chat' ? 'Clear conversation history?' : 'Clear reflection history?'}
+        message={
+          clearScope === 'chat'
+            ? 'This permanently removes your saved chat threads and messages. Your artworks and Identity remain intact.'
+            : 'This permanently removes your saved reflections. Your artworks remain in your archive.'
+        }
+        confirmLabel={deleting ? 'Clearing…' : 'Clear history'}
+        cancelLabel="Cancel"
+        onConfirm={handleClearScope}
+        onCancel={() => { if (!deleting) setClearScope(null); }}
+        danger
       />
 
       <ConfirmModal

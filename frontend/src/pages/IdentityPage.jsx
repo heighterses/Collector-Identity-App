@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { artwork as artworkApi, identity as identityApi, timeline as timelineApi } from '../api.js';
 import Snackbar from '../components/identity/Snackbar.jsx';
 import { ArtworkImage, Button, OscillLoader } from '../components/ui/index.js';
-import { chipTraits, includedLabels, isIncluded, throughLine } from '../utils/archive.js';
+import { artworkKey, chipTraits, includedLabels, isIncluded, slugifyTrait, throughLine } from '../utils/archive.js';
 import { formatDate } from '../utils/dateUtils.js';
 
 function downloadJson(data, filename) {
@@ -164,6 +164,8 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
     }
   };
 
+  const artworksSig = artworkKey(allArtworks);
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -177,7 +179,7 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
       setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [allArtworks.length]);
+  }, [artworksSig]);
 
   // Fetch active artwork's editable template.
   useEffect(() => {
@@ -269,14 +271,49 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
 
   const keep = (labels = []) => labels.filter((l) => keptSet.has(l));
 
-  // Build truthful stepped maturity tiers from real backend dynamics & patterns.
+  const traitStates = profileData?.trait_states || [];
+  const traitStatesByLabel = profileData?.trait_states_by_label || {};
+
+  // Build truthful stepped 5-state maturity tiers (Fading, Early, Emerging, Strengthening, Persistent)
+  // from backend trait_states, falling back gracefully to legacy dynamics if needed.
   const tiers = useMemo(() => {
+    if (traitStates.length > 0) {
+      const TIER_DEFS = [
+        ['Fading', 'fading', 'Fading · less present lately', 'Fading', 'Present in earlier works, quieter in recent additions.'],
+        ['Early', 'early', 'Early · first signals', 'Early', 'First noticed in a recent artwork — still provisional.'],
+        ['Emerging', 'emerging', 'Emerging · newer patterns', 'Emerging', 'Beginning to repeat or affirmed by your feedback.'],
+        ['Strengthening', 'strengthening', 'Strengthening · gaining presence', 'Strengthening', 'Growing stronger across your recent works.'],
+        ['Persistent', 'persistent', 'Persistent · stable base', 'Persistent', 'Consistently present across your archive.'],
+      ];
+
+      const list = [];
+      for (const [stateName, key, kicker, short, caption] of TIER_DEFS) {
+        const matching = traitStates.filter(
+          (ts) => ts.state === stateName && (stateName === 'Fading' ? true : ts.is_confirmed !== false),
+        );
+        if (!matching.length) continue;
+        const picked = matching.slice(0, 5);
+        const labels = picked.map((m) => m.label);
+        const art = picked
+          .map((m) => (m.latest_artwork_id ? artworksById[m.latest_artwork_id] : null))
+          .find(Boolean) || findArtworkForLabels(labels, identities, artworksById);
+        list.push({
+          key,
+          kicker,
+          short,
+          caption,
+          traits: labels,
+          items: picked,
+          art,
+        });
+      }
+      if (list.length) return list;
+    }
+
     const persistent = keep(profileData?.dynamics?.persistent || []);
     const fading = keep(profileData?.dynamics?.fading || []);
     const emergingRaw = keep(profileData?.dynamics?.emerging || []);
 
-    // Derive "Recurring · gaining presence" from confirmed traits increasing in intensity
-    // or recurring across >= 2 works without duplicating Persistent.
     const persistentSet = new Set(persistent);
     const increasingLabels = (changesData?.intensity_trends || [])
       .filter((t) => t.direction === 'increasing')
@@ -284,14 +321,12 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
     const multiWorkLabels = (profileData?.patterns?.traits || [])
       .filter(([, count]) => count >= 2)
       .map(([label]) => label);
-    const recurring = Array.from(new Set([...increasingLabels, ...multiWorkLabels]))
+    const strengthening = Array.from(new Set([...increasingLabels, ...multiWorkLabels]))
       .filter((l) => keptSet.has(l) && !persistentSet.has(l))
       .slice(0, 4);
-    const recurringSet = new Set(recurring);
+    const strengtheningSet = new Set(strengthening);
 
-    const emerging = emergingRaw.filter((l) => !persistentSet.has(l) && !recurringSet.has(l));
-
-    // Single-artwork / early collection fallback using confirmed chip traits.
+    const emerging = emergingRaw.filter((l) => !persistentSet.has(l) && !strengtheningSet.has(l));
     const earlySignals = Array.from(keptSet).slice(0, 5);
 
     const list = [];
@@ -302,6 +337,7 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
         short: 'Fading',
         caption: 'Present in earlier works, quieter in recent additions.',
         traits: fading.slice(0, 4),
+        items: [],
         art: findArtworkForLabels(fading, identities, artworksById),
       });
     }
@@ -312,26 +348,29 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
         short: 'Emerging',
         caption: 'Newer language appearing in your recent reflections.',
         traits: emerging.slice(0, 4),
+        items: [],
         art: findArtworkForLabels(emerging, identities, artworksById),
       });
-    } else if (!persistent.length && !recurring.length && earlySignals.length) {
+    } else if (!persistent.length && !strengthening.length && earlySignals.length) {
       list.push({
         key: 'early',
-        kicker: 'Early signals · first reading',
+        kicker: 'Early · first signals',
         short: 'Early',
         caption: 'Drawn from your first reflected artwork.',
         traits: earlySignals,
+        items: [],
         art: allArtworks[0] || null,
       });
     }
-    if (recurring.length) {
+    if (strengthening.length) {
       list.push({
-        key: 'recurring',
-        kicker: 'Recurring · gaining presence',
-        short: 'Recurring',
+        key: 'strengthening',
+        kicker: 'Strengthening · gaining presence',
+        short: 'Strengthening',
         caption: 'Appearing across multiple works in your archive.',
-        traits: recurring,
-        art: findArtworkForLabels(recurring, identities, artworksById),
+        traits: strengthening,
+        items: [],
+        art: findArtworkForLabels(strengthening, identities, artworksById),
       });
     }
     if (persistent.length) {
@@ -341,11 +380,12 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
         short: 'Persistent',
         caption: 'Consistently present across your reflections.',
         traits: persistent.slice(0, 5),
+        items: [],
         art: findArtworkForLabels(persistent, identities, artworksById),
       });
     }
     return list;
-  }, [profileData, changesData, keptSet, identities, artworksById, allArtworks]);
+  }, [traitStates, profileData, changesData, keptSet, identities, artworksById, allArtworks]);
 
   const { core, chips, sliders } = groupTraits(template?.traits || []);
   const coreStatement = core?.value?.trim()
@@ -455,7 +495,8 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
             <div className="id-pyramid" role="list" aria-label="Trait maturity tiers">
               {tiers.map((tier, idx) => {
                 // Step bands from narrower top to full-width base on desktop.
-                const stepIndex = Math.max(0, 4 - tiers.length + idx);
+                const stepIndex = Math.min(3, Math.max(0, 4 - tiers.length + idx));
+                const leadItem = tier.items?.[0] || traitStatesByLabel[(tier.traits[0] || '').toLowerCase()];
                 return (
                   <article
                     key={tier.key}
@@ -465,14 +506,28 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
                     <div className="id-tier-body">
                       <p className="pg-kicker id-tier-kicker">{tier.kicker}</p>
                       <p className="id-tier-traits">
-                        {tier.traits.map((label, i) => (
-                          <span key={label}>
-                            {i > 0 && <span className="id-tier-dot" aria-hidden="true"> · </span>}
-                            {label}
-                          </span>
-                        ))}
+                        {tier.traits.map((label, i) => {
+                          const meta = tier.items?.find((m) => m.label === label)
+                            || traitStatesByLabel[label.toLowerCase()];
+                          const slug = meta?.slug || slugifyTrait(label);
+                          return (
+                            <span key={label}>
+                              {i > 0 && <span className="id-tier-dot" aria-hidden="true"> · </span>}
+                              <button
+                                type="button"
+                                className="id-tier-link"
+                                title={meta?.reason || `Open ${label} detail`}
+                                onClick={() => onNavigate('identity-trait', slug)}
+                              >
+                                {label}
+                              </button>
+                            </span>
+                          );
+                        })}
                       </p>
-                      <p className="id-tier-caption">{tier.caption}</p>
+                      <p className="id-tier-caption">
+                        {leadItem?.reason || tier.caption}
+                      </p>
                     </div>
                     {tier.art && (
                       <button
@@ -521,8 +576,14 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
                 <ul className="id-tag-list">
                   {themes.map(([label, count]) => (
                     <li key={label}>
-                      <span>{label}</span>
-                      {count > 1 && <span className="id-tag-count">{count}</span>}
+                      <button
+                        type="button"
+                        className="id-tag-btn"
+                        onClick={() => onNavigate('identity-trait', slugifyTrait(label))}
+                      >
+                        <span>{label}</span>
+                        {count > 1 && <span className="id-tag-count">{count}</span>}
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -534,8 +595,14 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
                 <ul className="id-tag-list">
                   {emotions.map(([label, count]) => (
                     <li key={label}>
-                      <span>{label}</span>
-                      {count > 1 && <span className="id-tag-count">{count}</span>}
+                      <button
+                        type="button"
+                        className="id-tag-btn"
+                        onClick={() => onNavigate('identity-trait', slugifyTrait(label))}
+                      >
+                        <span>{label}</span>
+                        {count > 1 && <span className="id-tag-count">{count}</span>}
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -571,26 +638,42 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
 
             {chips.length > 0 && (
               <div className="id-chip-block">
-                <p className="id-quiet">Tap a trait to confirm or set it aside.</p>
+                <p className="id-quiet">Tap a trait to confirm or set it aside, or open ↗ for its full detail page.</p>
                 <div className="id-chip-list">
                   {chips.map((t) => {
                     const active = isIncluded(t);
+                    const meta = traitStatesByLabel[(t.label || '').toLowerCase()];
+                    const slug = t.slug || meta?.slug || slugifyTrait(t.label);
                     return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        className={`id-chip${active ? ' id-chip--active' : ''}`}
-                        aria-pressed={active}
-                        onClick={() =>
-                          handleTraitUpdate(t.id, {
-                            value: active ? 'false' : '1.0',
-                            is_confirmed: !active,
-                          })
-                        }
-                      >
-                        <span className="id-chip-dot" aria-hidden="true">•</span>
-                        <span>{t.label}</span>
-                      </button>
+                      <div key={t.id} className={`id-chip-wrap${active ? ' id-chip-wrap--active' : ''}`}>
+                        <button
+                          type="button"
+                          className={`id-chip${active ? ' id-chip--active' : ''}`}
+                          aria-pressed={active}
+                          title={t.reason || meta?.reason || ''}
+                          onClick={() =>
+                            handleTraitUpdate(t.id, {
+                              value: active ? 'false' : '1.0',
+                              is_confirmed: !active,
+                            })
+                          }
+                        >
+                          <span className="id-chip-dot" aria-hidden="true">•</span>
+                          <span>{t.label}</span>
+                          {(t.state || meta?.state) && (
+                            <span className="id-chip-state">{t.state || meta?.state}</span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          className="id-chip-open"
+                          aria-label={`Open ${t.label} detail`}
+                          title={`Open ${t.label} detail`}
+                          onClick={() => onNavigate('identity-trait', slug)}
+                        >
+                          ↗
+                        </button>
+                      </div>
                     );
                   })}
                 </div>

@@ -843,3 +843,302 @@
   }
   .idh-card-art { width: 100%; height: auto; aspect-ratio: 16 / 10; }
 }
+
+/* ============================================================
+   TRAIT DETAIL, CLICKABLE TRAIT LINKS & FEEDBACK PANEL
+   Additive styles using existing tokens.css values only.
+   ============================================================ */
+.id-tier-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.id-tier-link:hover,
+.id-tier-link:focus-visible {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  outline: 0;
+}
+
+.id-tag-btn,
+.idh-trait-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.id-tag-btn:hover,
+.idh-trait-btn:hover { color: var(--accent); }
+.idh-trait-state { color: var(--accent); }
+
+.id-chip-wrap {
+  display: inline-flex;
+  align-items: stretch;
+}
+.id-chip-state {
+  font-family: var(--font-body);
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-left: var(--sp-2);
+}
+.id-chip-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--sp-2);
+  background: var(--surface);
+  border: var(--border-hairline);
+  border-left: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+.id-chip-wrap--active .id-chip-open {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  color: var(--accent);
+}
+.id-chip-open:hover { color: var(--text-primary); }
+
+.idh-chain-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.idh-chain-btn:hover .idh-chain-label { color: var(--accent); }
+.idh-chain-state {
+  font-family: var(--font-body);
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* ── Trait Detail Page (/identity/trait/:slug) ──────────────── */
+.td-head { margin-top: var(--sp-4); }
+.td-stat-gap { margin-top: var(--sp-4); }
+.td-reason-quote {
+  margin-top: var(--sp-5);
+  max-width: 44rem;
+  padding-left: var(--sp-4);
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  line-height: var(--leading-copy);
+  color: var(--text-primary);
+}
+.td-states {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+}
+.td-state {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface);
+  border: var(--border-hairline);
+  color: var(--text-muted);
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+}
+.td-state-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+.td-state--visited { color: var(--text-secondary); }
+.td-state--visited .td-state-dot { background: var(--accent-muted); }
+.td-state--current {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  color: var(--text-primary);
+}
+.td-state--current .td-state-dot { background: var(--accent); }
+
+.td-transitions {
+  margin-top: var(--sp-8);
+  padding-top: var(--sp-6);
+  border-top: var(--border-hairline);
+}
+.td-trans-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+.td-trans-row {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+  padding: var(--sp-4);
+  background: var(--surface);
+  border: var(--border-hairline);
+}
+.td-trans-badge {
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.os-page p.td-trans-meta {
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.os-page p.td-trans-reason {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+}
+.td-feedback-section,
+.td-related { border-top: var(--border-hairline); }
+.os-page .td-section-title {
+  margin-top: var(--sp-3);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+}
+.td-fb-wrap { margin-top: var(--sp-6); max-width: 46rem; }
+.os-page p.td-occ-reason {
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+.os-page p.td-occ-note {
+  font-size: var(--fs-small);
+  font-style: italic;
+  color: var(--accent);
+}
+.td-related-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.td-related-btn:hover { color: var(--accent); }
+
+/* ── Shared Trait Feedback & "What Changed" Panel ───────────── */
+.os-fb-panel {
+  width: 100%;
+  padding: var(--sp-5);
+  background: var(--surface);
+  border: var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.os-fb-panel--confirmed { border-color: var(--accent); }
+.os-fb-panel--compact { padding: var(--sp-4); background: var(--bg-main); }
+.os-fb-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.os-page .os-fb-title {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-title);
+  color: var(--text-primary);
+}
+.os-fb-close {
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 var(--sp-1);
+}
+.os-fb-close:hover { color: var(--text-primary); }
+.os-page p.os-fb-reason,
+.os-page p.os-fb-summary {
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+}
+.os-fb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.os-fb-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.os-fb-diff {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-4);
+  background: var(--bg-main);
+  border: var(--border-hairline);
+}
+.os-fb-diff-col { min-width: 0; }
+.os-fb-diff-kicker {
+  display: block;
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.os-fb-diff-col--after .os-fb-diff-kicker { color: var(--accent); }
+.os-page p.os-fb-diff-label {
+  margin-top: var(--sp-1);
+  font-family: var(--font-display);
+  font-size: var(--fs-lead);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.os-fb-diff-arrow { color: var(--accent); font-size: var(--fs-lead); }
+.os-fb-changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-top: var(--sp-3);
+  border-top: var(--border-hairline);
+}
+.os-fb-changes li {
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+.os-fb-changes li::before {
+  content: "— ";
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .td-states { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .td-trans-row { grid-template-columns: 1fr; gap: var(--sp-2); }
+  .os-fb-diff { grid-template-columns: 1fr; }
+  .os-fb-diff-arrow { transform: rotate(90deg); justify-self: start; }
+}

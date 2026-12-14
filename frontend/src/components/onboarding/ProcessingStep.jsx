@@ -9,28 +9,60 @@ const STAGES = ['Looking closer…', 'Noticing patterns…', 'Preparing your ref
 const STAGE_AT_MS = [0, 6000, 20000];
 const POSITION = ['Previous', 'Current', 'Next'];
 
-const ProcessingStep = ({ artwork, artworkId, localImage, menuItems, onRefresh, onDone }) => {
+const ProcessingStep = ({
+  artwork,
+  artworkId,
+  localImage,
+  menuItems,
+  onRefresh,
+  onDone,
+  step = 4,
+  total = 4,
+  triggerGenerate = false,
+  conversationTranscript = null,
+}) => {
   const [stage, setStage] = useState(0);
   const [failed, setFailed] = useState(false);
   const done = useRef(onDone);
   done.current = onDone;
+  const triggeredRef = useRef(false);
 
   useEffect(() => {
     const timers = STAGE_AT_MS.slice(1).map((ms, i) => setTimeout(() => setStage(i + 1), ms));
     return () => timers.forEach(clearTimeout);
   }, []);
 
-  // App polls while an artwork is processing. If this one is not in the list
-  // yet (a failed refresh), keep asking for it.
+  // When arriving from the Guided Conversation step (defer_reflection=true),
+  // trigger reflection + identity generation directly using the artwork + transcript.
   useEffect(() => {
-    if (artwork) return undefined;
+    if (!triggerGenerate || !artworkId || triggeredRef.current) return undefined;
+    triggeredRef.current = true;
+    let cancelled = false;
+    reflection.generateForArtwork(artworkId, conversationTranscript)
+      .then((result) => {
+        if (cancelled) return;
+        if (result?.reflection) {
+          onRefresh?.();
+          done.current(artworkId);
+        } else {
+          setFailed(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => { cancelled = true; };
+  }, [triggerGenerate, artworkId, conversationTranscript, onRefresh]);
+
+  // Legacy background-polling path (when resuming an already-processing artwork)
+  useEffect(() => {
+    if (triggerGenerate || artwork) return undefined;
     const interval = setInterval(onRefresh, 4000);
     return () => clearInterval(interval);
-  }, [artwork, onRefresh]);
+  }, [triggerGenerate, artwork, onRefresh]);
 
-  const finished = artwork && artwork.status !== 'processing';
+  const finished = !triggerGenerate && artwork && artwork.status !== 'processing';
 
-  // "completed" is also set when generation fails, so confirm a reflection exists.
   useEffect(() => {
     if (!finished) return undefined;
     let cancelled = false;
@@ -48,7 +80,7 @@ const ProcessingStep = ({ artwork, artworkId, localImage, menuItems, onRefresh, 
   const rows = [stage - 1, stage, stage + 1];
 
   return (
-    <OnboardingShell step={3} total={3} onBack={() => done.current(artworkId)} menuItems={menuItems} className="ob-media">
+    <OnboardingShell step={step} total={total} onBack={() => done.current(artworkId)} menuItems={menuItems} className="ob-media">
       <div className="ob-frame">
         {image
           ? <img src={image} alt={artwork?.title || 'Your artwork'} />
@@ -67,7 +99,7 @@ const ProcessingStep = ({ artwork, artworkId, localImage, menuItems, onRefresh, 
           <>
             <p className="ob-considering">Your artwork is saved. You can ask for its reflection again from your library.</p>
             <div className="ob-form-actions">
-              <Button onClick={() => done.current(artworkId)}>Go to my artwork</Button>
+              <Button onClick={() => done.current(artworkId)}>Continue to artwork</Button>
             </div>
           </>
         ) : (
@@ -87,7 +119,7 @@ const ProcessingStep = ({ artwork, artworkId, localImage, menuItems, onRefresh, 
             </ol>
             <div className="ob-promise">
               <p className="ob-considering">
-                OSCILL is considering visual qualities, atmosphere, emotion{artwork?.description ? ', and your note' : ''}.
+                OSCILL is considering visual qualities, atmosphere, emotion{conversationTranscript ? ', and what you just shared' : artwork?.description ? ', and your note' : ''}.
               </p>
               <p className="ob-proposal">What follows is only a proposal. You will be able to agree, reject, or refine it.</p>
               <Button variant="text" className="ob-quiet" onClick={() => done.current(artworkId)}>

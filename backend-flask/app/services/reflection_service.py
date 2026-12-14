@@ -11,15 +11,53 @@ class ReflectionService:
     def __init__(self):
         self.pipeline = ReflectionPipeline()
 
+    def _load_conversation_transcript(self, artwork):
+        try:
+            from app.models.chat_message import ChatMessage
+            rows = (
+                ChatMessage.query
+                .filter_by(user_id=artwork.user_id, artwork_id=artwork.id)
+                .order_by(ChatMessage.created_at.asc())
+                .limit(12)
+                .all()
+            )
+            if not rows:
+                return None
+            # Only include transcript if the user actually replied at least once
+            if not any(r.role == 'user' for r in rows):
+                return None
+            lines = []
+            for r in rows:
+                who = "User" if r.role == "user" else "OSCILL"
+                lines.append(f"{who}: {r.content}")
+            return "\n".join(lines)[:2000]
+        except Exception:
+            return None
+
+    def _load_user_role(self, artwork):
+        try:
+            from app.models.user import User
+            user = User.query.get(artwork.user_id)
+            return user.user_role if user else None
+        except Exception:
+            return None
+
     # ==========================================================
     # ✅ GENERATE / REGENERATE
     # ==========================================================
-    def generate_for_artwork(self, artwork):
+    def generate_for_artwork(self, artwork, conversation_transcript=None):
         try:
             # Attach the artwork image when we have one, so the reflection is
             # based on the actual visual and not just the title/description.
             image_b64 = self.pipeline.load_image_b64(artwork)
-            prompt = self.pipeline.build_initial_prompt(artwork, has_image=bool(image_b64))
+            transcript = conversation_transcript if conversation_transcript is not None else self._load_conversation_transcript(artwork)
+            user_role = self._load_user_role(artwork)
+            prompt = self.pipeline.build_initial_prompt(
+                artwork,
+                has_image=bool(image_b64),
+                conversation_transcript=transcript,
+                user_role=user_role,
+            )
             result = self.pipeline.generate(prompt, images=[image_b64] if image_b64 else None)
 
             if not result:

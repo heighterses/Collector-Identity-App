@@ -16,7 +16,7 @@ from app import create_app, db
 
 app = create_app()
 
-LATEST_REVISION = '7448604c1a90'
+LATEST_REVISION = '9c0d1e2f3a4b'
 
 
 def get_db_path():
@@ -68,11 +68,13 @@ def ensure_schema():
         'users': [
             ('user_role',             'VARCHAR(20)'),
             ('role_selected_at',      'DATETIME'),
+            ('onboarding_intents',    'JSON'),
             ('avatar_url',            'VARCHAR(500)'),
             ('language',              'VARCHAR(10) DEFAULT "en" NOT NULL'),
             ('timezone',              'VARCHAR(50) DEFAULT "UTC" NOT NULL'),
             ('privacy_settings',      'JSON'),
             ('notification_settings', 'JSON'),
+            ('ai_settings',           'JSON'),
             ('updated_at',            'DATETIME'),
         ],
         'artworks': [
@@ -83,9 +85,18 @@ def ensure_schema():
             ('embedding', 'TEXT'),
         ],
         'identity_traits': [
-            ('position',     'INTEGER DEFAULT 0 NOT NULL'),
-            ('ai_generated', 'INTEGER DEFAULT 1 NOT NULL'),
-            ('is_confirmed', 'INTEGER DEFAULT 1 NOT NULL'),
+            ('position',        'INTEGER DEFAULT 0 NOT NULL'),
+            ('ai_generated',    'INTEGER DEFAULT 1 NOT NULL'),
+            ('is_confirmed',    'INTEGER DEFAULT 1 NOT NULL'),
+            ('reason',          'TEXT'),
+            ('feedback_status', 'VARCHAR(20)'),
+            ('feedback_note',   'TEXT'),
+        ],
+        'edit_events': [
+            ('note', 'TEXT'),
+        ],
+        'chat_messages': [
+            ('thread_id', 'VARCHAR(36)'),
         ],
     }
 

@@ -2,6 +2,15 @@ from app import db
 from datetime import datetime
 import uuid
 
+def default_ai_settings():
+    return {
+        'ai_memory': True,
+        'personalization': True,
+        'save_chat_history': True,
+        'ai_provider': 'ollama',
+    }
+
+
 class User(db.Model):
     __tablename__ = 'users'
     
@@ -13,9 +22,10 @@ class User(db.Model):
     google_id = db.Column(db.String(255), unique=True, nullable=True)
     onboarding_completed = db.Column(db.Boolean, default=False, nullable=False)
 
-    # Role selection
+    # Role & onboarding intentions
     user_role = db.Column(db.String(20), nullable=True)  # artist | collector | enthusiast
     role_selected_at = db.Column(db.DateTime, nullable=True)
+    onboarding_intents = db.Column(db.JSON, default=list, nullable=True)
     
     # Profile fields
     avatar_url = db.Column(db.String(500), nullable=True)
@@ -33,6 +43,7 @@ class User(db.Model):
         'push_notifications': False,
         'marketing_emails': False
     }, nullable=False)
+    ai_settings = db.Column(db.JSON, default=default_ai_settings, nullable=True)
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
@@ -72,11 +83,13 @@ class User(db.Model):
             'auth_provider': self.auth_provider,
             'onboarding_completed': self.onboarding_completed,
             'user_role': self.user_role,
+            'onboarding_intents': list(self.onboarding_intents or []),
             'avatar_url': avatar_url_out,
             'language': self.language,
             'timezone': self.timezone,
             'privacy_settings': self.privacy_settings,
             'notification_settings': self.notification_settings,
+            'ai_settings': {**default_ai_settings(), **(self.ai_settings or {})},
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
         

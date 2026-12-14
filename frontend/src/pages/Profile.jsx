@@ -353,7 +353,14 @@ const Profile = ({
           />
         );
       case 'profile-ai':
-        return <AiDataSection onNavigate={onNavigate} onLogout={onLogout} />;
+        return (
+          <AiDataSection
+            currentUser={currentUser}
+            onUserUpdate={onUserUpdate}
+            onNavigate={onNavigate}
+            onLogout={onLogout}
+          />
+        );
       case 'profile-collections':
         return <CollectionsSection artworks={artworks} currentUser={currentUser} onNavigate={onNavigate} />;
       case 'profile-timeline':

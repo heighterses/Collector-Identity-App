@@ -55,20 +55,27 @@ const ReflectionCard = ({ artwork, reflectionData, onReview }) => (
   </div>
 );
 
-export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, initialArtworkId = null }) {
-  const initialId = initialArtworkId || artworks[0]?.id || null;
+export default function ChatPage({
+  artworks = [],
+  onArtworkCreated,
+  onNavigate,
+  initialArtworkId = null,
+  initialPrompt = null,
+}) {
+  const initialId = initialPrompt ? null : (initialArtworkId || artworks[0]?.id || null);
   const [tab, setTab] = useState(initialId ? 'artwork' : 'general');
   const [activeArtworkId, setActiveArtworkId] = useState(initialId);
+  const [activeThreadId, setActiveThreadId] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useState('');
 
   const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(initialPrompt || '');
   const [loading, setLoading] = useState(false);
   const [suggestedPrompts, setSuggestedPrompts] = useState([]);
   const [hasIdentity, setHasIdentity] = useState(true);
   const [pendingArtworkId, setPendingArtworkId] = useState(null);
-  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(!initialPrompt);
   const [hasMoreHistory, setHasMoreHistory] = useState(false);
   const [loadingMoreHistory, setLoadingMoreHistory] = useState(false);
   const [conversations, setConversations] = useState([]);
@@ -80,7 +87,16 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
 
   const hasOpenUploadStep = messages.some((m) => m.role === 'upload-step');
   const activeArtwork = artworks.find((a) => a.id === activeArtworkId) || null;
-  const generalConv = conversations.find((c) => c.is_identity || c.artwork_id === null) || null;
+  const generalThreads = conversations
+    .filter((c) => c.is_identity || c.artwork_id === null)
+    .filter((c) => {
+      const q = search.trim().toLowerCase();
+      if (!q) return true;
+      return [c.title, c.preview].join(' ').toLowerCase().includes(q);
+    });
+  const activeGeneralThread = generalThreads.find(
+    (c) => (c.thread_id || c.id) === activeThreadId,
+  ) || null;
   const convByArtwork = Object.fromEntries(
     conversations.filter((c) => c.artwork_id).map((c) => [c.artwork_id, c]),
   );
@@ -117,11 +133,14 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
     }
   };
 
-  const loadThread = async (artworkId) => {
+  const loadThread = async (artworkId, threadId = null) => {
     setHistoryLoading(true);
     setHasMoreHistory(false);
     try {
-      const res = await chat.getHistory(artworkId, { limit: HISTORY_PAGE_SIZE });
+      const res = await chat.getHistory(artworkId, {
+        limit: HISTORY_PAGE_SIZE,
+        threadId,
+      });
       const persisted = (res?.messages || []).map((m) => ({
         role: m.role,
         text: m.content,
@@ -129,6 +148,9 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
       }));
       setMessages(persisted);
       setHasMoreHistory(!!res?.has_more);
+      if (!artworkId && res?.thread_id) {
+        setActiveThreadId(res.thread_id);
+      }
     } catch {
       setMessages([]);
     } finally {
@@ -136,21 +158,54 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
     }
   };
 
-  const switchThread = async (artworkId, nextTab = null) => {
+  const switchThread = async (artworkId, nextTab = null, threadId = null) => {
     const target = artworkId ?? null;
     if (nextTab) setTab(nextTab);
     else setTab(target ? 'artwork' : 'general');
     setDrawerOpen(false);
     userSelectedRef.current = true;
-    if (target === (activeArtworkId ?? null)) return;
-    setActiveArtworkId(target);
+    if (target) {
+      if (target === (activeArtworkId ?? null)) return;
+      setActiveArtworkId(target);
+      setActiveThreadId(null);
+      setSuggestedPrompts([]);
+      await loadThread(target, null);
+      return;
+    }
+    const targetThread = threadId ?? null;
+    if (activeArtworkId === null && targetThread && targetThread === activeThreadId) return;
+    setActiveArtworkId(null);
+    setActiveThreadId(targetThread);
     setSuggestedPrompts([]);
-    await loadThread(target);
+    await loadThread(null, targetThread);
   };
 
-  const handleNewGeneral = async () => {
-    await switchThread(null, 'general');
-    inputRef.current?.focus();
+  // "+ New" opens a clean blank general conversation ("No conversation" frame);
+  // sending the first message automatically creates and saves a new thread.
+  const handleNewGeneral = () => {
+    setTab('general');
+    setDrawerOpen(false);
+    userSelectedRef.current = true;
+    setActiveArtworkId(null);
+    setActiveThreadId(null);
+    setMessages([]);
+    setSuggestedPrompts([]);
+    setHasMoreHistory(false);
+    setHistoryLoading(false);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const handleDeleteGeneralThread = async (e, tid) => {
+    e.stopPropagation();
+    try {
+      await chat.deleteThread(tid);
+      setConversations((prev) => prev.filter((c) => (c.thread_id || c.id) !== tid));
+      if (activeArtworkId === null && activeThreadId === tid) {
+        handleNewGeneral();
+      }
+    } catch {
+      /* keep current state */
+    }
   };
 
   useEffect(() => {
@@ -158,7 +213,12 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
     historyLoadedRef.current = true;
     chat.getContext().then((d) => setHasIdentity(!!d?.has_identity)).catch(() => {});
     loadConversations();
-    loadThread(initialId);
+    if (initialPrompt) {
+      setHistoryLoading(false);
+      setTimeout(() => inputRef.current?.focus(), 0);
+    } else {
+      loadThread(initialId);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -171,6 +231,7 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
       const res = await chat.getHistory(activeArtworkId, {
         limit: HISTORY_PAGE_SIZE,
         before: oldest.created_at,
+        threadId: activeArtworkId ? null : activeThreadId,
       });
       const older = (res?.messages || []).map((m) => ({
         role: m.role,
@@ -192,9 +253,12 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
     }
   }, [messages, loading]);
 
-  const sendMessage = async (text, { display } = {}) => {
+  const sendMessage = async (text, { display, artworkIdOverride } = {}) => {
     const trimmed = (text ?? input).trim();
     if (!trimmed || loading) return;
+
+    const targetArtworkId = artworkIdOverride !== undefined ? artworkIdOverride : activeArtworkId;
+    const targetThreadId = targetArtworkId ? null : activeThreadId;
 
     const userMsg = { role: 'user', text: trimmed, ...(display ? { display } : {}) };
     const history = messages
@@ -207,8 +271,11 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
     setLoading(true);
 
     try {
-      const res = await chat.sendMessage(trimmed, history, activeArtworkId);
+      const res = await chat.sendMessage(trimmed, history, targetArtworkId, targetThreadId);
       setMessages((prev) => [...prev, { role: 'assistant', text: res.response }]);
+      if (!targetArtworkId && res.thread_id) {
+        setActiveThreadId(res.thread_id);
+      }
       if (res.suggested_prompts?.length) setSuggestedPrompts(res.suggested_prompts);
     } catch {
       setMessages((prev) => [
@@ -261,7 +328,7 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
       }
       sendMessage(
         `I just added a new artwork called "${art.title}". What do you notice about it?`,
-        { display: 'system' },
+        { display: 'system', artworkIdOverride: art.id },
       );
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -311,7 +378,14 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
             role="tab"
             aria-selected={tab === 'general'}
             className={`chat-tab${tab === 'general' ? ' chat-tab--active' : ''}`}
-            onClick={() => switchThread(null, 'general')}
+            onClick={() => {
+              setTab('general');
+              if (activeArtworkId !== null) {
+                const firstGen = generalThreads[0];
+                if (firstGen) switchThread(null, 'general', firstGen.thread_id || firstGen.id);
+                else handleNewGeneral();
+              }
+            }}
           >
             General
           </button>
@@ -372,25 +446,54 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
           <>
             <div className="chat-list-head">
               <span>General conversations</span>
-              <span className="chat-list-count">{generalConv ? 1 : 0}</span>
+              <span className="chat-list-count">{generalThreads.length}</span>
             </div>
             <div className="chat-list">
-              {generalConv ? (
-                <button
-                  type="button"
-                  className={`chat-row chat-row--general${activeArtworkId === null ? ' chat-row--active' : ''}`}
-                  onClick={() => switchThread(null, 'general')}
-                >
-                  <span className="chat-row-info">
-                    <span className="chat-row-title">{generalConv.title || 'General conversation'}</span>
-                    <span className="chat-row-sub">{generalConv.preview}</span>
-                  </span>
-                </button>
+              {generalThreads.length > 0 ? (
+                generalThreads.map((conv) => {
+                  const tid = conv.thread_id || conv.id;
+                  const isActive = activeArtworkId === null && activeThreadId === tid;
+                  return (
+                    <div
+                      key={tid}
+                      className={`chat-row chat-row--general${isActive ? ' chat-row--active' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => switchThread(null, 'general', tid)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          switchThread(null, 'general', tid);
+                        }
+                      }}
+                    >
+                      <span className="chat-row-info">
+                        <span className="chat-row-title">{conv.title || 'General conversation'}</span>
+                        <span className="chat-row-sub">{conv.preview}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="chat-row-del"
+                        aria-label={`Delete ${conv.title || 'conversation'}`}
+                        title="Delete conversation"
+                        onClick={(e) => handleDeleteGeneralThread(e, tid)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  );
+                })
               ) : (
                 <div className="chat-side-empty">
-                  <h3>No general conversations yet</h3>
-                  <p>Start a conversation that isn’t tied to a particular artwork.</p>
-                  <Button size="sm" onClick={handleNewGeneral}>Start a conversation</Button>
+                  <h3>{search.trim() ? 'No matching conversations' : 'No general conversations yet'}</h3>
+                  <p>
+                    {search.trim()
+                      ? 'Try a different search word.'
+                      : 'Start a conversation that isn’t tied to a particular artwork.'}
+                  </p>
+                  {!search.trim() && (
+                    <Button size="sm" onClick={handleNewGeneral}>Start a conversation</Button>
+                  )}
                 </div>
               )}
             </div>
@@ -410,7 +513,11 @@ export default function ChatPage({ artworks = [], onArtworkCreated, onNavigate, 
             onClick={() => setDrawerOpen(true)}
             aria-label="Open conversations list"
           >
-            <span className="chat-mobile-name">{activeArtwork ? (activeArtwork.title || 'Untitled') : 'General'}</span>
+            <span className="chat-mobile-name">
+              {activeArtwork
+                ? (activeArtwork.title || 'Untitled')
+                : (activeGeneralThread?.title || 'New conversation')}
+            </span>
             <span className="chat-mobile-kind">{activeArtwork ? 'Artwork ▾' : 'Conversation ▾'}</span>
           </button>
           <button

@@ -1,14 +1,11 @@
-import ProfilePieCharts from '../components/ProfilePieCharts.jsx';
 import { computeReflectionMetrics } from '../utils/reflectionMetrics.js';
 
 /**
- * The old dashboard's measures. The design has no frame for them, so they stay
- * here until the Profile area is rebuilt.
+ * Factual archive measures for Home (no pie charts or implied personality percentages).
  */
-const HomeNumbers = ({ artworks, reflections, profile, returnBehavior }) => {
+const HomeNumbers = ({ artworks, reflections, profile }) => {
   const { worksCount, totalReflections, reflectedWorksCount, coveragePct } =
     computeReflectionMetrics(reflections.list, artworks);
-  const tone = profile?.patterns?.emotions?.[0]?.[0] || null;
   const insight = profile?.insights?.[0] || null;
   const now = new Date();
   const thisMonth = artworks.filter((a) => {
@@ -21,7 +18,6 @@ const HomeNumbers = ({ artworks, reflections, profile, returnBehavior }) => {
     ['Works', worksCount, 'in your collection'],
     ['Reflections', pending ? '—' : totalReflections, pending ? 'loading…' : `${reflectedWorksCount} of ${worksCount} works`],
     ['Reflection coverage', pending ? '—' : `${coveragePct}%`, 'of works reflected on'],
-    ...(tone ? [['Dominant tone', tone, 'most common emotion']] : []),
     ['This month', `+${thisMonth}`, 'new additions'],
   ];
 
@@ -38,21 +34,13 @@ const HomeNumbers = ({ artworks, reflections, profile, returnBehavior }) => {
           </div>
         ))}
       </dl>
-      {(profile?.patterns || insight) && (
+      {insight && (
         <div className="home-charts">
-          {profile?.patterns && <div><ProfilePieCharts patterns={profile.patterns} /></div>}
-          {insight && (
-            <div>
-              <p className="pg-kicker">AI insight</p>
-              <p className="home-insight">{insight}</p>
-            </div>
-          )}
+          <div>
+            <p className="pg-kicker">Observation</p>
+            <p className="home-insight">{insight}</p>
+          </div>
         </div>
-      )}
-      {returnBehavior?.share_2plus_in_window != null && (
-        <p className="home-quiet">
-          {(returnBehavior.share_2plus_in_window * 100).toFixed(0)}% of collectors have 2+ artworks within 30 days
-        </p>
       )}
     </section>
   );

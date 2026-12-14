@@ -14,6 +14,10 @@ export const saveProgress = (userId, progress) => localStorage.setItem(key(userI
 
 export const clearProgress = (userId) => localStorage.removeItem(key(userId));
 
-// New accounts have no role. Accounts that already chose one are never sent
-// back through onboarding unless they were part-way through it.
-export const needsOnboarding = (user) => Boolean(user) && (!user.user_role || readProgress(user.id) !== null);
+// First artwork upload is mandatory before accessing Home.
+// Users who already have at least one artwork and no in-progress onboarding
+// entry go straight to Home.
+export const needsOnboarding = (user, artworks = []) => (
+  Boolean(user)
+  && (!user.user_role || artworks.length === 0 || readProgress(user.id) !== null)
+);

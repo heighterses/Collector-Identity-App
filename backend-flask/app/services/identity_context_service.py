@@ -111,13 +111,136 @@ class IdentityContextService:
             return f'Currently discussing artwork: "{title}" — their reflection said: "{excerpt}"'
         return f'Currently discussing artwork: "{title}" (no reflection generated yet)'
 
-    def build_chat_system_prompt(self, identity_context: str) -> str:
+    _INTENT_GUIDANCE = {
+        "taste": (
+            "Understand their artistic preferences — ask about visual pull, form, "
+            "color, composition, and what immediately catches or holds their eye."
+        ),
+        "creative-work": (
+            "Understand their own creative practice — ask about process, material "
+            "choices, creative tension, and what feels alive in the making."
+        ),
+        "collection": (
+            "Explore their collection — ask how this work relates to other pieces "
+            "they live with or gather, and what kind of space it holds."
+        ),
+        "patterns": (
+            "Discover patterns in what moves them — ask about emotional resonance, "
+            "recurring atmosphere, memory, and personal feelings stirred by the work."
+        ),
+        "change": (
+            "See how their taste evolves — ask what feels newly surprising, "
+            "unfamiliar, or different compared to what they used to gravitate toward."
+        ),
+    }
+
+    def format_intent_guidance(self, onboarding_intents: list = None) -> str:
+        if not onboarding_intents:
+            return ""
+        lines = []
+        for intent in onboarding_intents:
+            key = str(intent or "").strip().lower()
+            if key in self._INTENT_GUIDANCE:
+                lines.append(f"- {self._INTENT_GUIDANCE[key]}")
+        if not lines:
+            return ""
+        return (
+            "\nConversation guidance from the user's exploration goals "
+            "(use these ONLY to shape the questions you ask — NEVER to assume or "
+            "predetermine identity traits; only reflect what the user actually expresses):\n"
+            + "\n".join(lines)
+            + "\n"
+        )
+
+    def build_guided_opener(self, artwork_title: str, artwork_description: str = None, user_role: str = None, onboarding_intents: list = None) -> dict:
+        """
+        Deterministic, fast intention-aware opening question + starter reply chips
+        for the Artwork Upload -> Guided Conversation step. Never blocks on an
+        offline LLM and never predetermines identity traits.
+        """
+        title_ref = f'“{artwork_title}”' if (artwork_title and artwork_title.lower() != 'untitled') else 'this work'
+        intents = [str(i or '').strip().lower() for i in (onboarding_intents or [])]
+        primary = intents[0] if intents else None
+
+        if primary == 'taste':
+            opening = (
+                f"Before I offer a reflection on {title_ref}, what first caught your eye here — "
+                "was it the palette, the light, the composition, or a specific detail you keep returning to?"
+            )
+            starters = [
+                "The mood and light drew me in first",
+                "The composition and sense of space",
+                "I'm drawn to the texture and contrast",
+            ]
+        elif primary == 'creative-work' or user_role == 'artist':
+            opening = (
+                f"Before I reflect on {title_ref}, what feels most alive to you in this piece — "
+                "a decision in the making, a tension you wanted to hold, or something that surprised you?"
+            )
+            starters = [
+                "A choice in the texture or restraint",
+                "The feeling I was trying to hold onto",
+                "Something unexpected emerged as I looked",
+            ]
+        elif primary == 'collection':
+            opening = (
+                f"Before I reflect on {title_ref}, what made you want to keep this piece close — "
+                "how does it sit alongside the other works you live with or return to?"
+            )
+            starters = [
+                "It feels quieter than most works I keep",
+                "It shares a familiar atmosphere with my archive",
+                "I couldn't stop thinking about it after seeing it",
+            ]
+        elif primary == 'patterns':
+            opening = (
+                f"Before I offer a reflection on {title_ref}, what emotional note does it strike in you — "
+                "a memory, a stillness, or a feeling that's hard to name at first?"
+            )
+            starters = [
+                "It brings a quiet sense of stillness",
+                "There's a subtle tension or melancholy in it",
+                "It feels warm and personal, almost like a memory",
+            ]
+        elif primary == 'change':
+            opening = (
+                f"Before I reflect on {title_ref}, does this feel like familiar territory for you, "
+                "or is it pulling your eye somewhere new?"
+            )
+            starters = [
+                "This feels like a shift toward something new",
+                "It echoes what I've always loved, in a new way",
+                "I'm not sure yet why it caught me off guard",
+            ]
+        else:
+            opening = (
+                f"Before I offer a reflection on {title_ref}, what made you pause on it — "
+                "what stands out visually or emotionally when you look at it?"
+            )
+            starters = [
+                "The atmosphere and stillness caught me",
+                "The light, color, and contrast stand out",
+                "It stirred a feeling I want to explore",
+            ]
+
+        if artwork_description and artwork_description.strip():
+            note_snippet = artwork_description.strip()
+            if len(note_snippet) > 90:
+                note_snippet = note_snippet[:87].rsplit(' ', 1)[0] + '…'
+            opening = f"You noted: “{note_snippet}” — {opening[0].lower() + opening[1:]}"
+
+        return {
+            "opening_message": opening,
+            "starter_replies": starters,
+        }
+
+    def build_chat_system_prompt(self, identity_context: str, onboarding_intents: list = None) -> str:
         base = (
             "You are a deeply empathetic identity companion for a creative platform "
-            "called Collector Identity. Your role is to help users understand themselves "
+            "called OSCILL. Your role is to help users understand themselves "
             "through their artwork.\n\n"
             "Guidelines:\n"
-            "- Always reference the user's specific traits, not generic observations\n"
+            "- Always reference the user's specific traits or what they just shared, not generic observations\n"
             "- Keep responses focused on identity, creativity, and self-discovery\n"
             "- Ask one thoughtful follow-up question at the end of each response\n"
             "- Be warm, curious, and insightful — never clinical or robotic\n"
@@ -126,6 +249,9 @@ class IdentityContextService:
             "what the user's own artwork and reflections suggest about them\n"
             "- Keep responses concise: 3-5 sentences maximum\n"
         )
+        intent_block = self.format_intent_guidance(onboarding_intents)
+        if intent_block:
+            base += intent_block
         if identity_context:
             base += f"\nWhat you know about this user:\n{identity_context}\n"
         return base

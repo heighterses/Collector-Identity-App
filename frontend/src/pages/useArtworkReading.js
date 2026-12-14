@@ -51,6 +51,7 @@ export default function useArtworkReading(artwork) {
   return {
     ...state,
     action,
+    refreshTraits: loadTraits,
     generate: () => run('generate', () => reflectionApi.generateForArtwork(id), 'Reflection generation failed'),
     refine: (words) => run('refine', () => reflectionApi.refine(state.reflection.id, words), 'Refinement failed'),
   };

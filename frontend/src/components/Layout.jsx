@@ -21,6 +21,7 @@ const PAGE_META = {
   'artwork-reflection':  { kicker: 'Collection',     title: 'Reflection',        section: 'Artwork' },
   identity:              { kicker: 'Analysis',       title: 'Identity Analysis', section: 'Identity' },
   'identity-history':    { kicker: 'Analysis',       title: 'Identity History',  section: 'Identity' },
+  'identity-trait':      { kicker: 'Analysis',       title: 'Trait Detail',      section: 'Identity' },
   chat:                  { kicker: 'Interpretation', title: 'Chat',              section: 'Chat' },
   profile:               { kicker: 'Account',        title: 'Profile',           section: 'Profile' },
   'profile-account':     { kicker: 'Account',        title: 'Account',           section: 'Profile' },
@@ -35,7 +36,7 @@ const PAGE_META = {
 };
 
 // Rebuilt pages draw their own headings and end with the footer.
-const REBUILT_PAGES = new Set(['dashboard', 'my-artwork', 'artwork', 'artwork-reflection', 'identity', 'identity-history', 'not-found', ...PROFILE_PAGES]);
+const REBUILT_PAGES = new Set(['dashboard', 'my-artwork', 'artwork', 'artwork-reflection', 'identity', 'identity-history', 'identity-trait', 'not-found', ...PROFILE_PAGES]);
 // Pages styled with the OSCILL shell (Chat has no footer).
 const OS_PAGES = new Set(['chat', ...REBUILT_PAGES]);
 // Pages that fill the whole area under the header.
@@ -52,7 +53,7 @@ const Layout = ({ children, currentUser, onLogout, currentPage, onNavigate, user
   const navItems = [
     { id: 'dashboard', label: 'Home', active: isCurrent('dashboard') },
     { id: 'my-artwork', label: 'Artwork', active: isCurrent('my-artwork', 'artwork', 'artwork-reflection') },
-    ...(userArtwork ? [{ id: 'identity', label: 'Identity', active: isCurrent('identity', 'identity-history') }] : []),
+    ...(userArtwork ? [{ id: 'identity', label: 'Identity', active: isCurrent('identity', 'identity-history', 'identity-trait') }] : []),
     { id: 'chat', label: 'Chat', active: isCurrent('chat') },
   ];
 

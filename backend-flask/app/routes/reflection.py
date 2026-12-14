@@ -119,18 +119,24 @@ def generate_reflection_for_artwork(artwork_id):
         if not artwork:
             return jsonify({'error': 'Artwork not found'}), 404
 
-        # ✅ Generate reflection
-        reflection = reflection_service.generate_for_artwork(artwork)
+        # ✅ Generate reflection (synthesizes image + guided conversation if present)
+        data = request.get_json(silent=True) or {}
+        transcript = data.get('conversation_transcript')
+        reflection = reflection_service.generate_for_artwork(artwork, conversation_transcript=transcript)
 
         if not reflection:
             return jsonify({'error': 'Reflection generation failed'}), 500
 
         # ✅ Generate identity (non-blocking — may return a dict on error)
         try:
+            from app.models.user import User
+            user_obj = User.query.get(user_id)
+            user_role = user_obj.user_role if user_obj else None
             identity = identity_service.generate_for_reflection(
                 user_id=user_id,
                 artwork_id=artwork.id,
-                reflection_text=reflection.content
+                reflection_text=reflection.content,
+                user_role=user_role,
             )
             identity_data = identity.to_dict() if hasattr(identity, 'to_dict') else identity
         except Exception as identity_err:

@@ -190,3 +190,67 @@
   .art-picture .os-card-img, .seen-picture .os-card-img { height: 36svh; }
   .art-info .art-back { display: none; }
 }
+
+/* ── Additive trait caption & inline feedback hooks ─────────── */
+.trait-row--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+}
+.trait-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.trait-row-btn:hover .trait-name,
+.trait-row-btn--active .trait-name { color: var(--accent); }
+.os-page p.trait-reason {
+  font-size: var(--fs-small);
+  line-height: var(--leading-copy);
+  color: var(--text-muted);
+}
+.trait-fb-inline { margin-top: var(--sp-2); }
+
+.seen-fb-wrap {
+  width: 100%;
+  margin-top: var(--sp-5);
+}
+.seen-traits button.seen-trait--active {
+  background: var(--surface);
+  border-bottom-color: var(--accent);
+}
+.seen-traits button.seen-trait--off {
+  color: var(--text-faint);
+}
+
+.home-trait-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+}
+.home-trait-link:hover,
+.home-trait-link:focus-visible {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  outline: 0;
+}
+.home-trait-reason {
+  display: block;
+  margin-top: var(--sp-1);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  line-height: var(--leading-copy);
+  color: var(--text-muted);
+}

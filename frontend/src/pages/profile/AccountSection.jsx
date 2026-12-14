@@ -154,8 +154,8 @@ const AccountSection = ({ currentUser, onLogout }) => {
       </SettingsRow>
 
       <SettingsRow
-        title="Export my data"
-        description="Download your profile, artwork records, and reflections as JSON."
+        title="Export full archive"
+        description="Download your complete archive as JSON — profile, artworks, collections, reflections, Identity history, notes, and conversations."
         action={
           <Button variant="text" onClick={handleExport} disabled={exporting}>
             {exporting ? 'Exporting…' : 'Download JSON'}

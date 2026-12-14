@@ -63,6 +63,14 @@ export const throughLine = (traits = []) => {
 /** Model text split into paragraphs. */
 export const paragraphs = (text = '') => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 
+/** URL-safe slug matching backend trait_state_service.slugify_trait. */
+export const slugifyTrait = (label = '') =>
+  String(label)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'trait';
+
 export const statusOf = (art, hasReflection, loading) => {
   if (art.status === 'processing') return 'Reflecting…';
   if (loading) return '';

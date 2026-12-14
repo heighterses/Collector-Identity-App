@@ -97,6 +97,12 @@ export const auth = {
       body: JSON.stringify({ role }),
     }),
 
+  setIntents: async (intents) =>
+    apiRequest('/auth/set-intents', {
+      method: 'POST',
+      body: JSON.stringify({ intents }),
+    }),
+
   completeOnboarding: async () =>
     apiRequest('/auth/complete-onboarding', {
       method: 'POST',
@@ -135,7 +141,12 @@ export const auth = {
       body: JSON.stringify(data),
     }),
 
+  getAiProviders: async () => apiRequest('/auth/ai-providers'),
+
   exportData: async () => apiRequest('/auth/export-data'),
+
+  deleteData: async (scope) =>
+    apiRequest(`/auth/data/${scope}`, { method: 'DELETE' }),
 
   deleteAccount: async () =>
     apiRequest('/auth/delete-account', { method: 'DELETE' }),
@@ -225,8 +236,11 @@ export const reflection = {
   regenerate: async () =>
     apiRequest('/reflection/regenerate', { method: 'POST' }),
 
-  generateForArtwork: async (artworkId) =>
-    apiRequest(`/reflection/generate/${artworkId}`, { method: 'POST' }),
+  generateForArtwork: async (artworkId, conversationTranscript = null) =>
+    apiRequest(`/reflection/generate/${artworkId}`, {
+      method: 'POST',
+      ...(conversationTranscript ? { body: JSON.stringify({ conversation_transcript: conversationTranscript }) } : {}),
+    }),
 };
 
 // ─────────────────────────────────────────
@@ -257,6 +271,15 @@ export const identity = {
       method: 'PATCH',
       body: JSON.stringify(updates),
     }),
+
+  submitTraitFeedback: async (traitId, payload) =>
+    apiRequest(`/identity/trait/${traitId}/feedback`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getTraitDetail: async (traitKey) =>
+    apiRequest(`/identity/trait-detail/${encodeURIComponent(traitKey)}`),
 
   saveVersion: async (templateId) =>
     apiRequest(`/identity/version/save/${templateId}`, {
@@ -290,25 +313,46 @@ export const identityNotes = {
 // CHAT (M3-03)
 // ─────────────────────────────────────────
 export const chat = {
-  sendMessage: async (message, history = [], artworkId = null) =>
+  sendMessage: async (message, history = [], artworkId = null, threadId = null) =>
     apiRequest('/chat/message', {
       method: 'POST',
-      body: JSON.stringify({ message, history, artwork_id: artworkId }),
+      body: JSON.stringify({
+        message,
+        history,
+        artwork_id: artworkId,
+        ...(threadId ? { thread_id: threadId } : {}),
+      }),
     }),
 
   getContext: async () => apiRequest('/chat/context'),
 
-  // Sidebar thread list: every saved conversation (identity-level + one per
-  // artwork the user has chatted about), newest activity first.
+  getGuidedOpener: async (artworkId) => apiRequest(`/chat/guided-opener/${artworkId}`),
+
+  // Sidebar thread list: every saved conversation (multiple general threads +
+  // one per artwork the user has chatted about), newest activity first.
   getConversations: async () => apiRequest('/chat/conversations'),
 
-  // Persisted chat history for one context (a specific artwork, or the
-  // identity-level thread when artworkId is null). `before` (an ISO
-  // timestamp) fetches the page immediately preceding it, for "load earlier
-  // messages" pagination.
-  getHistory: async (artworkId = null, { limit, before } = {}) => {
+  createThread: async (title = 'New conversation') =>
+    apiRequest('/chat/threads', {
+      method: 'POST',
+      body: JSON.stringify({ title }),
+    }),
+
+  renameThread: async (threadId, title) =>
+    apiRequest(`/chat/threads/${threadId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ title }),
+    }),
+
+  deleteThread: async (threadId) =>
+    apiRequest(`/chat/threads/${threadId}`, { method: 'DELETE' }),
+
+  // Persisted chat history for one context (a specific artwork, or a specific
+  // general thread when threadId is supplied).
+  getHistory: async (artworkId = null, { limit, before, threadId } = {}) => {
     const params = new URLSearchParams();
     if (artworkId) params.set('artwork_id', artworkId);
+    if (!artworkId && threadId) params.set('thread_id', threadId);
     if (limit) params.set('limit', String(limit));
     if (before) params.set('before', before);
     const qs = params.toString();

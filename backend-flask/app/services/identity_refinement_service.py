@@ -1,6 +1,7 @@
 from app.services.identity_parser import parse_identity_response
 from app.services.llm_provider import llm_provider
 
+
 class IdentityRefinementService:
 
     def __init__(self):
@@ -10,22 +11,26 @@ class IdentityRefinementService:
 
     def refine_identity(self, identity: dict, user_input: str):
         prompt = f"""
-You are refining a user's identity.
+You are OSCILL refining a user's evolving collector identity using their feedback.
+The user is always the final authority — honor their wording, keep tone tentative
+and reflective (never clinical), and keep traits/emotions/themes concise (1–3 words,
+Title Case, no generic filler, no duplicates across lists).
 
 CURRENT IDENTITY:
 {identity}
 
-USER INPUT:
+USER FEEDBACK:
 {user_input}
 
-Update the identity accordingly.
-
-Return ONLY JSON in same format:
+Return ONLY valid JSON in the exact format below:
 {{
   "core_identity": "...",
   "traits": ["..."],
   "emotions": ["..."],
-  "themes": ["..."]
+  "themes": ["..."],
+  "trait_reasons": {{
+    "<label>": "One concise sentence explaining why this reflects the user's feedback."
+  }}
 }}
 """
 

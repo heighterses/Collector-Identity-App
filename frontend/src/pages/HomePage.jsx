@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { analytics } from '../api.js';
 import HomeNumbers from './HomeNumbers.jsx';
 import { ArtworkImage, Button } from '../components/ui/index.js';
-import { chipTraits, includedLabels, isIncluded, paragraphs, throughLine, useProfileData, useReflections } from '../utils/archive.js';
+import { chipTraits, includedLabels, isIncluded, paragraphs, slugifyTrait, throughLine, useProfileData, useReflections } from '../utils/archive.js';
 import { formatDate } from '../utils/dateUtils.js';
 
 // Client-chosen role quotes for the Empty Home (0 artworks, derived).
@@ -24,9 +24,10 @@ const ROLE_QUOTES = {
   },
 };
 
-// Copy for the trait groups the backend can already work out.
+// Copy for the trait maturity groups (Persistent, Strengthening, Emerging, Fading).
 const GROUPS = [
   ['persistent', 'Persistent traits', 'A quiet through-line—not fixed, but consistently present.'],
+  ['strengthening', 'Strengthening traits', 'Gaining presence across your recent works and feedback.'],
   ['emerging', 'Emerging traits', 'A newer phrase, still gathering meaning through what you add and correct.'],
   ['fading', 'Fading traits', 'Present in earlier works, less so lately.'],
 ];
@@ -100,7 +101,14 @@ const HomePage = ({ artworks, currentUser, onNavigate }) => {
   // only traits the user has kept may be shown as theirs.
   const kept = includedLabels(identities);
   const keep = (labels = []) => labels.filter((label) => kept.has(label));
-  const dynamics = Object.fromEntries(GROUPS.map(([key]) => [key, keep(profile?.dynamics?.[key])]));
+  const traitStates = profile?.trait_states || [];
+  const traitStatesByLabel = profile?.trait_states_by_label || {};
+  const dynamics = Object.fromEntries(GROUPS.map(([key]) => {
+    const stateMatch = traitStates
+      .filter((ts) => ts.state.toLowerCase() === key && (key === 'fading' ? true : ts.is_confirmed !== false))
+      .map((ts) => ts.label);
+    return [key, stateMatch.length ? stateMatch : keep(profile?.dynamics?.[key])];
+  }));
   const groups = GROUPS.filter(([key]) => dynamics[key].length);
   const recurring = keep((profile?.patterns?.traits || []).map(([label]) => label)).slice(0, 3);
   const keptNewTraits = keep(profile?.trend?.new_traits || []).slice(0, 3);
@@ -160,9 +168,26 @@ const HomePage = ({ artworks, currentUser, onNavigate }) => {
 
         {first && signals.length > 0 && (
           <ul className="home-signals">
-            {signals.map((t) => (
-              <li key={t.id}><span className="trait-state">Early signal</span><h3>{t.label}</h3></li>
-            ))}
+            {signals.map((t) => {
+              const meta = traitStatesByLabel[(t.label || '').toLowerCase()];
+              const slug = meta?.slug || slugifyTrait(t.label);
+              const reason = t.reason || meta?.reason;
+              return (
+                <li key={t.id}>
+                  <span className="trait-state">{meta?.state || 'Early'}</span>
+                  <h3>
+                    <button
+                      type="button"
+                      className="home-trait-link"
+                      onClick={() => onNavigate('identity-trait', slug)}
+                    >
+                      {t.label}
+                    </button>
+                  </h3>
+                  {reason && <p className="home-trait-reason">{reason}</p>}
+                </li>
+              );
+            })}
           </ul>
         )}
         {!first && groups.length > 0 && (
@@ -170,7 +195,25 @@ const HomePage = ({ artworks, currentUser, onNavigate }) => {
             {groups.map(([key, title, note]) => (
               <div key={key} className="home-group">
                 <h3>{title}</h3>
-                <ul>{dynamics[key].slice(0, 3).map((label) => <li key={label}>{label}</li>)}</ul>
+                <ul>
+                  {dynamics[key].slice(0, 3).map((label) => {
+                    const meta = traitStatesByLabel[label.toLowerCase()];
+                    const slug = meta?.slug || slugifyTrait(label);
+                    return (
+                      <li key={label}>
+                        <button
+                          type="button"
+                          className="home-trait-link"
+                          title={meta?.reason || ''}
+                          onClick={() => onNavigate('identity-trait', slug)}
+                        >
+                          {label}
+                        </button>
+                        {meta?.reason && <span className="home-trait-reason">{meta.reason}</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
                 <p>{note}</p>
               </div>
             ))}
@@ -178,7 +221,25 @@ const HomePage = ({ artworks, currentUser, onNavigate }) => {
         )}
         {!first && !groups.length && recurring.length > 0 && (
           <ul className="home-signals">
-            {recurring.map((label) => <li key={label}><span className="trait-state">Recurring</span><h3>{label}</h3></li>)}
+            {recurring.map((label) => {
+              const meta = traitStatesByLabel[label.toLowerCase()];
+              const slug = meta?.slug || slugifyTrait(label);
+              return (
+                <li key={label}>
+                  <span className="trait-state">{meta?.state || 'Emerging'}</span>
+                  <h3>
+                    <button
+                      type="button"
+                      className="home-trait-link"
+                      onClick={() => onNavigate('identity-trait', slug)}
+                    >
+                      {label}
+                    </button>
+                  </h3>
+                  {meta?.reason && <p className="home-trait-reason">{meta.reason}</p>}
+                </li>
+              );
+            })}
           </ul>
         )}
         {profile && !statement && !(first ? signals.length : groups.length || recurring.length) && (
@@ -309,7 +370,7 @@ const HomePage = ({ artworks, currentUser, onNavigate }) => {
             <ul className="home-chat-prompts">
               {CHAT_PROMPTS.map((prompt) => (
                 <li key={prompt}>
-                  <button type="button" onClick={() => onNavigate('chat')}>
+                  <button type="button" onClick={() => onNavigate('chat', null, prompt)}>
                     <span>{prompt}</span>
                     <span aria-hidden="true">→</span>
                   </button>

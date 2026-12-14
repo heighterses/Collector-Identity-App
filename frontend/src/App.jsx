@@ -16,6 +16,7 @@ import Profile from './pages/Profile.jsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import IdentityPage from './pages/IdentityPage.jsx';
 import IdentityHistoryPage from './pages/IdentityHistoryPage.jsx';
+import TraitDetailPage from './pages/TraitDetailPage.jsx';
 import ChatPage from './pages/ChatPage.jsx';
 
 // ── URL <-> page-id mapping ───────────────────────────────────────────────
@@ -40,6 +41,7 @@ const PAGE_PATHS = {
   'profile-reflections': '/profile/reflections',  // /profile/reflections[/<id>]
   identity:              '/identity',
   'identity-history':    '/identity/history',
+  'identity-trait':      '/identity/trait',       // /identity/trait/<slug>
   chat:                  '/chat',
 };
 
@@ -67,6 +69,10 @@ const pathForPage = (pageId, artworkId) => {
     if (!artworkId) return PAGE_PATHS['my-artwork'];
     return `${base}/${artworkId}${id === 'artwork-reflection' ? '/reflection' : ''}`;
   }
+  if (id === 'identity-trait') {
+    if (!artworkId) return PAGE_PATHS.identity;
+    return `${base}/${encodeURIComponent(artworkId)}`;
+  }
   if (id === 'profile-reflections' && artworkId) {
     return `${base}/${artworkId}`;
   }
@@ -87,6 +93,7 @@ const pageFromPath = (pathname) => {
   }
   if (first === 'identity') {
     if (second === 'history') return { page: 'identity-history', artworkId: null };
+    if (second === 'trait' && third) return { page: 'identity-trait', artworkId: decodeURIComponent(third) };
     return { page: 'identity', artworkId: second || null };
   }
   if (first === 'settings') return { page: 'profile-account', artworkId: null };
@@ -116,6 +123,7 @@ const App = () => {
   const [showResetPassword, setShowResetPassword] = useState(false);
   // Set only by "Discuss this artwork"; the Chat nav link opens its default.
   const [chatArtworkId, setChatArtworkId] = useState(null);
+  const [chatInitialPrompt, setChatInitialPrompt] = useState(null);
 
   // Derived helpers
   const latestArtwork = userArtworks[0] || null;
@@ -183,14 +191,16 @@ const App = () => {
       const profileData = await auth.getProfile();
       setIsAuthenticated(true);
       setCurrentUser(profileData.user);
-      setOnboarding(needsOnboarding(profileData.user));
 
+      let loadedArtworks = [];
       try {
         const artworksResponse = await artwork.getMine();
-        setUserArtworks(artworksResponse.artworks || []);
+        loadedArtworks = artworksResponse.artworks || [];
+        setUserArtworks(loadedArtworks);
       } catch {
         setUserArtworks([]);
       }
+      setOnboarding(needsOnboarding(profileData.user, loadedArtworks));
     } catch {
       auth.logout();
       resetState();
@@ -208,11 +218,12 @@ const App = () => {
 
   // Single funnel for every page change: updates the state React renders
   // from AND pushes a matching URL, so the two can never drift apart.
-  const navigateTo = (pageId, artworkId = null) => {
+  const navigateTo = (pageId, artworkId = null, initialPrompt = null) => {
     const id = canonicalPageId(pageId);
     setCurrentPage(id);
-    if (artworkId) setSelectedArtworkId(artworkId);
+    setSelectedArtworkId(artworkId || null);
     setChatArtworkId(id === 'chat' ? artworkId : null);
+    setChatInitialPrompt(id === 'chat' ? initialPrompt : null);
     window.history.pushState({}, '', pathForPage(id, artworkId));
     window.scrollTo(0, 0);
   };
@@ -246,11 +257,11 @@ const App = () => {
     }
   };
 
-  const finishOnboarding = async (pageId) => {
+  const finishOnboarding = async (pageId, targetArtworkId = null) => {
     clearProgress(currentUser.id);
     await handleArtworkAddedInPlace();
     setOnboarding(false);
-    navigateTo(pageId);
+    navigateTo(pageId, targetArtworkId);
   };
 
   const handleArtworkDeleted = async () => {
@@ -264,9 +275,9 @@ const App = () => {
     navigateTo('dashboard');
   };
 
-  // Navigation accepts an optional artworkId for per-artwork pages
-  const handleNavigation = (pageId, artworkId = null) => {
-    navigateTo(pageId, artworkId);
+  // Navigation accepts an optional artworkId/slug and optional chat prompt
+  const handleNavigation = (pageId, artworkId = null, initialPrompt = null) => {
+    navigateTo(pageId, artworkId, initialPrompt);
   };
 
   // ── Page rendering ───────────────────────────────────────────
@@ -356,11 +367,24 @@ const App = () => {
           />
         );
 
+      case 'identity-trait':
+        return (
+          <TraitDetailPage
+            key={selectedArtworkId}
+            traitKey={selectedArtworkId}
+            artworks={userArtworks}
+            currentUser={currentUser}
+            onNavigate={handleNavigation}
+          />
+        );
+
       case 'chat':
         return (
           <ChatPage
+            key={`${chatArtworkId || 'general'}:${chatInitialPrompt || ''}`}
             artworks={userArtworks}
             initialArtworkId={chatArtworkId}
+            initialPrompt={chatInitialPrompt}
             onArtworkCreated={handleArtworkAddedInPlace}
             onNavigate={handleNavigation}
           />

@@ -152,7 +152,22 @@
   transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
 
-.chat-row--general { grid-template-columns: minmax(0, 1fr); }
+.chat-row--general { grid-template-columns: minmax(0, 1fr) auto; }
+.chat-row-del {
+  background: none;
+  border: 0;
+  color: var(--text-faint);
+  font-size: 1.05rem;
+  line-height: 1;
+  padding: var(--sp-1);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.chat-row:hover .chat-row-del,
+.chat-row--active .chat-row-del,
+.chat-row-del:focus-visible { opacity: 1; }
+.chat-row-del:hover { color: var(--danger); }
 .chat-row:hover { background: var(--surface-hover); }
 .chat-row--active, .chat-row--active:hover {
   background: var(--surface-raised);

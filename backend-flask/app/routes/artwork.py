@@ -6,37 +6,40 @@ import threading
 bp = Blueprint('artwork', __name__, url_prefix='/api/artwork')
 
 
-def _run_reflection_and_identity(app, artwork_id, user_id, user_role):
+def _run_reflection_and_identity(app, artwork_id, user_id, user_role, ai_provider=None):
     """
     Background thread: generate reflection + identity for a newly uploaded
-    artwork, then flip artwork.status to 'completed'.
+    artwork using the user's selected AI provider, then flip artwork.status
+    to 'completed'.
     """
     with app.app_context():
         try:
             from app.models.artwork import Artwork
             from app.services.reflection_service import reflection_service
             from app.services.identity_service import identity_service
+            from app.services.llm_provider import use_llm_provider
 
             artwork = Artwork.query.get(artwork_id)
             if not artwork:
                 return
 
-            # 1. Generate reflection
-            reflection = reflection_service.generate_for_artwork(artwork)
+            with use_llm_provider(ai_provider):
+                # 1. Generate reflection
+                reflection = reflection_service.generate_for_artwork(artwork)
 
-            # 2. Generate identity (non-blocking on failure)
-            if reflection:
-                try:
-                    identity_service.generate_for_reflection(
-                        user_id=user_id,
-                        artwork_id=artwork_id,
-                        reflection_text=reflection.content,
-                        user_role=user_role,
-                    )
-                except Exception as ie:
-                    current_app.logger.warning(
-                        f"Identity generation failed (non-blocking): {ie}"
-                    )
+                # 2. Generate identity (non-blocking on failure)
+                if reflection:
+                    try:
+                        identity_service.generate_for_reflection(
+                            user_id=user_id,
+                            artwork_id=artwork_id,
+                            reflection_text=reflection.content,
+                            user_role=user_role,
+                        )
+                    except Exception as ie:
+                        current_app.logger.warning(
+                            f"Identity generation failed (non-blocking): {ie}"
+                        )
 
             # 3. Mark artwork as completed
             artwork.status = 'completed'
@@ -75,17 +78,20 @@ def create_artwork():
         title = request.form.get('title')
         description = request.form.get('description')
         artwork_type = request.form.get('artwork_type', 'image')
+        defer_reflection = str(request.form.get('defer_reflection', '')).strip().lower() in ('1', 'true', 'yes')
 
         if not title or not title.strip():
             return jsonify({'error': 'Title is required'}), 400
 
-        # Create artwork immediately with status='processing'
+        # When defer_reflection=true (Upload -> Guided Conversation -> Reflection),
+        # save the artwork as completed immediately so the user enters the guided
+        # conversation first, then triggers reflection synthesis afterward.
         artwork = Artwork(
             user_id=user_id,
             title=title.strip(),
             description=description,
             artwork_type=artwork_type,
-            status='processing',
+            status='completed' if defer_reflection else 'processing',
         )
 
         # ── Handle image upload (synchronous — fast) ─────────────
@@ -112,16 +118,18 @@ def create_artwork():
         db.session.add(artwork)
         db.session.commit()
 
-        # ── Kick off reflection + identity in background ─────────
-        user_obj = UserModel.query.get(user_id)
-        user_role = user_obj.user_role if user_obj else None
+        # ── Kick off reflection + identity in background (unless deferred for guided conversation) ──
+        if not defer_reflection:
+            user_obj = UserModel.query.get(user_id)
+            user_role = user_obj.user_role if user_obj else None
+            user_provider = (user_obj.ai_settings or {}).get('ai_provider') if (user_obj and isinstance(user_obj.ai_settings, dict)) else None
 
-        t = threading.Thread(
-            target=_run_reflection_and_identity,
-            args=(current_app._get_current_object(), artwork.id, user_id, user_role),
-            daemon=True,
-        )
-        t.start()
+            t = threading.Thread(
+                target=_run_reflection_and_identity,
+                args=(current_app._get_current_object(), artwork.id, user_id, user_role, user_provider),
+                daemon=True,
+            )
+            t.start()
 
         return jsonify({
             "artwork": artwork.to_dict()

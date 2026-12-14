@@ -72,6 +72,9 @@ class IdentityTrait(db.Model):
     position = db.Column(db.Integer, default=0, nullable=False)
     ai_generated = db.Column(db.Boolean, default=True, nullable=False)
     is_confirmed = db.Column(db.Boolean, default=True, nullable=False)
+    reason = db.Column(db.Text, nullable=True)
+    feedback_status = db.Column(db.String(20), nullable=True)  # resonated | rejected | refined | pending
+    feedback_note = db.Column(db.Text, nullable=True)
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
@@ -86,6 +89,9 @@ class IdentityTrait(db.Model):
             'position': self.position,
             'ai_generated': self.ai_generated,
             'is_confirmed': self.is_confirmed,
+            'reason': self.reason,
+            'feedback_status': self.feedback_status,
+            'feedback_note': self.feedback_note,
             'created_at': self.created_at.isoformat() + "Z",
             'updated_at': self.updated_at.isoformat() + "Z"
         }

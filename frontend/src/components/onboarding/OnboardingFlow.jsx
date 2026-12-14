@@ -5,20 +5,25 @@ import { FirstArtworkStep, IntentStep, PersonaStep, WelcomeStep } from './IntroS
 import { readProgress, saveProgress } from './progress.js';
 
 /**
- * First-run flow: welcome → persona → intent → first artwork (Step X of 4),
- * then the add-artwork flow (Step X of 3). Progress survives a refresh.
+ * First-run flow:
+ *   welcome -> persona -> intent (saved to backend) -> first artwork intro (mandatory, no skip)
+ *   -> Artwork Upload -> Guided Conversation -> Artwork Reflection -> Identity Profile.
+ * Progress survives a refresh.
  */
 const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefresh, onFinish, onLogout }) => {
   const [progress] = useState(() => readProgress(user.id));
   const [step, setStep] = useState(() => {
     const saved = progress?.step || 'welcome';
-    // Without a saved role nothing after the persona step is reachable.
-    return !user.user_role && !['welcome', 'persona'].includes(saved) ? 'welcome' : saved;
+    if (!user.user_role && !['welcome', 'persona'].includes(saved)) return 'welcome';
+    // Returning to onboarding after setting role without an artwork: send to intro/artwork
+    if (user.user_role && !progress?.step && artworks.length === 0) return 'intro';
+    return saved;
   });
   const [artworkId, setArtworkId] = useState(progress?.artworkId || null);
   const [persona, setPersona] = useState(user.user_role || null);
-  // No backend for intent yet: kept in memory only (design/QUESTIONS.md).
-  const [intents, setIntents] = useState([]);
+  const [intents, setIntents] = useState(() => (
+    Array.isArray(user.onboarding_intents) ? user.onboarding_intents : []
+  ));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -32,7 +37,10 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
       .catch(() => {}); // never block the user on this flag
   };
 
-  const finish = (page) => { markComplete(); onFinish(page); };
+  const finish = (page, targetArtworkId = null) => {
+    markComplete();
+    onFinish(page, targetArtworkId);
+  };
 
   const savePersona = async () => {
     if (!persona || saving) return;
@@ -49,9 +57,23 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
     }
   };
 
-  const skipItem = { id: 'skip', label: 'Skip for now', onSelect: () => finish('dashboard') };
-  const logoutItem = { id: 'logout', label: 'Log out', onSelect: onLogout };
-  const menuItems = user.user_role ? [skipItem, logoutItem] : [logoutItem];
+  const saveIntents = async () => {
+    if (saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      await auth.setIntents(intents);
+      onUserChange({ onboarding_intents: intents });
+      setStep('intro');
+    } catch (err) {
+      setError(err.message || 'Could not save your selections. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // First artwork upload is mandatory before accessing Home — no Skip item.
+  const menuItems = [{ id: 'logout', label: 'Log out', onSelect: onLogout }];
 
   switch (step) {
     case 'persona':
@@ -73,7 +95,9 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
           values={intents}
           onToggle={(id) => setIntents((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]))}
           onBack={() => setStep('persona')}
-          onNext={() => setStep('intro')}
+          onNext={saveIntents}
+          saving={saving}
+          error={error}
         />
       );
     case 'intro':
@@ -81,8 +105,7 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
         <FirstArtworkStep
           menuItems={menuItems}
           onBack={() => setStep('intent')}
-          onNext={() => { markComplete(); setStep('artwork'); }}
-          onSkip={() => finish('dashboard')}
+          onNext={() => setStep('artwork')}
         />
       );
     case 'artwork':
@@ -95,7 +118,12 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
           onBackFromStart={() => setStep('intro')}
           onCreated={(created) => { setArtworkId(created.id); return onArtworkCreated(created); }}
           onRefresh={onRefresh}
-          onDone={() => finish('my-artwork')}
+          onDone={(doneArtworkId) => {
+            const targetId = (typeof doneArtworkId === 'string' || typeof doneArtworkId === 'number')
+              ? String(doneArtworkId)
+              : (artworkId ? String(artworkId) : null);
+            finish(targetId ? 'artwork-reflection' : 'my-artwork', targetId);
+          }}
         />
       );
     default:
