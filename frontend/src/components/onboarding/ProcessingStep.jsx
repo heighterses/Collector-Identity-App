@@ -25,7 +25,23 @@ const ProcessingStep = ({
   const [failed, setFailed] = useState(false);
   const done = useRef(onDone);
   done.current = onDone;
+  const refresh = useRef(onRefresh);
+  refresh.current = onRefresh;
+  const mountedRef = useRef(true);
   const triggeredRef = useRef(false);
+  const completedRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
+  const finishOnce = () => {
+    if (completedRef.current || !mountedRef.current) return;
+    completedRef.current = true;
+    refresh.current?.();
+    done.current(artworkId);
+  };
 
   useEffect(() => {
     const timers = STAGE_AT_MS.slice(1).map((ms, i) => setTimeout(() => setStage(i + 1), ms));
@@ -34,32 +50,45 @@ const ProcessingStep = ({
 
   // When arriving from the Guided Conversation step (defer_reflection=true),
   // trigger reflection + identity generation directly using the artwork + transcript.
+  // Uses mountedRef (rather than a per-effect cancelled flag) so React 18 StrictMode's
+  // synthetic mount->cleanup->remount never discards the in-flight response while
+  // triggeredRef prevents duplicate POST requests.
   useEffect(() => {
     if (!triggerGenerate || !artworkId || triggeredRef.current) return undefined;
     triggeredRef.current = true;
-    let cancelled = false;
     reflection.generateForArtwork(artworkId, conversationTranscript)
       .then((result) => {
-        if (cancelled) return;
+        if (!mountedRef.current) return;
         if (result?.reflection) {
-          onRefresh?.();
-          done.current(artworkId);
+          finishOnce();
         } else {
           setFailed(true);
         }
       })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
+      .catch(async () => {
+        if (!mountedRef.current || completedRef.current) return;
+        // If the connection timed out after the backend already saved the reflection,
+        // still advance cleanly instead of showing a false error.
+        try {
+          const existing = await reflection.getByArtworkId(artworkId);
+          if (mountedRef.current && existing?.reflection) {
+            finishOnce();
+            return;
+          }
+        } catch {
+          // fall through to failed state
+        }
+        if (mountedRef.current && !completedRef.current) setFailed(true);
       });
-    return () => { cancelled = true; };
-  }, [triggerGenerate, artworkId, conversationTranscript, onRefresh]);
+    return undefined;
+  }, [triggerGenerate, artworkId, conversationTranscript]);
 
   // Legacy background-polling path (when resuming an already-processing artwork)
   useEffect(() => {
     if (triggerGenerate || artwork) return undefined;
-    const interval = setInterval(onRefresh, 4000);
+    const interval = setInterval(() => refresh.current?.(), 4000);
     return () => clearInterval(interval);
-  }, [triggerGenerate, artwork, onRefresh]);
+  }, [triggerGenerate, artwork]);
 
   const finished = !triggerGenerate && artwork && artwork.status !== 'processing';
 
@@ -68,11 +97,11 @@ const ProcessingStep = ({
     let cancelled = false;
     reflection.getByArtworkId(artworkId)
       .then((result) => {
-        if (cancelled) return;
-        if (result?.reflection) done.current(artworkId);
+        if (cancelled || !mountedRef.current) return;
+        if (result?.reflection) finishOnce();
         else setFailed(true);
       })
-      .catch(() => { if (!cancelled) done.current(artworkId); });
+      .catch(() => { if (!cancelled && mountedRef.current) finishOnce(); });
     return () => { cancelled = true; };
   }, [finished, artworkId]);
 
@@ -80,7 +109,7 @@ const ProcessingStep = ({
   const rows = [stage - 1, stage, stage + 1];
 
   return (
-    <OnboardingShell step={step} total={total} onBack={() => done.current(artworkId)} menuItems={menuItems} className="ob-media">
+    <OnboardingShell step={step} total={total} onBack={finishOnce} menuItems={menuItems} className="ob-media">
       <div className="ob-frame">
         {image
           ? <img src={image} alt={artwork?.title || 'Your artwork'} />
@@ -99,7 +128,7 @@ const ProcessingStep = ({
           <>
             <p className="ob-considering">Your artwork is saved. You can ask for its reflection again from your library.</p>
             <div className="ob-form-actions">
-              <Button onClick={() => done.current(artworkId)}>Continue to artwork</Button>
+              <Button onClick={finishOnce}>Continue to artwork</Button>
             </div>
           </>
         ) : (
@@ -122,7 +151,7 @@ const ProcessingStep = ({
                 OSCILL is considering visual qualities, atmosphere, emotion{conversationTranscript ? ', and what you just shared' : artwork?.description ? ', and your note' : ''}.
               </p>
               <p className="ob-proposal">What follows is only a proposal. You will be able to agree, reject, or refine it.</p>
-              <Button variant="text" className="ob-quiet" onClick={() => done.current(artworkId)}>
+              <Button variant="text" className="ob-quiet" onClick={finishOnce}>
                 Continue while this finishes
               </Button>
             </div>
