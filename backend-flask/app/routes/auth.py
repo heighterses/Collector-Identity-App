@@ -671,7 +671,7 @@ def get_ai_providers():
         ai_cfg = {**default_ai_settings(), **((user.ai_settings or {}) if user else {})}
 
         return jsonify({
-            'active_provider': ai_cfg.get('ai_provider', 'hybrid_openai_deepseek'),
+            'active_provider': ai_cfg.get('ai_provider', 'ollama'),
             'providers': llm_provider.get_catalog(),
         }), 200
     except Exception as e:

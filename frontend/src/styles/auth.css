@@ -41,7 +41,31 @@
 .auth-or { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-faint); }
 .auth-or::before, .auth-or::after { content: ''; flex: 1; height: var(--border-width); background: var(--border-subtle); }
 /* color-scheme: light keeps Google's iframe from painting a white box. */
-.auth-google { min-height: 40px; color-scheme: light; }
+.auth-google { position: relative; min-height: 44px; max-width: 400px; width: 100%; overflow: hidden; }
+.auth-google-custom {
+  display: flex; align-items: center; justify-content: center; gap: var(--sp-3);
+  width: 100%; height: 44px;
+  background: transparent;
+  border: var(--border-width) solid rgba(255, 255, 255, 0.22);
+  border-radius: 0;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.auth-google:hover .auth-google-custom {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.04);
+}
+.auth-google-icon { flex-shrink: 0; opacity: 0.9; }
+.auth-google-overlay {
+  position: absolute; inset: 0;
+  opacity: 0.001;
+  display: flex; align-items: center; justify-content: center;
+  color-scheme: light;
+}
 .auth p.auth-tagline { margin-top: clamp(0.5rem, 2.2svh, 1.25rem); font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-muted); }
 
 /* ── Short desktop windows ──────────────────────────────────── */

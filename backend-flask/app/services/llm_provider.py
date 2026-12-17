@@ -12,7 +12,7 @@ from app.services.deepseek_provider import DeepSeekProvider
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_AI_PROVIDER = "hybrid_openai_deepseek"
+DEFAULT_AI_PROVIDER = "ollama"
 
 VALID_AI_PROVIDERS = (
     "ollama",
