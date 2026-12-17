@@ -7,7 +7,7 @@ const DEFAULT_AI = {
   ai_memory: true,
   personalization: true,
   save_chat_history: true,
-  ai_provider: 'ollama',
+  ai_provider: 'hybrid_openai_deepseek',
 };
 
 const FALLBACK_PROVIDERS = [

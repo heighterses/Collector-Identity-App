@@ -109,7 +109,7 @@ def test_ai_settings_selective_delete_and_full_export(client):
         'ai_memory': False,
         'personalization': False,
         'save_chat_history': False,
-        'ai_provider': 'ollama',
+        'ai_provider': 'hybrid_openai_deepseek',
     }
     assert u['privacy_settings']['analytics'] is False
 
@@ -294,7 +294,7 @@ def test_four_ai_provider_selection_and_hybrid_routing(client):
     res = c.get('/api/auth/ai-providers', headers=headers)
     assert res.status_code == 200
     body = res.get_json()
-    assert body['active_provider'] == 'ollama'
+    assert body['active_provider'] == 'hybrid_openai_deepseek'
     ids = [p['id'] for p in body['providers']]
     assert ids == ['ollama', 'openai', 'claude', 'hybrid_openai_deepseek']
 

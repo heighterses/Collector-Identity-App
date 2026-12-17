@@ -35,7 +35,7 @@ services:
       - OLLAMA_VISION_MODEL=gemma3:4b
       - OLLAMA_TIMEOUT=300
       # AI provider default: "ollama" | "openai" | "claude" | "hybrid_openai_deepseek"
-      - AI_PROVIDER=${AI_PROVIDER:-ollama}
+      - AI_PROVIDER=${AI_PROVIDER:-hybrid_openai_deepseek}
       # OpenAI (vision: gpt-4o, text: gpt-4o-mini)
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}

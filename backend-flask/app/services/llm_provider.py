@@ -12,6 +12,8 @@ from app.services.deepseek_provider import DeepSeekProvider
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_AI_PROVIDER = "hybrid_openai_deepseek"
+
 VALID_AI_PROVIDERS = (
     "ollama",
     "openai",
@@ -37,7 +39,7 @@ def _normalize_provider(name: str) -> str:
     clean = (name or "").strip().lower()
     if clean in VALID_AI_PROVIDERS:
         return clean
-    return "ollama"
+    return DEFAULT_AI_PROVIDER
 
 
 class HybridOpenAIDeepSeekProvider:
@@ -73,7 +75,7 @@ class RoutingLLMProvider:
          background worker threads.
       2. Authenticated user's saved `user.ai_settings['ai_provider']` (cached
          on `flask.g` per request).
-      3. `AI_PROVIDER` environment variable (default: `"ollama"`).
+      3. `AI_PROVIDER` environment variable (default: `"hybrid_openai_deepseek"`).
     """
 
     def __init__(self):
@@ -90,7 +92,7 @@ class RoutingLLMProvider:
         }
 
     def default_provider_name(self) -> str:
-        return _normalize_provider(os.getenv("AI_PROVIDER") or "ollama")
+        return _normalize_provider(os.getenv("AI_PROVIDER") or DEFAULT_AI_PROVIDER)
 
     def resolve_provider_name(self, user_id: str = None) -> str:
         override = _active_provider_var.get()
@@ -198,7 +200,7 @@ class RoutingLLMProvider:
 
 def get_llm_provider():
     """Returns the shared per-user routing LLM provider."""
-    logger.info("LLM provider router initialized (default=%s)", os.getenv("AI_PROVIDER") or "ollama")
+    logger.info("LLM provider router initialized (default=%s)", os.getenv("AI_PROVIDER") or DEFAULT_AI_PROVIDER)
     return RoutingLLMProvider()
 
 

@@ -1,13 +1,21 @@
 from app import db
 from datetime import datetime
+import os
 import uuid
 
+DEFAULT_AI_PROVIDER = 'hybrid_openai_deepseek'
+_VALID_PROVIDERS = ('ollama', 'openai', 'claude', 'hybrid_openai_deepseek')
+
+
 def default_ai_settings():
+    env_provider = (os.getenv('AI_PROVIDER') or DEFAULT_AI_PROVIDER).strip().lower()
+    if env_provider not in _VALID_PROVIDERS:
+        env_provider = DEFAULT_AI_PROVIDER
     return {
         'ai_memory': True,
         'personalization': True,
         'save_chat_history': True,
-        'ai_provider': 'ollama',
+        'ai_provider': env_provider,
     }
 
 
