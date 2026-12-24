@@ -293,7 +293,7 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
         );
         if (!matching.length) continue;
         const picked = matching.slice(0, 5);
-        const labels = picked.map((m) => m.label);
+        const labels = picked.map((m) => (m.label || '').replace(' (ML)', '').replace('(ML)', '').trim());
         const art = picked
           .map((m) => (m.latest_artwork_id ? artworksById[m.latest_artwork_id] : null))
           .find(Boolean) || findArtworkForLabels(labels, identities, artworksById);
