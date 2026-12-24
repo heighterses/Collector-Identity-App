@@ -3,7 +3,7 @@ from datetime import datetime
 import os
 import uuid
 
-DEFAULT_AI_PROVIDER = 'ollama'
+DEFAULT_AI_PROVIDER = 'openai'
 _VALID_PROVIDERS = ('ollama', 'openai', 'claude', 'hybrid_openai_deepseek')
 
 
