@@ -370,7 +370,7 @@ export default function TimelinePage({ artworks = [], currentUser, onNavigate })
         </div>
 
         {onNavigate && (
-          <Button variant="text" onClick={() => onNavigate('profile-compare')}>
+          <Button variant="text" onClick={() => onNavigate('archives-compare')}>
             Compare saved versions →
           </Button>
         )}

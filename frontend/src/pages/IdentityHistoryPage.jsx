@@ -133,10 +133,10 @@ const IdentityHistoryPage = ({ artworks = [], currentUser, onNavigate }) => {
             <img src={historyHero} alt="" loading="lazy" />
           </div>
           <div className="idh-hero-actions">
-            <Button variant="outline" onClick={() => onNavigate('profile-timeline')}>
+            <Button variant="outline" onClick={() => onNavigate('archives-timeline')}>
               Snapshots &amp; notes in Timeline →
             </Button>
-            <Button variant="text" onClick={() => onNavigate('profile-compare')}>
+            <Button variant="text" onClick={() => onNavigate('archives-compare')}>
               Compare saved versions →
             </Button>
           </div>
@@ -253,7 +253,7 @@ const IdentityHistoryPage = ({ artworks = [], currentUser, onNavigate }) => {
                 <Button arrow onClick={() => onNavigate(artworks.length ? 'my-artwork' : 'add-artwork')}>
                   {artworks.length ? 'Open your archive' : 'Add your first artwork'}
                 </Button>
-                <Button variant="outline" onClick={() => onNavigate('profile-timeline')}>
+                <Button variant="outline" onClick={() => onNavigate('archives-timeline')}>
                   Open Timeline
                 </Button>
               </div>
@@ -320,7 +320,7 @@ const IdentityHistoryPage = ({ artworks = [], currentUser, onNavigate }) => {
                             </Button>
                           )}
                           {isSaved && (
-                            <Button variant="text" onClick={() => onNavigate('profile-timeline')}>
+                            <Button variant="text" onClick={() => onNavigate('archives-timeline')}>
                               View notes in Timeline →
                             </Button>
                           )}
@@ -343,10 +343,10 @@ const IdentityHistoryPage = ({ artworks = [], currentUser, onNavigate }) => {
           <Button variant="outline" onClick={() => onNavigate('identity')}>
             ← Back to current Identity
           </Button>
-          <Button variant="text" onClick={() => onNavigate('profile-timeline')}>
+          <Button variant="text" onClick={() => onNavigate('archives-timeline')}>
             Open Timeline →
           </Button>
-          <Button variant="text" onClick={() => onNavigate('profile-compare')}>
+          <Button variant="text" onClick={() => onNavigate('archives-compare')}>
             Compare saved versions →
           </Button>
         </div>

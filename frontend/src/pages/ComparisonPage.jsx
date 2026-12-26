@@ -177,7 +177,7 @@ export default function ComparisonPage({ artworks = [], currentUser, onNavigate 
                     : 'No saved versions for this artwork yet.'}
                 </p>
                 {onNavigate && (
-                  <Button variant="text" onClick={() => onNavigate('profile-timeline')}>
+                  <Button variant="text" onClick={() => onNavigate('archives-timeline')}>
                     Save a version on Timeline →
                   </Button>
                 )}

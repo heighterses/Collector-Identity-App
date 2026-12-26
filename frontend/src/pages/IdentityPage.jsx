@@ -492,16 +492,27 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
       {tiers.length > 0 && (
         <section className="id-pyramid-wrap">
           <div className="pg id-section">
-            <div className="id-pyramid" role="list" aria-label="Trait maturity tiers">
+            <div
+              className={`id-pyramid${tiers.length > 1 ? ' id-pyramid--sticky' : ''}`}
+              style={{ '--tier-count': tiers.length }}
+              role="list"
+              aria-label="Trait maturity tiers"
+            >
               {tiers.map((tier, idx) => {
-                // Step bands from narrower top to full-width base on desktop.
-                const stepIndex = Math.min(3, Math.max(0, 4 - tiers.length + idx));
+                // Progressive centered widths from narrower earlier tiers in back to 100% frontmost tier.
+                const stepsFromFront = tiers.length - 1 - idx;
+                const isFront = idx === tiers.length - 1;
                 const leadItem = tier.items?.[0] || traitStatesByLabel[(tier.traits[0] || '').toLowerCase()];
                 return (
                   <article
                     key={tier.key}
                     role="listitem"
-                    className={`id-tier id-tier--${stepIndex}`}
+                    className="id-tier"
+                    data-front={isFront ? 'true' : undefined}
+                    style={{
+                      '--tier-index': idx,
+                      '--steps-from-front': stepsFromFront,
+                    }}
                   >
                     <div className="id-tier-body">
                       <p className="pg-kicker id-tier-kicker">{tier.kicker}</p>
@@ -743,7 +754,7 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
                   <Button variant="text" onClick={() => onNavigate('identity-history')}>
                     Explore full history →
                   </Button>
-                  <Button variant="text" onClick={() => onNavigate('profile-compare')}>
+                  <Button variant="text" onClick={() => onNavigate('archives-compare')}>
                     Compare saved versions →
                   </Button>
                 </div>
@@ -801,7 +812,7 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
           <Button variant="outline" arrow onClick={() => onNavigate('identity-history')}>
             View Identity History
           </Button>
-          <Button variant="text" onClick={() => onNavigate('profile-timeline')}>
+          <Button variant="text" onClick={() => onNavigate('archives-timeline')}>
             Snapshots &amp; notes in Timeline →
           </Button>
         </div>
@@ -812,7 +823,7 @@ const IdentityPage = ({ artworks: artworksProp = [], artworkId, currentUser, onN
           message="Snapshot saved to Timeline"
           timestamp={savedAt}
           actionLabel="View"
-          onAction={() => onNavigate('profile-timeline')}
+          onAction={() => onNavigate('archives-timeline')}
           onClose={() => setSavedAt(null)}
         />
       )}

@@ -282,8 +282,8 @@ const AiDataSection = ({ currentUser, onUserUpdate, onNavigate, onLogout }) => {
         description="Remove individual artworks or revisit saved reflections and timeline notes."
         action={
           <div className="prof-link-row">
-            <Button variant="text" onClick={() => onNavigate('my-artwork')}>Artwork →</Button>
-            <Button variant="text" onClick={() => onNavigate('profile-reflections')}>Reflections →</Button>
+            <Button variant="text" onClick={() => onNavigate('my-artwork')}>Artworks →</Button>
+            <Button variant="text" onClick={() => onNavigate('archives-reflections')}>Reflections →</Button>
           </div>
         }
       />

@@ -78,7 +78,7 @@ const ArtworkDetailPage = ({ artworks, artworkId, currentUser, onNavigate, onDel
 
         <div className="art-info">
           <Button variant="text" className="art-back" onClick={() => onNavigate('my-artwork')}>
-            <span aria-hidden="true">← </span>Your archive
+            <span aria-hidden="true">← </span>Artworks
           </Button>
           <p className="pg-kicker">{relationshipLabel || (isText ? 'Written work' : 'Artwork')}</p>
           <h1 className="art-title">{art.title || 'Untitled'}</h1>

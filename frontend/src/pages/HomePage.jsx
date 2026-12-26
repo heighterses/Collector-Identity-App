@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { analytics } from '../api.js';
 import HomeNumbers from './HomeNumbers.jsx';
 import HomeArtworkCarousel from '../components/HomeArtworkCarousel.jsx';
+import HomeConversationCanvas from '../components/HomeConversationCanvas.jsx';
 import { ArtworkImage, Button } from '../components/ui/index.js';
 import { chipTraits, includedLabels, isIncluded, paragraphs, slugifyTrait, throughLine, useProfileData, useReflections } from '../utils/archive.js';
 import { formatDate } from '../utils/dateUtils.js';
@@ -232,18 +233,25 @@ const HomePage = ({ artworks, currentUser, onNavigate }) => {
 
       <section className="home-works">
         <div className="pg home-section">
-          <p className="pg-kicker">
-            {first ? 'Recent artwork · 01' : (
-              <>
-                <span className="home-kicker-desktop">Recent artwork</span>
-                <span className="home-kicker-mobile">Your artwork journal</span>
-              </>
+          <div className="home-works-head">
+            <div>
+              <p className="pg-kicker">
+                {first ? 'Recent artwork · 01' : (
+                  <>
+                    <span className="home-kicker-desktop">Recent artwork</span>
+                    <span className="home-kicker-mobile">Your artwork journal</span>
+                  </>
+                )}
+              </p>
+              <h2>{first ? 'One work, still in conversation.' : 'Works still in conversation.'}</h2>
+              <p className="home-quiet">
+                {first ? 'Your first artwork remains the source of every current signal.' : 'The most recent additions to your archive, held here without ranking or score.'}
+              </p>
+            </div>
+            {!first && (
+              <Button variant="text" onClick={() => onNavigate('my-artwork')}>View full archive →</Button>
             )}
-          </p>
-          <h2>{first ? 'One work, still in conversation.' : 'Works still in conversation.'}</h2>
-          <p className="home-quiet">
-            {first ? 'Your first artwork remains the source of every current signal.' : 'The most recent additions to your archive, held here without ranking or score.'}
-          </p>
+          </div>
           {first ? (
             <div className="home-single">
               <button type="button" className="home-single-art" onClick={() => open(latest)} aria-label={`Open ${latest.title}`}>
@@ -266,19 +274,12 @@ const HomePage = ({ artworks, currentUser, onNavigate }) => {
               </div>
             </div>
           ) : (
-            <ul className="home-collage">
-              {artworks.slice(0, 7).map((art) => (
-                <li key={art.id}>
-                  <button type="button" onClick={() => open(art)}>
-                    <ArtworkImage artwork={art} />
-                    <span className="home-collage-title">{art.title || 'Untitled'}</span>
-                    <span className="home-collage-date">{date(art.created_at)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <HomeConversationCanvas
+              artworks={artworks}
+              formatDateFn={date}
+              onOpen={open}
+            />
           )}
-          {!first && <Button variant="text" onClick={() => onNavigate('my-artwork')}>View your archive →</Button>}
         </div>
       </section>
 

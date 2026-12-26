@@ -7,10 +7,6 @@ import AccountSection from './profile/AccountSection.jsx';
 import PreferencesSection from './profile/PreferencesSection.jsx';
 import PrivacySection from './profile/PrivacySection.jsx';
 import AiDataSection from './profile/AiDataSection.jsx';
-import CollectionsSection from './profile/CollectionsSection.jsx';
-import TimelinePage from './TimelinePage.jsx';
-import ComparisonPage from './ComparisonPage.jsx';
-import Reflections from './Reflections.jsx';
 
 const CORE_NAV = [
   { id: 'profile', label: 'Profile', short: 'Profile' },
@@ -18,13 +14,6 @@ const CORE_NAV = [
   { id: 'profile-preferences', label: 'Preferences', short: 'Prefs' },
   { id: 'profile-privacy', label: 'Privacy', short: 'Privacy' },
   { id: 'profile-ai', label: 'AI / data preferences', short: 'AI / Data' },
-];
-
-const ARCHIVE_NAV = [
-  { id: 'profile-collections', label: 'Collections', short: 'Collections' },
-  { id: 'profile-timeline', label: 'Timeline', short: 'Timeline' },
-  { id: 'profile-compare', label: 'Compare', short: 'Compare' },
-  { id: 'profile-reflections', label: 'Reflections', short: 'Reflections' },
 ];
 
 const PERSONAS = [
@@ -343,7 +332,6 @@ const Profile = ({
   section = 'profile',
   currentUser,
   artworks = [],
-  initialArtworkId = null,
   onUserUpdate,
   onNavigate,
   onLogout,
@@ -372,21 +360,6 @@ const Profile = ({
             onLogout={onLogout}
           />
         );
-      case 'profile-collections':
-        return <CollectionsSection artworks={artworks} currentUser={currentUser} onNavigate={onNavigate} />;
-      case 'profile-timeline':
-        return <TimelinePage artworks={artworks} currentUser={currentUser} onNavigate={onNavigate} />;
-      case 'profile-compare':
-        return <ComparisonPage artworks={artworks} currentUser={currentUser} onNavigate={onNavigate} />;
-      case 'profile-reflections':
-        return (
-          <Reflections
-            onNavigate={onNavigate}
-            currentUser={currentUser}
-            artworks={artworks}
-            initialArtworkId={initialArtworkId}
-          />
-        );
       default:
         return <ProfileDetailsSection currentUser={currentUser} artworks={artworks} onUserUpdate={onUserUpdate} />;
     }
@@ -394,29 +367,11 @@ const Profile = ({
 
   return (
     <div className="pg prof">
-      <nav className="prof-nav" aria-label="Profile and archive navigation">
+      <nav className="prof-nav" aria-label="Profile and account navigation">
         <div className="prof-nav-group">
           <p className="pg-kicker">Profile / account</p>
           <div className="prof-nav-list">
             {CORE_NAV.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`prof-nav-btn${section === item.id ? ' prof-nav-btn--active' : ''}`}
-                aria-current={section === item.id ? 'page' : undefined}
-                onClick={() => onNavigate(item.id)}
-              >
-                <span>{item.label}</span>
-                <span className="prof-nav-arrow" aria-hidden="true">→</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="prof-nav-group">
-          <p className="pg-kicker">Your archive</p>
-          <div className="prof-nav-list">
-            {ARCHIVE_NAV.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -436,23 +391,10 @@ const Profile = ({
         </div>
       </nav>
 
-      <nav className="prof-mobile-nav" aria-label="Profile and archive tabs">
+      <nav className="prof-mobile-nav" aria-label="Profile and account tabs">
         <p className="pg-kicker">Profile / account</p>
         <div className="prof-tabs prof-tabs--5">
           {CORE_NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`prof-tab${section === item.id ? ' prof-tab--active' : ''}`}
-              aria-current={section === item.id ? 'page' : undefined}
-              onClick={() => onNavigate(item.id)}
-            >
-              {item.short}
-            </button>
-          ))}
-        </div>
-        <div className="prof-tabs prof-tabs--4">
-          {ARCHIVE_NAV.map((item) => (
             <button
               key={item.id}
               type="button"

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { artwork as artworkApi } from '../api.js';
 import LibraryEmpty from './LibraryEmpty.jsx';
 import { ArtworkCard, Button, ChipGroup } from '../components/ui/index.js';
 import { chipTraits, isIncluded, statusOf, useProfileData, useReflections } from '../utils/archive.js';
@@ -34,16 +35,39 @@ const SearchIcon = () => (
   </svg>
 );
 
-const LibraryPage = ({ artworks, currentUser, onNavigate }) => {
-  const reflections = useReflections(artworks);
-  const profile = useProfileData(artworks);
+const LibraryPage = ({ artworks: artworksProp = [], currentUser, onNavigate }) => {
+  const [fallbackArtworks, setFallbackArtworks] = useState([]);
+
+  useEffect(() => {
+    if (Array.isArray(artworksProp) && artworksProp.length > 0) {
+      setFallbackArtworks([]);
+      return undefined;
+    }
+    let cancelled = false;
+    artworkApi.getMine()
+      .then((res) => {
+        if (!cancelled && Array.isArray(res?.artworks)) {
+          setFallbackArtworks(res.artworks);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [artworksProp]);
+
+  const loadedArtworks = (Array.isArray(artworksProp) && artworksProp.length > 0)
+    ? artworksProp
+    : fallbackArtworks;
+
+  const reflections = useReflections(loadedArtworks);
+  const profile = useProfileData(loadedArtworks);
 
   const [relationshipFilter, setRelationshipFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('date-desc');
 
-  if (!artworks.length) return <LibraryEmpty onAdd={() => onNavigate('add-artwork')} />;
+  const totalWorks = loadedArtworks.length;
+  if (totalWorks === 0) return <LibraryEmpty onAdd={() => onNavigate('add-artwork')} />;
 
   // Trait names per artwork, so a search such as "movement" finds works.
   const traitText = Object.fromEntries(
@@ -51,7 +75,7 @@ const LibraryPage = ({ artworks, currentUser, onNavigate }) => {
   );
   const needle = query.trim().toLowerCase();
 
-  const visible = artworks
+  const visible = loadedArtworks
     .filter((a) => relationshipFilter === 'all' || (a.relationship || '').toLowerCase() === relationshipFilter)
     .filter((a) => {
       // While reflections load, show everything rather than an empty grid.
@@ -82,8 +106,7 @@ const LibraryPage = ({ artworks, currentUser, onNavigate }) => {
 
   const filtered = relationshipFilter !== 'all' || statusFilter !== 'all' || needle !== '';
   const clear = () => { setRelationshipFilter('all'); setStatusFilter('all'); setQuery(''); };
-  const count = filtered ? visible.length : artworks.length;
-  const noun = filtered ? (count === 1 ? 'match' : 'matches') : (count === 1 ? 'work' : 'works');
+  const worksLabel = `${totalWorks} ${totalWorks === 1 ? 'work' : 'works'}`;
 
   const summary = [
     needle && `for “${query.trim()}”`,
@@ -95,7 +118,7 @@ const LibraryPage = ({ artworks, currentUser, onNavigate }) => {
     <div className="pg lib">
       <header className="pg-head">
         <div>
-          <p className="pg-kicker">Private archive · {count} {noun}</p>
+          <p className="pg-kicker">Private archive · {worksLabel}</p>
           <h1 className="pg-title">Your archive</h1>
           <p className="pg-lead">Each work holds a reflection and contributes, quietly, to the Identity evolving around you.</p>
         </div>

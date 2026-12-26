@@ -20,8 +20,75 @@
 
 .pg-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-6); }
 
-/* ── Library ────────────────────────────────────────────────── */
+/* ── Archives shell & Library ───────────────────────────────── */
+.arch {
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 1fr);
+  column-gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+  min-height: calc(100vh - var(--header-h));
+  min-height: calc(100svh - var(--header-h));
+  padding-top: clamp(1.5rem, 6svh, 4rem);
+  padding-bottom: clamp(2.5rem, 8svh, 5rem);
+}
+.arch-nav {
+  position: sticky;
+  top: calc(var(--header-h) + var(--sp-6));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+.arch-mobile-nav {
+  display: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  min-width: 0;
+}
+.arch-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+.arch-tabs::-webkit-scrollbar { display: none; }
+.arch-tab {
+  flex: 0 0 auto;
+  min-height: 2.5rem;
+  padding: 0 var(--sp-4);
+  background: var(--surface);
+  border: var(--border-hairline);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.arch-tab:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.arch-tab--active,
+.arch-tab--active:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.arch-tab:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.arch-body { width: 100%; min-width: 0; }
+.arch-body .empty {
+  min-height: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: var(--sp-2);
+}
+
 .lib { padding-top: clamp(1rem, 7svh, 4rem); padding-bottom: clamp(2rem, 8svh, 5rem); }
+.lib-view { width: 100%; min-width: 0; }
 .lib-tools {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-4);
   margin-top: clamp(0.75rem, 5svh, 3rem); padding-bottom: var(--sp-4); border-bottom: var(--border-hairline);
@@ -50,6 +117,15 @@
 .lib-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: var(--sp-8) clamp(1rem, 4.2vw, 3.75rem); margin-top: clamp(1rem, 6svh, 3rem); }
 .os-card-frame { position: relative; }
 .os-card-img { width: 100%; }
+.os-page .os-card-body { flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) var(--sp-3); }
+.os-page .os-card-body > div:first-child { flex: 1 1 12.5rem; min-width: 0; }
+.os-page .os-card-title {
+  font-size: clamp(1.5rem, 2.1vw, var(--fs-caption-title));
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+}
+.os-page .os-card-meta { margin-left: auto; }
 .os-card--selected .os-card-media { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lib-mark { position: absolute; top: var(--sp-3); left: var(--sp-3); padding: var(--sp-1) var(--sp-3); background: var(--overlay); font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); text-transform: uppercase; color: var(--text-primary); pointer-events: none; }
 .os-card--selected .lib-mark { background: var(--accent); color: var(--on-accent); }
@@ -209,12 +285,28 @@
 .seen-traits button:hover .seen-trait-dash, .seen-traits button:focus-visible .seen-trait-dash { color: var(--accent); }
 .os-page p.seen-foot { width: 100%; margin-top: var(--sp-8); padding-top: var(--sp-5); border-top: var(--border-hairline); }
 
+@media (max-width: 1120px) {
+  .arch .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* ── Phone (390 frames) ─────────────────────────────────────── */
 @media (max-width: 900px) {
   .pg-head { flex-direction: column; align-items: stretch; gap: clamp(0.625rem, 2.4svh, 1.25rem); }
 
+  .arch {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-5);
+    padding-top: clamp(0.75rem, 2.5svh, 1.5rem);
+    padding-bottom: var(--sp-12);
+  }
+  .arch-nav { display: none; }
+  .arch-mobile-nav { display: flex; }
+  .arch .lib-grid { grid-template-columns: 1fr; }
+
   .lib { padding-top: clamp(0.5rem, 2.4svh, 1.25rem); }
-  .os-page .lib .pg-title { font-size: clamp(2rem, 11vw, 2.75rem); }
+  .os-page .lib .pg-title,
+  .os-page .lib-view .pg-title { font-size: clamp(2rem, 11vw, 2.75rem); }
   .lib-tools { flex-direction: column; align-items: stretch; gap: var(--sp-4); margin-top: clamp(0.625rem, 2.4svh, 1.25rem); }
   .lib-tools .os-chip-group { justify-content: space-between; flex-wrap: wrap; gap: var(--sp-2); }
   .lib-tools .os-chip { flex: 1 1 auto; text-align: center; }

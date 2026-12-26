@@ -11,6 +11,7 @@ import Layout from './components/Layout.jsx';
 import { Button, OscillLoader } from './components/ui/index.js';
 import HomePage from './pages/HomePage.jsx';
 import LibraryPage from './pages/LibraryPage.jsx';
+import ArchivesPage from './pages/ArchivesPage.jsx';
 import ArtworkDetailPage from './pages/ArtworkDetailPage.jsx';
 import ArtworkReflectionPage from './pages/ArtworkReflectionPage.jsx';
 import Profile from './pages/Profile.jsx';
@@ -26,24 +27,25 @@ import ChatPage from './pages/ChatPage.jsx';
 // using the History API directly rather than pulling in a router for a
 // single centralized nav function.
 const PAGE_PATHS = {
-  dashboard:             '/dashboard',
-  'add-artwork':         '/add-artwork',
-  'my-artwork':          '/my-artwork',
-  artwork:               '/artwork',              // /artwork/<id>
-  'artwork-reflection':  '/artwork',              // /artwork/<id>/reflection
-  profile:               '/profile',
-  'profile-account':     '/profile/account',
-  'profile-preferences': '/profile/preferences',
-  'profile-privacy':     '/profile/privacy',
-  'profile-ai':          '/profile/ai-data',
-  'profile-collections': '/profile/collections',
-  'profile-timeline':    '/profile/timeline',
-  'profile-compare':     '/profile/compare',
-  'profile-reflections': '/profile/reflections',  // /profile/reflections[/<id>]
-  identity:              '/identity',
-  'identity-history':    '/identity/history',
-  'identity-trait':      '/identity/trait',       // /identity/trait/<slug>
-  chat:                  '/chat',
+  dashboard:              '/dashboard',
+  'add-artwork':          '/add-artwork',
+  'my-artwork':           '/artworks',
+  archives:               '/archives',
+  'archives-collections': '/archives/collections',
+  'archives-timeline':    '/archives/timeline',
+  'archives-compare':     '/archives/compare',
+  'archives-reflections': '/archives/reflections',  // /archives/reflections[/<id>]
+  artwork:                '/artwork',               // /artwork/<id>
+  'artwork-reflection':   '/artwork',               // /artwork/<id>/reflection
+  profile:                '/profile',
+  'profile-account':      '/profile/account',
+  'profile-preferences':  '/profile/preferences',
+  'profile-privacy':      '/profile/privacy',
+  'profile-ai':           '/profile/ai-data',
+  identity:               '/identity',
+  'identity-history':     '/identity/history',
+  'identity-trait':       '/identity/trait',        // /identity/trait/<slug>
+  chat:                   '/chat',
 };
 
 const PROFILE_SUBROUTES = {
@@ -51,15 +53,22 @@ const PROFILE_SUBROUTES = {
   preferences: 'profile-preferences',
   privacy:     'profile-privacy',
   'ai-data':   'profile-ai',
-  collections: 'profile-collections',
-  timeline:    'profile-timeline',
-  compare:     'profile-compare',
-  reflections: 'profile-reflections',
+};
+
+const ARCHIVES_SUBROUTES = {
+  collections: 'archives',
+  timeline:    'archives-timeline',
+  compare:     'archives-compare',
+  reflections: 'archives-reflections',
 };
 
 const canonicalPageId = (pageId) => {
   if (pageId === 'settings') return 'profile-account';
-  if (pageId === 'reflections' || pageId === 'reflection') return 'profile-reflections';
+  if (pageId === 'artworks') return 'my-artwork';
+  if (pageId === 'profile-collections' || pageId === 'collections' || pageId === 'archives-collections') return 'archives';
+  if (pageId === 'profile-timeline' || pageId === 'timeline') return 'archives-timeline';
+  if (pageId === 'profile-compare' || pageId === 'compare') return 'archives-compare';
+  if (pageId === 'profile-reflections' || pageId === 'reflections' || pageId === 'reflection') return 'archives-reflections';
   return pageId;
 };
 
@@ -74,7 +83,7 @@ const pathForPage = (pageId, artworkId) => {
     if (!artworkId) return PAGE_PATHS.identity;
     return `${base}/${encodeURIComponent(artworkId)}`;
   }
-  if (id === 'profile-reflections' && artworkId) {
+  if (id === 'archives-reflections' && artworkId) {
     return `${base}/${artworkId}`;
   }
   return base;
@@ -82,15 +91,28 @@ const pathForPage = (pageId, artworkId) => {
 
 const pageFromPath = (pathname) => {
   const [first, second, third] = pathname.split('/').filter(Boolean);
+  if (first === 'archives') {
+    if (!second) return { page: 'archives', artworkId: null };
+    const sub = ARCHIVES_SUBROUTES[second];
+    if (!sub) return { page: 'archives', artworkId: null };
+    return { page: sub, artworkId: sub === 'archives-reflections' ? (third || null) : null };
+  }
+  if (first === 'artworks' || first === 'my-artwork') {
+    return { page: 'my-artwork', artworkId: null };
+  }
   if (first === 'artwork') {
     if (!second) return { page: 'my-artwork', artworkId: null };
     return { page: third === 'reflection' ? 'artwork-reflection' : 'artwork', artworkId: second };
   }
   if (first === 'profile') {
     if (!second) return { page: 'profile', artworkId: null };
+    const archived = ARCHIVES_SUBROUTES[second];
+    if (archived) {
+      return { page: archived, artworkId: archived === 'archives-reflections' ? (third || null) : null };
+    }
     const sub = PROFILE_SUBROUTES[second];
     if (!sub) return { page: 'profile', artworkId: null };
-    return { page: sub, artworkId: sub === 'profile-reflections' ? (third || null) : null };
+    return { page: sub, artworkId: null };
   }
   if (first === 'identity') {
     if (second === 'history') return { page: 'identity-history', artworkId: null };
@@ -98,7 +120,7 @@ const pageFromPath = (pathname) => {
     return { page: 'identity', artworkId: second || null };
   }
   if (first === 'settings') return { page: 'profile-account', artworkId: null };
-  if (first === 'reflections') return { page: 'profile-reflections', artworkId: second || null };
+  if (first === 'reflections') return { page: 'archives-reflections', artworkId: second || null };
   const knownPages = new Set(Object.keys(PAGE_PATHS));
   if (!first) return { page: 'dashboard', artworkId: null };
   if (!knownPages.has(first)) return { page: 'not-found', artworkId: null };
@@ -167,8 +189,15 @@ const App = () => {
     checkAuthAndLoad();
   }, []);
 
-  // Keep currentPage/selectedArtworkId in sync with browser back/forward.
+  // Keep currentPage/selectedArtworkId in sync with browser back/forward
+  // and normalize legacy archive URLs (/artworks, /my-artwork, /profile/collections, etc.).
   useEffect(() => {
+    if (isAuthenticated && initialRoute.page !== 'not-found') {
+      const canonical = pathForPage(initialRoute.page, initialRoute.artworkId);
+      if (window.location.pathname !== '/' && window.location.pathname !== canonical) {
+        window.history.replaceState(window.history.state, '', canonical);
+      }
+    }
     const onPopState = () => {
       if (isAuthenticated && window.location.pathname === '/') {
         window.history.replaceState(window.history.state, '', '/dashboard');
@@ -328,6 +357,21 @@ const App = () => {
           />
         );
 
+      case 'archives':
+      case 'archives-collections':
+      case 'archives-timeline':
+      case 'archives-compare':
+      case 'archives-reflections':
+        return (
+          <ArchivesPage
+            section={currentPage}
+            artworks={userArtworks}
+            currentUser={currentUser}
+            initialArtworkId={selectedArtworkId}
+            onNavigate={handleNavigation}
+          />
+        );
+
       case 'artwork':
         return (
           <ArtworkDetailPage
@@ -355,16 +399,11 @@ const App = () => {
       case 'profile-preferences':
       case 'profile-privacy':
       case 'profile-ai':
-      case 'profile-collections':
-      case 'profile-timeline':
-      case 'profile-compare':
-      case 'profile-reflections':
         return (
           <Profile
             section={currentPage}
             currentUser={currentUser}
             artworks={userArtworks}
-            initialArtworkId={selectedArtworkId}
             onUserUpdate={setCurrentUser}
             onNavigate={handleNavigation}
             onLogout={handleLogout}
@@ -484,7 +523,7 @@ const App = () => {
         first={!hasArtwork}
         artworks={userArtworks}
         menuItems={[
-          { id: 'leave', label: hasArtwork ? 'My artwork' : 'Home', onSelect: leave },
+          { id: 'leave', label: hasArtwork ? 'Artworks' : 'Home', onSelect: leave },
           { id: 'logout', label: 'Log out', onSelect: handleLogout },
         ]}
         onBackFromStart={leave}

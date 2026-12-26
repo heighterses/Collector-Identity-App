@@ -79,8 +79,10 @@ export const useLenisSmoothScroll = () => {
 export const scrollToTop = ({ immediate = true } = {}) => {
   if (typeof window === 'undefined') return;
   if (activeLenis) {
+    activeLenis.resize();
     activeLenis.scrollTo(0, { immediate });
     if (immediate) window.scrollTo(0, 0);
+    window.requestAnimationFrame(() => activeLenis?.resize());
     return;
   }
   window.scrollTo({
