@@ -120,7 +120,7 @@ const Reflections = ({ onNavigate, currentUser, artworks = [], initialArtworkId 
                 className={`prof-rf-item${selectedId === r.id ? ' prof-rf-item--active' : ''}`}
                 onClick={() => { setSelectedId(r.id); setUserInput(''); }}
               >
-                <span>{r.artwork?.title || 'Untitled'}</span>
+                <span className="prof-rf-item-title">{r.artwork?.title || 'Untitled'}</span>
                 {r.created_at && (
                   <span className="prof-rf-item-date">
                     {formatDate(r.created_at, currentUser?.timezone || 'UTC', currentUser?.language || 'en')}

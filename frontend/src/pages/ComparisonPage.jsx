@@ -198,7 +198,7 @@ export default function ComparisonPage({ artworks = [], currentUser, onNavigate 
       {result && (
         <>
           <div className="prof-panel prof-compare-summary">
-            <div style={{ flex: 1, minWidth: '14rem' }}>
+            <div style={{ flex: 1, minWidth: 'min(100%, 14rem)' }}>
               <p className="pg-kicker">Summary</p>
               <p style={{ marginTop: 'var(--sp-2)', color: 'var(--text-primary)' }}>{result.summary}</p>
               <div className="prof-stats">

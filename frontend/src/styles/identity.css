@@ -34,7 +34,10 @@
 }
 .os-page .id-empty h1 {
   max-width: 40rem;
-  font-size: clamp(2rem, 4.4vw, 3.5rem);
+  font-size: clamp(1.75rem, 4.2vw, 3.5rem);
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 
 /* ── Overview Header ────────────────────────────────────────── */
@@ -51,8 +54,11 @@
 .os-page .id-head-copy h1 {
   margin-top: var(--sp-4);
   max-width: 48rem;
-  font-size: clamp(2rem, 4.2vw, 3.5rem);
+  font-size: clamp(1.75rem, 4.2vw, 3.5rem);
   line-height: var(--heading-leading);
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 .os-page p.id-lead {
   margin-top: var(--sp-4);
@@ -150,7 +156,9 @@
   font-size: clamp(1.375rem, 2.4vw, 2rem);
   line-height: var(--heading-leading);
   color: var(--text-primary);
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 .id-tier-dot { color: var(--text-faint); }
 .os-page p.id-tier-caption {
@@ -190,9 +198,10 @@
 }
 .id-index-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: var(--sp-3);
+  gap: var(--sp-1) var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
   background: var(--surface);
   border: var(--border-hairline);
@@ -207,6 +216,7 @@
   font-family: var(--font-display);
   font-size: var(--fs-lead);
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 /* ── Through-Line, Themes, Emotions & Trait Controls ────────── */
@@ -241,6 +251,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
+  max-width: 100%;
   padding: var(--sp-2) var(--sp-3);
   background: var(--surface);
   border: var(--border-hairline);
@@ -277,6 +288,7 @@
 }
 .id-art-tab {
   min-height: var(--control-h-sm);
+  max-width: min(18rem, 100%);
   padding: 0 var(--sp-4);
   background: var(--surface);
   border: var(--border-hairline);
@@ -285,6 +297,9 @@
   font-size: var(--fs-kicker);
   letter-spacing: var(--tracking-kicker);
   text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 .id-art-tab:hover { border-color: var(--border-strong); color: var(--text-primary); }
@@ -303,15 +318,21 @@
 }
 .id-chip {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   min-height: var(--control-h-sm);
+  min-width: 0;
   padding: var(--sp-2) var(--sp-4);
   background: var(--surface);
   border: var(--border-hairline);
   color: var(--text-muted);
   font-family: var(--font-display);
   font-size: var(--fs-lead);
+  text-align: left;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
   cursor: pointer;
 }
 .id-chip:hover { border-color: var(--border-strong); color: var(--text-primary); }
@@ -338,15 +359,20 @@
 }
 .id-slider-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: var(--sp-3);
+  gap: var(--sp-1) var(--sp-3);
 }
 .id-slider-label {
+  flex: 1 1 9rem;
+  min-width: min(100%, 9rem);
   font-family: var(--font-display);
   font-size: var(--fs-lead);
   color: var(--text-primary);
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 .id-slider-val {
   font-family: var(--font-body);
@@ -490,8 +516,11 @@
   flex: 1;
 }
 .os-page .id-work-body h3 {
+  max-width: 100%;
   font-size: var(--fs-title);
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 .os-page p.id-work-date {
   font-size: var(--fs-kicker);
@@ -599,6 +628,9 @@
   font-family: var(--font-display);
   font-size: clamp(1.375rem, 2.6vw, 2.125rem);
   color: var(--text-primary);
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 .idh-chain-arrow {
   color: var(--accent);
@@ -648,11 +680,12 @@
 
 .idh-summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: var(--sp-4);
   margin-top: var(--sp-8);
 }
 .idh-summary > div {
+  min-width: 0;
   padding: var(--sp-4) var(--sp-5);
   background: var(--surface);
   border: var(--border-hairline);
@@ -668,7 +701,9 @@
   font-family: var(--font-display);
   font-size: var(--fs-title);
   color: var(--text-primary);
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 
 .idh-empty {
@@ -759,7 +794,9 @@
 .os-page .idh-card-body h3 {
   margin-top: var(--sp-2);
   font-size: var(--fs-title);
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 .os-page p.idh-card-summary {
   margin-top: var(--sp-3);
@@ -774,6 +811,7 @@
   margin-top: var(--sp-4);
 }
 .idh-card-traits li {
+  max-width: 100%;
   padding: var(--sp-1) var(--sp-3);
   background: var(--bg-main);
   border: var(--border-hairline);
@@ -889,8 +927,13 @@
   background: none;
   border: 0;
   padding: 0;
+  max-width: 100%;
   font: inherit;
   color: inherit;
+  text-align: left;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
   cursor: pointer;
   border-bottom: 1px solid transparent;
   transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
@@ -905,13 +948,19 @@
 .id-tag-btn,
 .idh-trait-btn {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
+  max-width: 100%;
   background: none;
   border: 0;
   padding: 0;
   font: inherit;
   color: inherit;
+  text-align: left;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
   cursor: pointer;
 }
 .id-tag-btn:hover,
@@ -921,6 +970,7 @@
 .id-chip-wrap {
   display: inline-flex;
   align-items: stretch;
+  max-width: 100%;
 }
 .id-chip-state {
   font-family: var(--font-body);
@@ -929,6 +979,7 @@
   text-transform: uppercase;
   color: var(--text-muted);
   margin-left: var(--sp-2);
+  white-space: nowrap;
 }
 .id-chip-open {
   display: inline-flex;
@@ -954,6 +1005,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
+  max-width: 100%;
   background: none;
   border: 0;
   padding: 0;
@@ -985,7 +1037,7 @@
 }
 .td-states {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
   gap: var(--sp-3);
   margin-top: var(--sp-5);
 }
@@ -993,6 +1045,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
+  min-width: 0;
   padding: var(--sp-3) var(--sp-4);
   background: var(--surface);
   border: var(--border-hairline);
@@ -1000,6 +1053,12 @@
   font-size: var(--fs-kicker);
   letter-spacing: var(--tracking-kicker);
   text-transform: uppercase;
+}
+.td-state-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .td-state-dot {
   width: 7px;
@@ -1071,13 +1130,19 @@
 }
 .td-related-btn {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-3);
+  max-width: 100%;
   background: none;
   border: 0;
   padding: 0;
   font: inherit;
   color: var(--text-primary);
+  text-align: left;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
   cursor: pointer;
 }
 .td-related-btn:hover { color: var(--accent); }
@@ -1100,12 +1165,17 @@
   justify-content: space-between;
   gap: var(--sp-3);
 }
+.os-fb-head > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
 .os-page .os-fb-title {
   margin-top: var(--sp-1);
   font-size: var(--fs-title);
   color: var(--text-primary);
 }
 .os-fb-close {
+  flex-shrink: 0;
   background: none;
   border: 0;
   color: var(--text-muted);
@@ -1154,7 +1224,9 @@
   font-family: var(--font-display);
   font-size: var(--fs-lead);
   color: var(--text-primary);
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 .os-fb-diff-arrow { color: var(--accent); font-size: var(--fs-lead); }
 .os-fb-changes {
@@ -1175,9 +1247,21 @@
 
 @media (max-width: 900px) {
   .td-states { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .td-state { padding: var(--sp-2) var(--sp-3); }
   .td-trans-row { grid-template-columns: 1fr; gap: var(--sp-2); }
   .os-fb-diff { grid-template-columns: 1fr; }
   .os-fb-diff-arrow { transform: rotate(90deg); justify-self: start; }
+}
+
+@media (max-width: 540px) {
+  .id-tier {
+    max-width: calc(100% - var(--steps-from-front, 0) * 2.5%);
+    padding: var(--sp-4);
+    gap: var(--sp-3);
+    align-items: start;
+  }
+  .id-tier-traits { font-size: clamp(1.1875rem, 4.8vw, 1.375rem); }
+  .id-tier-thumb { width: 3rem; height: 3rem; }
 }
 
 @media (prefers-reduced-motion: reduce), (max-height: 600px) {

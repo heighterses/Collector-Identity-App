@@ -77,6 +77,7 @@
 
 .chat-tab {
   min-height: 2.75rem;
+  min-width: 0;
   padding: 0 var(--sp-3);
   background: var(--surface);
   border: 0;
@@ -86,6 +87,9 @@
   letter-spacing: var(--tracking-kicker);
   text-transform: uppercase;
   color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
@@ -193,7 +197,7 @@
 .chat-row-thumb .os-card-img { width: 100%; height: 100%; object-fit: cover; }
 .chat-row-thumb .os-card-placeholder { width: 100%; height: 100%; aspect-ratio: auto; font-size: 8px; padding: var(--sp-1); text-align: center; }
 
-.chat-row-info { min-width: 0; }
+.chat-row-info { min-width: 0; overflow: hidden; }
 .chat-row-title {
   display: block;
   font-family: var(--font-body);
@@ -266,7 +270,10 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  flex: 1;
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   background: none;
   border: 0;
   padding: var(--sp-1) 0;
@@ -295,6 +302,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 2.25rem;
   height: 2.25rem;
   background: none;
@@ -315,10 +323,13 @@
   flex-shrink: 0;
 }
 
+.chat-context > .os-btn { flex-shrink: 0; }
+
 .chat-context-left {
   display: flex;
   align-items: center;
   gap: var(--sp-4);
+  flex: 1;
   min-width: 0;
 }
 
@@ -333,7 +344,7 @@
 .chat-context-thumb .os-card-img { width: 100%; height: 100%; object-fit: cover; }
 .chat-context-thumb .os-card-placeholder { width: 100%; height: 100%; aspect-ratio: auto; font-size: 8px; padding: var(--sp-1); }
 
-.chat-context-meta { min-width: 0; }
+.chat-context-meta { min-width: 0; overflow: hidden; }
 .chat-context-title {
   font-family: var(--font-display);
   font-size: clamp(1.25rem, 2vw, 1.75rem);
@@ -431,7 +442,9 @@
   padding: var(--sp-4) var(--sp-5);
   border: var(--border-hairline);
   max-width: min(42rem, 84%);
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 
 .chat-msg--oscill {
@@ -459,17 +472,24 @@
   line-height: var(--leading-copy);
   color: var(--text-primary);
   white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 
 .chat-note {
   align-self: center;
+  max-width: 100%;
   padding: var(--sp-1) var(--sp-4);
   border: var(--border-hairline);
   background: var(--surface);
   font-size: var(--fs-kicker);
   letter-spacing: var(--tracking-kicker);
   text-transform: uppercase;
+  text-align: center;
   color: var(--text-muted);
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .chat-reflection-card {
@@ -490,6 +510,13 @@
   justify-content: space-between;
   gap: var(--sp-3);
   flex-wrap: wrap;
+}
+
+.chat-reflection-head > .pg-kicker {
+  flex: 1 1 12rem;
+  min-width: 0;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .chat-reflection-body {

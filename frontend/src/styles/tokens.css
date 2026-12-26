@@ -334,6 +334,10 @@
     --tracking-kicker: 0.1em;
     --tracking-button: 0.01em;
     --fs-hero:         clamp(36px, min(13.3vw, 8.4svh), 52px);
+    --fs-cta:          clamp(2.25rem, 11vw, 3.25rem);
+    --fs-mosaic:       clamp(2.25rem, 11vw, 3.25rem);
+    --fs-statement:    clamp(2rem, 8.8vw, 2.75rem);
+    --fs-audience:     clamp(1.875rem, 8.5vw, 2.5rem);
   }
 }
 

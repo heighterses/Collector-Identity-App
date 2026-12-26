@@ -48,6 +48,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+h1, h2, h3, h4, h5, h6,
+p, li, dt, dd, blockquote, figcaption {
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+
 h1, h2, h3, h4, h5 {
   font-family: var(--font-display);
   font-weight: var(--heading-weight);
