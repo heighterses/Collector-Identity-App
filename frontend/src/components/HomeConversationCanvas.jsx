@@ -8,6 +8,10 @@ const MAX_ZOOM = 2.5;
 const ZOOM_STEP = 0.2;
 const MAX_CANVAS_ITEMS = 12;
 const DRAG_THRESHOLD_PX = 6;
+const DEFAULT_ASPECT_RATIO = 0.85;
+const MIN_ASPECT_RATIO = 0.45;
+const MAX_ASPECT_RATIO = 2.2;
+const MAX_RELAX_ITERS = 24;
 
 // Organic multi-size studio board slots centered around (0, 0),
 // inspired by the staggered Figma studio collage.
@@ -43,6 +47,20 @@ const MOBILE_SLOTS = [
 
 const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
 
+const getInitialArtworkRatio = (art) => {
+  if (!art) return DEFAULT_ASPECT_RATIO;
+  const direct = Number(art.aspect_ratio ?? art.aspectRatio);
+  if (Number.isFinite(direct) && direct > 0) {
+    return clamp(direct, MIN_ASPECT_RATIO, MAX_ASPECT_RATIO);
+  }
+  const w = Number(art.image_width ?? art.width);
+  const h = Number(art.image_height ?? art.height);
+  if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+    return clamp(w / h, MIN_ASPECT_RATIO, MAX_ASPECT_RATIO);
+  }
+  return DEFAULT_ASPECT_RATIO;
+};
+
 const buildMetadata = (art, formatDateFn) => {
   const parts = [];
   if (art.artist) parts.push(art.artist);
@@ -62,14 +80,72 @@ const buildMetadata = (art, formatDateFn) => {
 const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
   const items = useMemo(() => artworks.slice(0, MAX_CANVAS_ITEMS), [artworks]);
   const viewportRef = useRef(null);
+  const boardRef = useRef(null);
 
   const [viewportSize, setViewportSize] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1200,
     height: 600,
   }));
+  const [aspectRatios, setAspectRatios] = useState({});
   const [transform, setTransform] = useState({ x: 0, y: 0, zoom: 1 });
   const [isDragging, setIsDragging] = useState(false);
   const [isStepping, setIsStepping] = useState(false);
+
+  const recordAspectRatio = useCallback((artId, naturalWidth, naturalHeight) => {
+    if (artId === undefined || artId === null || !(naturalWidth > 0) || !(naturalHeight > 0)) return;
+    const key = String(artId);
+    const nextRatio = clamp(
+      Number((naturalWidth / naturalHeight).toFixed(4)),
+      MIN_ASPECT_RATIO,
+      MAX_ASPECT_RATIO,
+    );
+    setAspectRatios((prev) => {
+      if (prev[key] !== undefined && Math.abs(prev[key] - nextRatio) < 0.002) {
+        return prev;
+      }
+      return { ...prev, [key]: nextRatio };
+    });
+  }, []);
+
+  const handleMediaLoadCapture = useCallback((artId, e) => {
+    const target = e?.target;
+    if (target && target.tagName === 'IMG') {
+      recordAspectRatio(artId, target.naturalWidth, target.naturalHeight);
+    }
+  }, [recordAspectRatio]);
+
+  // Capture natural dimensions for already-cached images on mount or item changes.
+  useEffect(() => {
+    const boardEl = boardRef.current;
+    if (!boardEl) return;
+    const cardEls = boardEl.querySelectorAll('[data-art-id]');
+    if (!cardEls.length) return;
+    const measured = {};
+    cardEls.forEach((cardEl) => {
+      const key = cardEl.getAttribute('data-art-id');
+      const img = cardEl.querySelector('img');
+      if (key && img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+        measured[key] = clamp(
+          Number((img.naturalWidth / img.naturalHeight).toFixed(4)),
+          MIN_ASPECT_RATIO,
+          MAX_ASPECT_RATIO,
+        );
+      }
+    });
+    const keys = Object.keys(measured);
+    if (!keys.length) return;
+    setAspectRatios((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const key of keys) {
+        if (next[key] === undefined || Math.abs(next[key] - measured[key]) >= 0.002) {
+          next[key] = measured[key];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [items]);
 
   const transformRef = useRef(transform);
   transformRef.current = transform;
@@ -110,58 +186,112 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
   const isMobile = viewportSize.width <= 900;
 
   const { placements, bounds } = useMemo(() => {
-    const baseSlots = isMobile ? MOBILE_SLOTS : DESKTOP_SLOTS;
-    const count = items.length;
-    const spread = count <= 2 ? 0.85 : 1;
-
-    const raw = items.map((art, i) => {
-      const slot = baseSlots[i % baseSlots.length];
-      return {
-        art,
-        x: slot.x * spread,
-        y: slot.y * spread,
-        w: slot.w,
-      };
-    });
-
-    if (!raw.length) {
+    if (!items.length) {
       return {
         placements: [],
         bounds: { halfW: 320, halfH: 240, contentW: 640, contentH: 480 },
       };
     }
 
-    const captionReserve = isMobile ? 26 : 42;
+    const baseSlots = isMobile ? MOBILE_SLOTS : DESKTOP_SLOTS;
+    const count = items.length;
+    const spread = count <= 2 ? 0.85 : 1;
+    const captionReserve = isMobile ? 38 : 46;
+    const minGap = isMobile ? 20 : 28;
     const padX = isMobile ? 48 : 88;
     const padY = isMobile ? 56 : 96;
 
-    // Center the active items' bounding box around (0, 0) so small archives stay balanced.
+    const boxes = items.map((art, i) => {
+      const slot = baseSlots[i % baseSlots.length];
+      const key = String(art.id);
+      const ratio = aspectRatios[key] ?? getInitialArtworkRatio(art);
+      const totalH = Math.round(slot.w / ratio + captionReserve);
+      const ax = slot.x * spread;
+      const ay = slot.y * spread;
+      return {
+        art,
+        x: ax,
+        y: ay,
+        anchorX: ax,
+        anchorY: ay,
+        w: slot.w,
+        h: totalH,
+        dist: Math.hypot(ax, ay),
+      };
+    });
+
+    // Synchronous AABB relaxation: keep Slot 0 anchored as the stable focal pivot
+    // and push overlapping neighbors apart along the axis of least overlap.
+    for (let iter = 0; iter < MAX_RELAX_ITERS; iter += 1) {
+      let maxOverlap = 0;
+      for (let i = 0; i < boxes.length; i += 1) {
+        for (let j = i + 1; j < boxes.length; j += 1) {
+          const a = boxes[i];
+          const b = boxes[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const reqX = (a.w + b.w) / 2 + minGap;
+          const reqY = (a.h + b.h) / 2 + minGap;
+          const overlapX = reqX - Math.abs(dx);
+          if (overlapX <= 0) continue;
+          const overlapY = reqY - Math.abs(dy);
+          if (overlapY <= 0) continue;
+
+          let weightA = 0.5;
+          let weightB = 0.5;
+          if (i === 0) {
+            weightA = 0;
+            weightB = 1;
+          } else if (Math.abs(a.dist - b.dist) > 40) {
+            weightA = a.dist < b.dist ? 0.35 : 0.65;
+            weightB = 1 - weightA;
+          }
+
+          if (overlapX < overlapY) {
+            maxOverlap = Math.max(maxOverlap, overlapX);
+            const dirX = dx > 0 ? 1 : dx < 0 ? -1 : (b.anchorX >= a.anchorX ? 1 : -1);
+            const push = overlapX + 0.25;
+            a.x -= dirX * push * weightA;
+            b.x += dirX * push * weightB;
+          } else {
+            maxOverlap = Math.max(maxOverlap, overlapY);
+            const dirY = dy > 0 ? 1 : dy < 0 ? -1 : (b.anchorY >= a.anchorY ? 1 : -1);
+            const push = overlapY + 0.25;
+            a.y -= dirY * push * weightA;
+            b.y += dirY * push * weightB;
+          }
+        }
+      }
+      if (maxOverlap < 0.05) break;
+    }
+
+    // Re-center the resolved collision-free cluster around (0, 0).
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
     let maxY = -Infinity;
-    for (const p of raw) {
-      const approxH = p.w * 1.38 + captionReserve;
-      minX = Math.min(minX, p.x - p.w / 2);
-      maxX = Math.max(maxX, p.x + p.w / 2);
-      minY = Math.min(minY, p.y - approxH / 2);
-      maxY = Math.max(maxY, p.y + approxH / 2);
+    for (const b of boxes) {
+      minX = Math.min(minX, b.x - b.w / 2);
+      maxX = Math.max(maxX, b.x + b.w / 2);
+      minY = Math.min(minY, b.y - b.h / 2);
+      maxY = Math.max(maxY, b.y + b.h / 2);
     }
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
 
-    const centered = raw.map((p) => ({
-      ...p,
-      x: Math.round(p.x - cx),
-      y: Math.round(p.y - cy),
+    const centered = boxes.map((b) => ({
+      art: b.art,
+      x: Number((b.x - cx).toFixed(1)),
+      y: Number((b.y - cy).toFixed(1)),
+      w: b.w,
+      h: b.h,
     }));
 
     let halfCardW = 0;
     let halfCardH = 0;
     for (const p of centered) {
-      const approxH = p.w * 1.38 + captionReserve;
       halfCardW = Math.max(halfCardW, Math.abs(p.x - p.w / 2), Math.abs(p.x + p.w / 2));
-      halfCardH = Math.max(halfCardH, Math.abs(p.y - approxH / 2), Math.abs(p.y + approxH / 2));
+      halfCardH = Math.max(halfCardH, Math.abs(p.y - p.h / 2), Math.abs(p.y + p.h / 2));
     }
     const contentW = Math.max(320, halfCardW * 2 + padX * 2);
     const contentH = Math.max(260, halfCardH * 2 + padY * 2);
@@ -175,7 +305,7 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
         contentH,
       },
     };
-  }, [items, isMobile]);
+  }, [items, isMobile, aspectRatios]);
 
   const fitZoom = useMemo(() => {
     const vw = Math.max(1, viewportSize.width);
@@ -413,6 +543,7 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
       onKeyDown={handleKeyDown}
     >
       <div
+        ref={boardRef}
         className={`home-canvas-board${isStepping ? ' home-canvas-board--stepping' : ''}`}
         style={{
           '--canvas-zoom': transform.zoom,
@@ -428,6 +559,7 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
           return (
             <button
               key={art.id}
+              data-art-id={String(art.id)}
               type="button"
               className="home-canvas-card"
               style={{
@@ -437,8 +569,15 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
               onClick={() => handleCardClick(art)}
               aria-label={`Open ${title}`}
             >
-              <span className="home-canvas-media">
-                <ArtworkImage artwork={art} draggable={false} />
+              <span
+                className="home-canvas-media"
+                onLoadCapture={(e) => handleMediaLoadCapture(art.id, e)}
+              >
+                <ArtworkImage
+                  artwork={art}
+                  draggable={false}
+                  onLoad={(e) => handleMediaLoadCapture(art.id, e)}
+                />
               </span>
               <span className="home-canvas-caption">
                 <span className="home-canvas-title" title={title}>{title}</span>
