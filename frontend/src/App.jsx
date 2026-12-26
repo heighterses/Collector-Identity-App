@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { auth, artwork, reflection } from './api.js';
 import { applyTheme, getSavedTheme } from './utils/theme.js';
+import { scrollToTop, useLenisSmoothScroll } from './utils/lenis.js';
 
 import LandingPage from './components/LandingPage.jsx';
 import AddArtworkFlow from './components/onboarding/AddArtworkFlow.jsx';
@@ -105,6 +106,7 @@ const pageFromPath = (pathname) => {
 };
 
 const App = () => {
+  useLenisSmoothScroll();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -228,7 +230,7 @@ const App = () => {
     setChatInitialPrompt(id === 'chat' ? initialPrompt : null);
     const nextDepth = (window.history.state?.oscillDepth || 0) + 1;
     window.history.pushState({ page: id, artworkId, oscillDepth: nextDepth }, '', pathForPage(id, artworkId));
-    window.scrollTo(0, 0);
+    scrollToTop({ immediate: true });
   };
 
   // ── Event handlers ───────────────────────────────────────────
@@ -274,7 +276,7 @@ const App = () => {
       setCurrentPage('dashboard');
       setSelectedArtworkId(null);
       window.history.pushState({ publicView: 'landing' }, '', '/');
-      window.scrollTo(0, 0);
+      scrollToTop({ immediate: true });
       return;
     }
     if (currentUser?.id) clearProgress(currentUser.id);
@@ -297,7 +299,7 @@ const App = () => {
     setCurrentPage('dashboard');
     setSelectedArtworkId(null);
     window.history.pushState({ publicView: 'landing' }, '', '/');
-    window.scrollTo(0, 0);
+    scrollToTop({ immediate: true });
   };
 
   // Navigation accepts an optional artworkId/slug and optional chat prompt

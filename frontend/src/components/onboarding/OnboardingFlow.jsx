@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { auth } from '../../api.js';
+import { scrollToTop } from '../../utils/lenis.js';
 import AddArtworkFlow from './AddArtworkFlow.jsx';
 import FirstIdentityReveal from './FirstIdentityReveal.jsx';
 import { FirstArtworkStep, IntentStep, PersonaStep, WelcomeStep } from './IntroSteps.jsx';
@@ -30,7 +31,7 @@ const OnboardingFlow = ({ user, artworks, onUserChange, onArtworkCreated, onRefr
   const [error, setError] = useState('');
 
   useEffect(() => { saveProgress(user.id, { step, artworkId }); }, [user.id, step, artworkId]);
-  useEffect(() => { window.scrollTo(0, 0); }, [step]);
+  useEffect(() => { scrollToTop({ immediate: true }); }, [step]);
 
   const markComplete = () => {
     if (user.onboarding_completed) return;

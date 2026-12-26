@@ -17,29 +17,88 @@ span.os-logo { cursor: default; }
 
 /* ── Button ─────────────────────────────────────────────────── */
 .os-btn {
+  position: relative; overflow: hidden; isolation: isolate;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-4);
   min-height: var(--control-h); padding: 0 var(--sp-6);
   border: var(--border-width) solid transparent; border-radius: var(--radius-none);
   font-family: var(--font-body); font-size: var(--fs-button); font-weight: var(--weight-regular);
   letter-spacing: var(--tracking-button); text-transform: uppercase; white-space: nowrap;
   cursor: pointer;
-  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  transition:
+    background-color var(--t-fill) var(--ease-fill),
+    border-color var(--t-fill) var(--ease-fill),
+    color var(--t-fill) var(--ease-fill),
+    opacity var(--t-fast) var(--ease);
+}
+.os-btn > span { position: relative; z-index: 1; }
+.os-btn:not(.os-btn--text)::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  background: var(--btn-fill-bg, var(--accent));
+  transform: translate3d(0, 102%, 0);
+  transition: transform var(--t-fill) var(--ease-fill);
+  pointer-events: none;
 }
 .os-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .os-btn--sm { min-height: var(--control-h-sm); padding: 0 var(--sp-4); font-size: var(--fs-kicker); }
 .os-btn--block { display: flex; width: 100%; }
 
-.os-btn--primary { background: var(--button-primary-bg); border-color: var(--button-primary-bg); color: var(--button-primary-text); }
-.os-btn--primary:hover:not(:disabled) { background: var(--button-primary-bg-hover); border-color: var(--button-primary-bg-hover); }
-.os-btn--outline { background: transparent; border-color: var(--border-strong); color: var(--text-primary); }
-.os-btn--outline:hover:not(:disabled) { border-color: var(--border-inverse); background: var(--surface-hover); }
-.os-btn--accent { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.os-btn--accent:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.os-btn--primary {
+  background: var(--button-primary-bg); border-color: var(--button-primary-bg); color: var(--button-primary-text);
+  --btn-fill-bg: var(--accent);
+}
+.os-btn--outline {
+  background: transparent; border-color: var(--border-strong); color: var(--text-primary);
+  --btn-fill-bg: var(--accent);
+}
+.os-btn--accent {
+  background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+  --btn-fill-bg: var(--warm-white);
+}
 .os-btn--accent.os-btn--block { justify-content: space-between; }
-.os-btn--text { min-height: 0; padding: var(--sp-1) 0; background: none; color: var(--accent); font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker); }
-.os-btn--text:hover:not(:disabled) { color: var(--accent-hover); }
-.os-btn--danger { background: transparent; border-color: var(--danger); color: var(--danger); }
-.os-btn--danger:hover:not(:disabled) { background: var(--danger-bg); }
+.os-btn--text {
+  overflow: visible;
+  min-height: 0; padding: var(--sp-1) 0; background: none; color: var(--accent);
+  font-size: var(--fs-kicker); letter-spacing: var(--tracking-kicker);
+}
+.os-btn--danger {
+  background: transparent; border-color: var(--danger); color: var(--danger);
+  --btn-fill-bg: var(--danger);
+}
+
+@media (hover: hover) {
+  .os-btn:not(.os-btn--text):hover:not(:disabled)::before {
+    transform: translate3d(0, 0, 0);
+  }
+  .os-btn--primary:hover:not(:disabled) {
+    border-color: var(--accent); color: var(--on-accent);
+  }
+  .os-btn--outline:hover:not(:disabled) {
+    border-color: var(--accent); color: var(--on-accent);
+  }
+  .os-btn--accent:hover:not(:disabled) {
+    border-color: var(--warm-white); color: var(--on-accent);
+  }
+  .os-btn--danger:hover:not(:disabled) {
+    border-color: var(--danger); color: var(--on-accent);
+  }
+  .os-btn--text:hover:not(:disabled) {
+    color: var(--accent-hover);
+  }
+}
+
+@media (hover: none) {
+  .os-btn:active:not(:disabled) { opacity: 0.86; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os-btn,
+  .os-btn:not(.os-btn--text)::before {
+    transition: none;
+  }
+}
 
 /* ── Focus (all shared controls) ────────────────────────────── */
 .os-btn:focus-visible, .os-chip:focus-visible, .os-toggle:focus-visible,

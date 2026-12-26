@@ -388,11 +388,12 @@ export default function ChatPage({
       {drawerOpen && (
         <div
           className="chat-backdrop"
+          data-lenis-prevent
           onClick={() => setDrawerOpen(false)}
           aria-hidden="true"
         />
       )}
-      <aside className={`chat-side${drawerOpen ? ' chat-side--open' : ''}`} aria-label="Conversations">
+      <aside className={`chat-side${drawerOpen ? ' chat-side--open' : ''}`} data-lenis-prevent aria-label="Conversations">
         <div className="chat-drawer-head">
           <div className="chat-drawer-brand">
             <Logo onClick={() => { setDrawerOpen(false); onNavigate?.('dashboard'); }} />
@@ -493,7 +494,7 @@ export default function ChatPage({
               <span>Artwork conversations</span>
               <span className="chat-list-count">{artworkThreads.length}</span>
             </div>
-            <div className="chat-list">
+            <div className="chat-list" data-lenis-prevent>
               {artworkThreads.length === 0 ? (
                 <div className="chat-side-empty">
                   <h3>{artworks.length ? 'No matching artworks' : 'No artworks yet'}</h3>
@@ -532,7 +533,7 @@ export default function ChatPage({
               <span>General conversations</span>
               <span className="chat-list-count">{generalThreads.length}</span>
             </div>
-            <div className="chat-list">
+            <div className="chat-list" data-lenis-prevent>
               {generalThreads.length > 0 ? (
                 generalThreads.map((conv) => {
                   const tid = conv.thread_id || conv.id;
@@ -660,7 +661,7 @@ export default function ChatPage({
           </header>
         )}
 
-        <div className="chat-feed">
+        <div className="chat-feed" data-lenis-prevent>
           {historyLoading ? (
             <div className="chat-empty"><TypingDots /></div>
           ) : messages.length === 0 && !loading ? (
@@ -754,6 +755,7 @@ export default function ChatPage({
             <textarea
               ref={inputRef}
               className="chat-input"
+              data-lenis-prevent
               rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}

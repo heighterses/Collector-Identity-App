@@ -17,7 +17,7 @@ const OnboardingShell = ({ step, total, onBack, menuItems = [], className = '', 
       />
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
       {/* key restarts the scroll position and entry state on every step */}
-      <main className={`ob-main ${className}`} key={`${total}-${step}`}>{children}</main>
+      <main className={`ob-main ${className}`} data-lenis-prevent key={`${total}-${step}`}>{children}</main>
       {actions && <div className="ob-actions">{actions}</div>}
     </div>
   );

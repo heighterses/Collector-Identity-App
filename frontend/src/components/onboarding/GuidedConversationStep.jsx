@@ -140,7 +140,7 @@ const GuidedConversationStep = ({
           </p>
         </div>
 
-        <div className="ob-guided-feed" aria-live="polite">
+        <div className="ob-guided-feed" data-lenis-prevent aria-live="polite">
           {loadingOpener ? (
             <p className="ob-note">Preparing a question…</p>
           ) : (
@@ -184,6 +184,7 @@ const GuidedConversationStep = ({
           <div className="chat-composer">
             <textarea
               className="chat-input"
+              data-lenis-prevent
               rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}

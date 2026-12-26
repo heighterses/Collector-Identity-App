@@ -52,6 +52,7 @@ const ConfirmModal = ({
   return (
     <div
       className="os-modal-backdrop"
+      data-lenis-prevent
       onClick={onCancel}
       role="dialog"
       aria-modal="true"

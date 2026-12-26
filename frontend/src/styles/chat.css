@@ -793,6 +793,9 @@
     font-size: var(--fs-kicker);
     letter-spacing: var(--tracking-nav);
   }
+  .chat-side-top .os-btn::before {
+    display: none;
+  }
   .chat-side-top .os-btn:hover:not(:disabled) {
     border-color: transparent;
     background: transparent;

@@ -280,8 +280,10 @@
   /* ── Motion ───────────────────────────────────────────────── */
   --ease:      cubic-bezier(0.4, 0, 0.2, 1);
   --ease-out:  cubic-bezier(0, 0, 0.2, 1);
+  --ease-fill: cubic-bezier(0.22, 1, 0.36, 1);
   --t-fast:    0.12s;
   --t-normal:  0.22s;
+  --t-fill:    0.38s;
   --t-slow:    0.4s;
   --t-art:     0.6s;
 

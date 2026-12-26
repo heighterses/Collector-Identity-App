@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import AuthScreen from './public/AuthScreen.jsx';
 import { About, BeginClosing, ForCreatives, Hero, HowItWorks, Mosaic } from './public/LandingSections.jsx';
 import { Footer, PublicHeader } from './ui/index.js';
+import { scrollToSection, scrollToTop } from '../utils/lenis.js';
 
 // Signed-out area: the landing page and the sign-up / sign-in screen. They
 // share one URL; history state lets the browser Back button move between them.
@@ -17,7 +18,7 @@ const LandingPage = ({ onAuthSuccess }) => {
   const [section, setSection] = useState(() => (window.location.hash ? window.location.hash.slice(1) : null)); // landing section to scroll to
 
   useEffect(() => {
-    const onPopState = () => { setView(viewFromHistory()); window.scrollTo(0, 0); };
+    const onPopState = () => { setView(viewFromHistory()); scrollToTop({ immediate: true }); };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -26,7 +27,7 @@ const LandingPage = ({ onAuthSuccess }) => {
     if (view !== 'landing' || !section) return undefined;
     // Deferred a tick so the mobile menu has released its scroll lock.
     const timer = setTimeout(() => {
-      document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToSection(section);
       setSection(null);
     });
     return () => clearTimeout(timer);
@@ -39,7 +40,7 @@ const LandingPage = ({ onAuthSuccess }) => {
       : (window.history.state?.oscillDepth || 0);
     window.history[method]({ publicView: mode, oscillDepth: nextDepth }, '');
     setView(mode);
-    window.scrollTo(0, 0);
+    scrollToTop({ immediate: true });
   };
 
   const openLanding = (target = null) => {
@@ -47,12 +48,12 @@ const LandingPage = ({ onAuthSuccess }) => {
     if (view !== 'landing') {
       window.history.replaceState({}, '', nextUrl);
       setView('landing');
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      scrollToTop({ immediate: true });
     } else {
       window.history.replaceState(window.history.state, '', nextUrl);
     }
     if (target) setSection(target);
-    else window.scrollTo({ top: 0, behavior: 'smooth' });
+    else scrollToTop({ immediate: false });
   };
 
   const links = [

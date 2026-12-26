@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import Logo from './Logo.jsx';
 import wordmarkGold from '../../assets/Wordmark Gold.svg';
+import { scrollToSection } from '../../utils/lenis.js';
 
 /**
  * Compact footer by default. `wordmark` gives the landing treatment: link row,
@@ -26,7 +27,7 @@ const Footer = ({ links, wordmark = false }) => (
                     const el = document.getElementById(link.href.slice(1));
                     if (el) {
                       e.preventDefault();
-                      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      scrollToSection(el);
                     }
                   }
                 }}

@@ -134,6 +134,8 @@
 @media (min-width: 901px) {
   .ob-actions:has(> .ob-phone) { display: none; } /* phone-only buttons */
   .ob-split--upload { padding-bottom: clamp(0.75rem, 5svh, 4rem); }
+  .ob .ob-replace::before { display: none; }
+  .ob .ob-replace:hover:not(:disabled) { border-color: transparent; color: var(--accent); }
 }
 
 /* ── Phone (390 frames) ─────────────────────────────────────── */

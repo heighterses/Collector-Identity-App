@@ -47,7 +47,7 @@ const MobileMenu = ({ open, onClose, items, children, ariaLabel = 'Menu' }) => {
   if (!open) return null;
 
   return (
-    <div className="os-menu" role="dialog" aria-modal="true" aria-label={ariaLabel} ref={panelRef}>
+    <div className="os-menu" data-lenis-prevent role="dialog" aria-modal="true" aria-label={ariaLabel} ref={panelRef}>
       <div className="os-menu-top">
         <Logo />
         <button type="button" className="os-menu-close" onClick={onClose} aria-label="Close menu" ref={closeRef}>

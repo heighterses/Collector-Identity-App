@@ -43,7 +43,7 @@ export const TextareaField = ({ id, title, optional, hint, error, rows = 4, ...p
   const control = useControl(id, hint, error);
   return (
     <FieldShell {...{ title, optional, hint, error }} id={control.id}>
-      <textarea className="os-input os-input--area" rows={rows} {...control.aria} {...props} />
+      <textarea className="os-input os-input--area" data-lenis-prevent rows={rows} {...control.aria} {...props} />
     </FieldShell>
   );
 };

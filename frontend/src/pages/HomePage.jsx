@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { analytics } from '../api.js';
 import HomeNumbers from './HomeNumbers.jsx';
+import HomeArtworkCarousel from '../components/HomeArtworkCarousel.jsx';
 import { ArtworkImage, Button } from '../components/ui/index.js';
 import { chipTraits, includedLabels, isIncluded, paragraphs, slugifyTrait, throughLine, useProfileData, useReflections } from '../utils/archive.js';
 import { formatDate } from '../utils/dateUtils.js';
@@ -36,20 +37,6 @@ const CHAT_PROMPTS = [
   'What patterns are emerging?',
   'Has my taste changed?',
 ];
-
-const Frame = ({ art, main, onOpen }) => (
-  <button type="button" className={`home-frame${main ? ' home-frame--main' : ''}`} onClick={onOpen} aria-label={`Open ${art.title}`}>
-    <ArtworkImage artwork={art} eager />
-  </button>
-);
-
-const EmptyFrame = ({ onAdd }) => (
-  <button type="button" className="home-frame home-frame--empty" onClick={onAdd}>
-    <span className="home-frame-plus" aria-hidden="true">+</span>
-    <span>Add another artwork</span>
-    <small>Begin revealing what repeats or what changes.</small>
-  </button>
-);
 
 const EmptyHome = ({ role, onAdd }) => {
   const quote = ROLE_QUOTES[role] || ROLE_QUOTES.collector;
@@ -87,7 +74,7 @@ const HomePage = ({ artworks, currentUser, onNavigate }) => {
   const add = () => onNavigate('add-artwork');
   if (!artworks.length) return <EmptyHome role={currentUser?.user_role || currentUser?.role} onAdd={add} />;
 
-  const [latest, second, third] = artworks;
+  const latest = artworks[0];
   const first = artworks.length === 1;
   const open = (art) => onNavigate('artwork', art.id);
   const openReflection = (art) => onNavigate('artwork-reflection', art.id);
@@ -142,11 +129,7 @@ const HomePage = ({ artworks, currentUser, onNavigate }) => {
           <h1>Your Identity is <em>{first ? 'Beginning' : 'Evolving'}</em></h1>
           <p>{subtitle}</p>
         </div>
-        <div className="home-wall">
-          {first ? <EmptyFrame onAdd={add} /> : <Frame art={second} onOpen={() => open(second)} />}
-          <Frame art={latest} main onOpen={() => open(latest)} />
-          {third ? <Frame art={third} onOpen={() => open(third)} /> : <EmptyFrame onAdd={add} />}
-        </div>
+        <HomeArtworkCarousel artworks={artworks} onOpen={open} />
         <div className="home-hero-actions">
           <Button arrow onClick={add}>Add artwork</Button>
           <Button variant="outline" onClick={() => onNavigate('identity', latest.id)}>View broader identity</Button>
