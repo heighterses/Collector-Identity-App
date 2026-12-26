@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArtworkImage } from './ui/index.js';
 
-const MIN_ZOOM = 0.65;
-const MAX_ZOOM = 2.0;
+const BASE_MIN_ZOOM = 0.65;
+const FIT_ZOOM_MIN = 0.32;
+const FIT_ZOOM_MAX = 0.95;
+const MAX_ZOOM = 2.5;
 const ZOOM_STEP = 0.2;
 const MAX_CANVAS_ITEMS = 12;
 const DRAG_THRESHOLD_PX = 6;
@@ -123,8 +125,15 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
     });
 
     if (!raw.length) {
-      return { placements: [], bounds: { halfW: 320, halfH: 240 } };
+      return {
+        placements: [],
+        bounds: { halfW: 320, halfH: 240, contentW: 640, contentH: 480 },
+      };
     }
+
+    const captionReserve = isMobile ? 26 : 42;
+    const padX = isMobile ? 48 : 88;
+    const padY = isMobile ? 56 : 96;
 
     // Center the active items' bounding box around (0, 0) so small archives stay balanced.
     let minX = Infinity;
@@ -132,7 +141,7 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
     let minY = Infinity;
     let maxY = -Infinity;
     for (const p of raw) {
-      const approxH = p.w * 1.25;
+      const approxH = p.w * 1.38 + captionReserve;
       minX = Math.min(minX, p.x - p.w / 2);
       maxX = Math.max(maxX, p.x + p.w / 2);
       minY = Math.min(minY, p.y - approxH / 2);
@@ -147,32 +156,56 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
       y: Math.round(p.y - cy),
     }));
 
+    let halfCardW = 0;
+    let halfCardH = 0;
+    for (const p of centered) {
+      const approxH = p.w * 1.38 + captionReserve;
+      halfCardW = Math.max(halfCardW, Math.abs(p.x - p.w / 2), Math.abs(p.x + p.w / 2));
+      halfCardH = Math.max(halfCardH, Math.abs(p.y - approxH / 2), Math.abs(p.y + approxH / 2));
+    }
+    const contentW = Math.max(320, halfCardW * 2 + padX * 2);
+    const contentH = Math.max(260, halfCardH * 2 + padY * 2);
+
     return {
       placements: centered,
       bounds: {
-        halfW: Math.max(240, (maxX - minX) / 2),
-        halfH: Math.max(200, (maxY - minY) / 2),
+        halfW: Math.max(240, halfCardW),
+        halfH: Math.max(200, halfCardH),
+        contentW,
+        contentH,
       },
     };
   }, [items, isMobile]);
 
+  const fitZoom = useMemo(() => {
+    const vw = Math.max(1, viewportSize.width);
+    const vh = Math.max(1, viewportSize.height);
+    const rawFit = Math.min(vw / bounds.contentW, vh / bounds.contentH);
+    const floored = Math.floor(rawFit * 1000) / 1000;
+    return clamp(floored, FIT_ZOOM_MIN, FIT_ZOOM_MAX);
+  }, [viewportSize.width, viewportSize.height, bounds.contentW, bounds.contentH]);
+
+  const minZoom = useMemo(() => Math.min(BASE_MIN_ZOOM, fitZoom), [fitZoom]);
+  const defaultZoom = 1;
+
   const clampPan = useCallback((x, y, zoom) => {
-    const maxPanX = Math.max(120, bounds.halfW * zoom + viewportSize.width * 0.22);
-    const maxPanY = Math.max(100, bounds.halfH * zoom + viewportSize.height * 0.22);
+    const maxPanX = Math.max(96, bounds.halfW * zoom + viewportSize.width * 0.22);
+    const maxPanY = Math.max(80, bounds.halfH * zoom + viewportSize.height * 0.22);
     return {
       x: clamp(x, -maxPanX, maxPanX),
       y: clamp(y, -maxPanY, maxPanY),
     };
   }, [bounds.halfW, bounds.halfH, viewportSize.width, viewportSize.height]);
 
-  // Keep pan inside bounds when viewport resizes.
+  // Keep pan and zoom inside bounds when viewport resizes or content changes.
   useEffect(() => {
     setTransform((prev) => {
-      const clamped = clampPan(prev.x, prev.y, prev.zoom);
-      if (clamped.x === prev.x && clamped.y === prev.y) return prev;
-      return { ...prev, x: clamped.x, y: clamped.y };
+      const nextZoom = clamp(prev.zoom, minZoom, MAX_ZOOM);
+      const clamped = clampPan(prev.x, prev.y, nextZoom);
+      if (clamped.x === prev.x && clamped.y === prev.y && nextZoom === prev.zoom) return prev;
+      return { x: clamped.x, y: clamped.y, zoom: nextZoom };
     });
-  }, [clampPan]);
+  }, [clampPan, minZoom]);
 
   // Native non-passive wheel listener: ONLY Ctrl/Cmd + wheel zooms the canvas;
   // plain wheel passes straight through to Lenis page scrolling.
@@ -192,7 +225,7 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
 
       const prev = transformRef.current;
       const factor = Math.exp(-e.deltaY * 0.0022);
-      const nextZoom = clamp(prev.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+      const nextZoom = clamp(prev.zoom * factor, minZoom, MAX_ZOOM);
       if (Math.abs(nextZoom - prev.zoom) < 0.0005) return;
 
       const scaleRatio = nextZoom / prev.zoom;
@@ -204,23 +237,25 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
 
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [clampPan]);
+  }, [clampPan, minZoom]);
 
   const zoomByStep = useCallback((delta) => {
     setIsStepping(true);
     setTransform((prev) => {
-      const nextZoom = clamp(Number((prev.zoom + delta).toFixed(2)), MIN_ZOOM, MAX_ZOOM);
+      const rawCandidate = Number((prev.zoom + delta).toFixed(3));
+      const snapped = Math.abs(rawCandidate - defaultZoom) < 0.04 ? defaultZoom : Number(rawCandidate.toFixed(2));
+      const nextZoom = clamp(snapped, minZoom, MAX_ZOOM);
       if (nextZoom === prev.zoom) return prev;
       const ratio = nextZoom / prev.zoom;
       const clamped = clampPan(prev.x * ratio, prev.y * ratio, nextZoom);
       return { x: clamped.x, y: clamped.y, zoom: nextZoom };
     });
-  }, [clampPan]);
+  }, [clampPan, minZoom, defaultZoom]);
 
   const resetView = useCallback(() => {
     setIsStepping(true);
-    setTransform({ x: 0, y: 0, zoom: 1 });
-  }, []);
+    setTransform({ x: 0, y: 0, zoom: defaultZoom });
+  }, [defaultZoom]);
 
   const handlePointerDown = (e) => {
     // Ignore clicks on the floating controls overlay.
@@ -295,7 +330,7 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
       g.pinchMidY = midY;
 
       setTransform((prev) => {
-        const nextZoom = clamp(prev.zoom * zoomFactor, MIN_ZOOM, MAX_ZOOM);
+        const nextZoom = clamp(prev.zoom * zoomFactor, minZoom, MAX_ZOOM);
         const ratio = nextZoom / prev.zoom;
         const nextX = anchorX - (anchorX - (prev.x + moveDx)) * ratio;
         const nextY = anchorY - (anchorY - (prev.y + moveDy)) * ratio;
@@ -352,8 +387,17 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
     }
   };
 
-  const isDefaultView = Math.abs(transform.zoom - 1) < 0.01 && Math.abs(transform.x) < 1 && Math.abs(transform.y) < 1;
-  const labelInvScale = Number((1 / clamp(transform.zoom, 0.85, MAX_ZOOM)).toFixed(4));
+  const isDefaultView = Math.abs(transform.zoom - defaultZoom) < 0.01 && Math.abs(transform.x) < 1 && Math.abs(transform.y) < 1;
+  const maxHoldScale = 1 / 0.85;
+  const rawLabelScale = transform.zoom >= 0.85
+    ? 1 / clamp(transform.zoom, 0.85, MAX_ZOOM)
+    : transform.zoom >= 0.75
+      ? maxHoldScale
+      : 1 + (maxHoldScale - 1) * clamp((transform.zoom - FIT_ZOOM_MIN) / (0.75 - FIT_ZOOM_MIN), 0, 1);
+  const labelInvScale = Number(rawLabelScale.toFixed(4));
+  const labelOpacity = transform.zoom >= 0.52
+    ? 1
+    : Number(clamp(0.32 + ((transform.zoom - FIT_ZOOM_MIN) / (0.52 - FIT_ZOOM_MIN)) * 0.68, 0.32, 1).toFixed(3));
 
   return (
     <div
@@ -373,6 +417,7 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
         style={{
           '--canvas-zoom': transform.zoom,
           '--label-inv-scale': labelInvScale,
+          '--label-opacity': labelOpacity,
           transform: `translate3d(${transform.x.toFixed(1)}px, ${transform.y.toFixed(1)}px, 0) scale(${transform.zoom.toFixed(4)})`,
         }}
       >
@@ -413,7 +458,7 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
           type="button"
           className="home-canvas-ctrl"
           onClick={() => zoomByStep(-ZOOM_STEP)}
-          disabled={transform.zoom <= MIN_ZOOM + 0.005}
+          disabled={transform.zoom <= minZoom + 0.005}
           aria-label="Zoom out"
           title="Zoom out"
         >

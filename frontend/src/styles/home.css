@@ -229,6 +229,9 @@
 .home-canvas-board--stepping {
   transition: transform 220ms var(--ease-fill);
 }
+.home-canvas-board--stepping .home-canvas-caption {
+  transition: transform 220ms var(--ease-fill), opacity 220ms var(--ease-fill);
+}
 .home-canvas-card {
   position: absolute;
   top: 0;
@@ -281,6 +284,7 @@
   width: calc(100% / var(--label-inv-scale, 1));
   transform: scale(var(--label-inv-scale, 1));
   transform-origin: top left;
+  opacity: var(--label-opacity, 1);
   pointer-events: none;
 }
 .home-canvas-title {
@@ -459,6 +463,7 @@
 @media (prefers-reduced-motion: reduce) {
   .home-carousel-card,
   .home-canvas-board--stepping,
+  .home-canvas-board--stepping .home-canvas-caption,
   .home-canvas-media,
   .home-canvas-ctrl { transition: none; }
 }
