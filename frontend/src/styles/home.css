@@ -233,6 +233,7 @@
   position: absolute;
   top: 0;
   left: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -244,6 +245,10 @@
   cursor: pointer;
   user-select: none;
   -webkit-user-drag: none;
+}
+.home-canvas-card:hover,
+.home-canvas-card:focus-visible {
+  z-index: 10;
 }
 .home-canvas-viewport--dragging .home-canvas-card { cursor: grabbing; }
 .home-canvas-media {

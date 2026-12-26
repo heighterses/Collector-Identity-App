@@ -409,9 +409,10 @@ export default function ChatPage({
           <nav className="chat-drawer-nav" aria-label="Main">
             {[
               { id: 'dashboard', label: 'Home' },
-              { id: 'my-artwork', label: 'Artwork' },
-              { id: 'identity', label: 'Identity' },
+              { id: 'my-artwork', label: 'Artworks' },
+              ...(artworks.length > 0 ? [{ id: 'identity', label: 'Identity' }] : []),
               { id: 'chat', label: 'Chat', active: true },
+              { id: 'archives', label: 'Archives' },
             ].map((item) => (
               <button
                 key={item.id}

@@ -10,33 +10,33 @@ const DRAG_THRESHOLD_PX = 6;
 // Organic multi-size studio board slots centered around (0, 0),
 // inspired by the staggered Figma studio collage.
 const DESKTOP_SLOTS = [
-  { x: 0,    y: -14,  w: 286 }, // 0: centerpiece focal work
-  { x: -348, y: -162, w: 222 }, // 1: upper-left medium-wide
-  { x: 342,  y: -142, w: 214 }, // 2: upper-right portrait/medium
-  { x: -378, y: 142,  w: 204 }, // 3: lower-left portrait
-  { x: -94,  y: 234,  w: 248 }, // 4: lower-center-left landscape
-  { x: 224,  y: 200,  w: 194 }, // 5: lower-center-right medium
-  { x: 468,  y: 96,   w: 156 }, // 6: far-right compact accent
-  { x: -618, y: -22,  w: 192 }, // 7: outer left
-  { x: 598,  y: -148, w: 184 }, // 8: outer upper-right
-  { x: -214, y: -332, w: 188 }, // 9: outer upper-left
-  { x: 146,  y: -334, w: 180 }, // 10: outer upper-center-right
-  { x: 486,  y: 306,  w: 178 }, // 11: outer lower-right
+  { x: 0,    y: -18,  w: 276 }, // 0: centerpiece focal work
+  { x: -320, y: -188, w: 216 }, // 1: upper-left medium-wide
+  { x: 324,  y: -168, w: 210 }, // 2: upper-right portrait/medium
+  { x: -346, y: 204,  w: 200 }, // 3: lower-left portrait (clears Slot 1 even at 2:3)
+  { x: -82,  y: 432,  w: 236 }, // 4: lower-center-left (clears Slot 0 + caption even at 2:3)
+  { x: 264,  y: 224,  w: 192 }, // 5: lower-center-right medium
+  { x: 534,  y: 74,   w: 164 }, // 6: far-right compact accent
+  { x: -608, y: -6,   w: 190 }, // 7: outer left
+  { x: 584,  y: -268, w: 182 }, // 8: outer upper-right
+  { x: -96,  y: -436, w: 184 }, // 9: outer upper-left (clears Slot 0 & Slot 1)
+  { x: 112,  y: -448, w: 176 }, // 10: outer upper-center-right (clears Slot 0 & Slot 2)
+  { x: 518,  y: 404,  w: 176 }, // 11: outer lower-right (clears Slot 6 & Slot 5)
 ];
 
 const MOBILE_SLOTS = [
-  { x: 0,    y: -8,   w: 176 },
-  { x: -206, y: -102, w: 140 },
-  { x: 204,  y: -90,  w: 138 },
-  { x: -218, y: 98,   w: 132 },
-  { x: -56,  y: 164,  w: 152 },
-  { x: 144,  y: 138,  w: 128 },
-  { x: 294,  y: 66,   w: 112 },
-  { x: -362, y: -12,  w: 126 },
-  { x: 356,  y: -96,  w: 122 },
-  { x: -132, y: -220, w: 124 },
-  { x: 96,   y: -222, w: 120 },
-  { x: 298,  y: 206,  w: 118 },
+  { x: 0,    y: -10,  w: 168 },
+  { x: -196, y: -116, w: 134 },
+  { x: 204,  y: -104, w: 132 },
+  { x: -210, y: 126,  w: 126 },
+  { x: -48,  y: 272,  w: 146 },
+  { x: 164,  y: 138,  w: 124 },
+  { x: 340,  y: 46,   w: 108 },
+  { x: -372, y: -4,   w: 120 },
+  { x: 368,  y: -168, w: 116 },
+  { x: -56,  y: -272, w: 114 },
+  { x: 72,   y: -280, w: 110 },
+  { x: 326,  y: 260,  w: 114 },
 ];
 
 const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
@@ -110,7 +110,7 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
   const { placements, bounds } = useMemo(() => {
     const baseSlots = isMobile ? MOBILE_SLOTS : DESKTOP_SLOTS;
     const count = items.length;
-    const spread = count <= 2 ? 0.68 : count <= 4 ? 0.84 : 1;
+    const spread = count <= 2 ? 0.85 : 1;
 
     const raw = items.map((art, i) => {
       const slot = baseSlots[i % baseSlots.length];
@@ -132,7 +132,7 @@ const HomeConversationCanvas = ({ artworks, formatDateFn, onOpen }) => {
     let minY = Infinity;
     let maxY = -Infinity;
     for (const p of raw) {
-      const approxH = p.w * 1.12;
+      const approxH = p.w * 1.25;
       minX = Math.min(minX, p.x - p.w / 2);
       maxX = Math.max(maxX, p.x + p.w / 2);
       minY = Math.min(minY, p.y - approxH / 2);
