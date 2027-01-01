@@ -127,6 +127,30 @@ const pageFromPath = (pathname) => {
   return { page: first, artworkId: second || null };
 };
 
+const FONT_READY_TIMEOUT_MS = 1200;
+
+const waitForFonts = () => {
+  if (typeof document === 'undefined' || !document.fonts?.ready) {
+    return Promise.resolve();
+  }
+  let timerId;
+  const timeout = new Promise((resolve) => {
+    timerId = setTimeout(resolve, FONT_READY_TIMEOUT_MS);
+  });
+  const activateFaces = typeof document.fonts.load === 'function'
+    ? Promise.allSettled([
+        document.fonts.load("100 16px 'IvyPresto Display'"),
+        document.fonts.load("100 italic 16px 'IvyPresto Display'"),
+        document.fonts.load("300 16px 'PP Neue Montreal'"),
+        document.fonts.load("400 16px 'PP Neue Montreal'"),
+      ])
+    : Promise.resolve();
+  const fontsReady = activateFaces.then(() => document.fonts.ready).catch(() => {});
+  return Promise.race([fontsReady, timeout]).finally(() => {
+    clearTimeout(timerId);
+  });
+};
+
 const App = () => {
   useLenisSmoothScroll();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -183,7 +207,7 @@ const App = () => {
     const resetToken = urlParams.get('token');
     if (resetToken) {
       setShowResetPassword(true);
-      setLoading(false);
+      waitForFonts().finally(() => setLoading(false));
       return;
     }
     checkAuthAndLoad();
@@ -213,10 +237,12 @@ const App = () => {
   // ── Load everything from the server ─────────────────────────
   const checkAuthAndLoad = async () => {
     setLoading(true);
+    const fontsReady = waitForFonts();
     const token = localStorage.getItem('authToken');
 
     if (!token) {
       resetState();
+      await fontsReady;
       setLoading(false);
       return;
     }
@@ -238,6 +264,7 @@ const App = () => {
       auth.logout();
       resetState();
     } finally {
+      await fontsReady;
       setLoading(false);
     }
   };
